@@ -337,6 +337,42 @@ export default function DesktopHeader({
                 </button>
               </div>
 
+              {/* Share Faculty Registration Link Button */}
+              <div style={{ position: 'relative' }}>
+                <a
+                  href="/faculty-registration"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title="Share Faculty Registration Form (Atharva University Mumbai)"
+                  style={{
+                    background: '#F0FDF4',
+                    color: '#166534',
+                    border: '1.5px solid #BBF7D0',
+                    height: '38px',
+                    padding: '0 13px',
+                    borderRadius: '8px',
+                    fontWeight: 700,
+                    fontSize: '12px',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    textDecoration: 'none',
+                    cursor: 'pointer',
+                    transition: 'all 0.15s ease',
+                    boxShadow: '0 2px 4px rgba(22, 101, 52, 0.08)',
+                  }}
+                >
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                    <circle cx="18" cy="5" r="3" />
+                    <circle cx="6" cy="12" r="3" />
+                    <circle cx="18" cy="19" r="3" />
+                    <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
+                    <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
+                  </svg>
+                  <span>Share Faculty Form</span>
+                </a>
+              </div>
+
               {/* 3. Add Button (Add User on /users, Add Project elsewhere) */}
               {isUsersActive ? (
                 <button
