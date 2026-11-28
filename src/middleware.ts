@@ -8,9 +8,13 @@ const PUBLIC_EXACT_PATHS = new Set([
   '/api/logout',
   '/health',
   '/api/health',
+  '/faculty-registration',
+  '/api/faculty-registration',
 ]);
 
 const PUBLIC_PREFIXES = [
+  '/faculty-registration',
+  '/api/faculty-registration',
   '/register/',
   '/project-register/',
   '/project-registration/',

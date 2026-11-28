@@ -370,6 +370,24 @@ CREATE TABLE IF NOT EXISTS admin_project_discussions (
 );
 
 CREATE INDEX IF NOT EXISTS idx_admin_chat_proj ON admin_project_discussions(project_id, created_at);
+
+-- 11. FACULTY REGISTRATIONS (ATHARVA UNIVERSITY MUMBAI)
+CREATE TABLE IF NOT EXISTS faculty_registrations (
+  id SERIAL PRIMARY KEY,
+  full_name VARCHAR(150) NOT NULL,
+  department VARCHAR(150) NOT NULL,
+  experience_aum VARCHAR(80) NOT NULL,
+  email VARCHAR(150) NOT NULL,
+  contact_no VARCHAR(50) NOT NULL,
+  class_teacher_of VARCHAR(150),
+  status VARCHAR(30) NOT NULL DEFAULT 'Active',
+  ip_address VARCHAR(64),
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_faculty_reg_email ON faculty_registrations(email);
+CREATE INDEX IF NOT EXISTS idx_faculty_reg_dept ON faculty_registrations(department);
 `;
 
 export async function ensureSchema(pool: Pool): Promise<void> {

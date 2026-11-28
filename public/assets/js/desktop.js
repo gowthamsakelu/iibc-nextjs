@@ -3405,11 +3405,11 @@
                     const dept = card.getAttribute('data-dept') || '';
                     const empid = card.getAttribute('data-empid') || '';
                     searchMatches = name.includes(this.currentUserSearch) ||
-                                    email.includes(this.currentUserSearch) ||
-                                    desig.includes(this.currentUserSearch) ||
-                                    dept.includes(this.currentUserSearch) ||
-                                    empid.includes(this.currentUserSearch) ||
-                                    cardRole.includes(this.currentUserSearch);
+                        email.includes(this.currentUserSearch) ||
+                        desig.includes(this.currentUserSearch) ||
+                        dept.includes(this.currentUserSearch) ||
+                        empid.includes(this.currentUserSearch) ||
+                        cardRole.includes(this.currentUserSearch);
                 }
 
                 const show = roleMatches && searchMatches;
@@ -3840,7 +3840,7 @@
             if (!val) return;
             navigator.clipboard?.writeText(val).then(() => {
                 this.showDtToast(`Copied ${field}: ${val}`);
-            }).catch(() => {});
+            }).catch(() => { });
         },
 
         openDtUserActionMenu(userId, event, triggerBtn) {
@@ -4186,7 +4186,7 @@
                     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
                         <div class="form-group" style="margin: 0;">
                             <label class="form-label" style="font-size: 11px; margin-bottom: 2px;">Student Full Name *</label>
-                            <input type="text" class="form-input popup-member-name" placeholder="e.g. Aum Rane" value="${memberName}" required style="font-size: 12px; height: 34px; padding: 6px 8px;">
+                            <input type="text" class="form-input popup-member-name" placeholder="e.g. Rohan Manhotra" value="${memberName}" required style="font-size: 12px; height: 34px; padding: 6px 8px;">
                         </div>
                         <div class="form-group" style="margin: 0;">
                             <label class="form-label" style="font-size: 11px; margin-bottom: 2px;">Roll No / URN *</label>
