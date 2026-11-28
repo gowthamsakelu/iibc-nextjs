@@ -5,7 +5,12 @@ import Link from 'next/link';
 
 export default function FacultyRegistrationPage() {
   const [fullName, setFullName] = useState('');
+  const [empId, setEmpId] = useState('');
+  const [designation, setDesignation] = useState('Assistant Professor');
+  const [customDesignation, setCustomDesignation] = useState('');
   const [department, setDepartment] = useState('Computer Engineering (B.E. CS)');
+  const [specialization, setSpecialization] = useState('Software');
+  const [customSpecialization, setCustomSpecialization] = useState('');
   const [experienceAum, setExperienceAum] = useState('');
   const [email, setEmail] = useState('');
   const [contactNo, setContactNo] = useState('');
@@ -16,13 +21,37 @@ export default function FacultyRegistrationPage() {
   const [errorMessage, setErrorMessage] = useState('');
   const [submittedData, setSubmittedData] = useState<{
     fullName: string;
+    empId: string;
+    designation: string;
     department: string;
+    specialization: string;
     experienceAum: string;
     email: string;
     contactNo: string;
     classTeacherOf: string;
     submittedAt: string;
   } | null>(null);
+
+  const designationsList = [
+    'Assistant Professor',
+    'Associate Professor',
+    'Professor',
+    'Head of Department (HOD)',
+    'Dean / Associate Dean',
+    'Director',
+    'Visiting / Adjunct Faculty',
+    'Lecturer',
+    'Lab / Technical Assistant',
+    'Other Designation',
+  ];
+
+  const specializationOptions = [
+    { id: 'Software', label: 'Software', icon: '💻', desc: 'Software Dev, Web, App, AI/ML' },
+    { id: 'Hardware', label: 'Hardware', icon: '⚡', desc: 'VLSI, Embedded Systems, Circuitry' },
+    { id: 'IoT', label: 'IoT', icon: '📡', desc: 'Internet of Things & Connected Devices' },
+    { id: 'Hardware + Software', label: 'Hardware + Software', icon: '🔌', desc: 'Full-stack Systems, Embedded + Cloud' },
+    { id: 'Other', label: 'Other', icon: '⚙️', desc: 'Custom Specialization' },
+  ];
 
   const departmentsList = [
     'Computer Engineering (B.E. CS)',
@@ -46,8 +75,18 @@ export default function FacultyRegistrationPage() {
       setErrorMessage('Please enter your Full Name.');
       return;
     }
+    const finalDesignation = designation === 'Other Designation' ? customDesignation.trim() : designation;
+    if (!finalDesignation) {
+      setErrorMessage('Please select or specify your Designation.');
+      return;
+    }
     if (!department.trim()) {
       setErrorMessage('Please select your Department.');
+      return;
+    }
+    const finalSpecialization = specialization === 'Other' ? customSpecialization.trim() : specialization;
+    if (!finalSpecialization) {
+      setErrorMessage('Please choose or enter your Specialization.');
       return;
     }
     if (!experienceAum.trim()) {
@@ -70,7 +109,10 @@ export default function FacultyRegistrationPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           full_name: fullName.trim(),
+          emp_id: empId.trim(),
+          designation: finalDesignation,
           department: department.trim(),
+          specialization: finalSpecialization,
           experience_aum: experienceAum.trim(),
           email: email.trim(),
           contact_no: contactNo.trim(),
@@ -97,7 +139,12 @@ export default function FacultyRegistrationPage() {
   function handleReset() {
     setSubmittedData(null);
     setFullName('');
+    setEmpId('');
+    setDesignation('Assistant Professor');
+    setCustomDesignation('');
     setDepartment(departmentsList[0]);
+    setSpecialization('Software');
+    setCustomSpecialization('');
     setExperienceAum('');
     setEmail('');
     setContactNo('');
@@ -124,7 +171,7 @@ export default function FacultyRegistrationPage() {
   function handleShareWhatsApp() {
     const url = getShareUrl();
     const text = encodeURIComponent(
-      `*Atharva University Mumbai — Faculty Information & Registration*\n\nDear Professors & Faculty Members, please fill out your official registration details at Atharva University Mumbai using the secure link below:\n\n${url}\n\nRequired details: Full Name, Department, Years of Experience in AUM, Email ID, Contact No., and Class Teacher information.`
+      `*Atharva University Mumbai — Faculty Information & Registration*\n\nDear Professors & Faculty Members, please fill out your official registration details at Atharva University Mumbai using the secure link below:\n\n${url}\n\nRequired details: Full Name, Emp ID, Designation, Department, Specialization (Hardware / Software / IoT / Both), Experience in AUM, Email ID, Contact No.`
     );
     window.open(`https://api.whatsapp.com/send?text=${text}`, '_blank');
   }
@@ -144,7 +191,7 @@ export default function FacultyRegistrationPage() {
       <style>{`
         .faculty-card {
           width: 100%;
-          max-width: 560px;
+          max-width: 600px;
           margin: 0 auto;
           background: #FFFFFF;
           border: 1px solid #E2E8F0;
@@ -160,7 +207,7 @@ export default function FacultyRegistrationPage() {
           background: #FFFFFF;
         }
         .faculty-brand-title {
-          font-size: 20px;
+          font-size: 21px;
           font-weight: 800;
           color: #7B1113;
           margin: 12px 0 3px 0;
@@ -213,7 +260,7 @@ export default function FacultyRegistrationPage() {
         }
         .btn-submit-fac {
           width: 100%;
-          height: 48px;
+          height: 50px;
           background: linear-gradient(135deg, #7B1113 0%, #5A0005 100%);
           color: #FFFFFF;
           border: 1px solid #EBA73C;
@@ -246,6 +293,38 @@ export default function FacultyRegistrationPage() {
           padding: 2px 7px;
           border-radius: 6px;
           margin-left: 6px;
+        }
+        .spec-grid {
+          display: grid;
+          grid-template-columns: repeat(2, 1fr);
+          gap: 10px;
+          margin-top: 6px;
+        }
+        @media (max-width: 480px) {
+          .spec-grid {
+            grid-template-columns: 1fr;
+          }
+        }
+        .spec-card {
+          border: 1.5px solid #E2E8F0;
+          border-radius: 12px;
+          padding: 10px 12px;
+          cursor: pointer;
+          background: #F8FAFC;
+          transition: all 0.2s ease;
+          display: flex;
+          align-items: flex-start;
+          gap: 10px;
+          text-align: left;
+        }
+        .spec-card:hover {
+          border-color: #CBD5E1;
+          background: #FFFFFF;
+        }
+        .spec-card.active {
+          border-color: #7B1113;
+          background: #FFF7F7;
+          box-shadow: 0 0 0 2px rgba(123, 17, 19, 0.15);
         }
       `}</style>
 
@@ -364,7 +443,7 @@ export default function FacultyRegistrationPage() {
               Registration Submitted!
             </h3>
             <p style={{ fontSize: '13.5px', color: '#64748B', margin: '0 0 24px 0', lineHeight: 1.5 }}>
-              Thank you, <strong>Prof. {submittedData.fullName}</strong>. Your faculty details have been securely recorded in Atharva University Mumbai database and updated across the administration directory.
+              Thank you, <strong>{submittedData.fullName}</strong>. Your faculty details have been securely recorded in Atharva University Mumbai database and updated across the administration directory.
             </p>
 
             {/* Details Summary Box */}
@@ -373,18 +452,39 @@ export default function FacultyRegistrationPage() {
                 background: '#F8FAFC',
                 border: '1px solid #E2E8F0',
                 borderRadius: '14px',
-                padding: '16px',
+                padding: '18px',
                 textAlign: 'left',
                 fontSize: '13px',
                 marginBottom: '24px',
               }}
             >
-              <div style={{ display: 'grid', gridTemplateColumns: '130px 1fr', gap: '8px 12px', wordBreak: 'break-word' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '135px 1fr', gap: '8px 12px', wordBreak: 'break-word' }}>
                 <span style={{ color: '#64748B', fontWeight: 600 }}>Full Name:</span>
                 <span style={{ color: '#0F172A', fontWeight: 700 }}>{submittedData.fullName}</span>
 
+                <span style={{ color: '#64748B', fontWeight: 600 }}>Emp ID:</span>
+                <span style={{ color: '#7B1113', fontWeight: 700 }}>{submittedData.empId}</span>
+
+                <span style={{ color: '#64748B', fontWeight: 600 }}>Designation:</span>
+                <span style={{ color: '#0F172A', fontWeight: 700 }}>{submittedData.designation}</span>
+
                 <span style={{ color: '#64748B', fontWeight: 600 }}>Department:</span>
                 <span style={{ color: '#0F172A', fontWeight: 600 }}>{submittedData.department}</span>
+
+                <span style={{ color: '#64748B', fontWeight: 600 }}>Specialization:</span>
+                <span style={{ color: '#0F172A', fontWeight: 700 }}>
+                  <span
+                    style={{
+                      background: '#FEF3C7',
+                      color: '#92400E',
+                      padding: '2px 8px',
+                      borderRadius: '6px',
+                      fontSize: '12px',
+                    }}
+                  >
+                    {submittedData.specialization}
+                  </span>
+                </span>
 
                 <span style={{ color: '#64748B', fontWeight: 600 }}>Experience in AUM:</span>
                 <span style={{ color: '#0F172A', fontWeight: 600 }}>{submittedData.experienceAum}</span>
@@ -467,7 +567,55 @@ export default function FacultyRegistrationPage() {
               />
             </div>
 
-            {/* 2. Department */}
+            {/* 2. Employee ID (EmpID) */}
+            <div className="form-group-fac">
+              <label className="form-label-fac" htmlFor="facultyEmpId">
+                Employee ID (EmpID) <span className="badge-opt">Optional / Auto-assigned if blank</span>
+              </label>
+              <input
+                type="text"
+                id="facultyEmpId"
+                className="form-input-fac"
+                placeholder="e.g. AUM-FAC-1024 or leave empty for auto-generated ID"
+                value={empId}
+                onChange={(e) => setEmpId(e.target.value)}
+              />
+            </div>
+
+            {/* 3. Designation Box */}
+            <div className="form-group-fac">
+              <label className="form-label-fac" htmlFor="facultyDesignation">
+                Designation <span style={{ color: '#EF4444' }}>*</span>
+              </label>
+              <select
+                id="facultyDesignation"
+                className="form-select-fac"
+                value={designation}
+                onChange={(e) => setDesignation(e.target.value)}
+                required
+              >
+                {designationsList.map((desig) => (
+                  <option key={desig} value={desig}>
+                    {desig}
+                  </option>
+                ))}
+              </select>
+
+              {designation === 'Other Designation' && (
+                <div style={{ marginTop: '8px' }}>
+                  <input
+                    type="text"
+                    className="form-input-fac"
+                    placeholder="Enter your exact Designation (e.g. Research Guide, Principal Investigator)"
+                    value={customDesignation}
+                    onChange={(e) => setCustomDesignation(e.target.value)}
+                    required
+                  />
+                </div>
+              )}
+            </div>
+
+            {/* 4. Department */}
             <div className="form-group-fac">
               <label className="form-label-fac" htmlFor="facultyDepartment">
                 Department <span style={{ color: '#EF4444' }}>*</span>
@@ -487,7 +635,56 @@ export default function FacultyRegistrationPage() {
               </select>
             </div>
 
-            {/* 3. Year of Experience in AUM */}
+            {/* 5. Specialization Box with different options */}
+            <div className="form-group-fac">
+              <label className="form-label-fac">
+                Specialization <span style={{ color: '#EF4444' }}>*</span>
+              </label>
+              <div className="spec-grid">
+                {specializationOptions.map((opt) => {
+                  const isSelected = specialization === opt.id;
+                  return (
+                    <div
+                      key={opt.id}
+                      className={`spec-card ${isSelected ? 'active' : ''}`}
+                      onClick={() => setSpecialization(opt.id)}
+                    >
+                      <input
+                        type="radio"
+                        name="specializationRadio"
+                        checked={isSelected}
+                        onChange={() => setSpecialization(opt.id)}
+                        style={{ marginTop: '3px', accentColor: '#7B1113' }}
+                      />
+                      <div>
+                        <div style={{ fontSize: '13.5px', fontWeight: 700, color: isSelected ? '#7B1113' : '#1E293B', display: 'flex', alignItems: 'center', gap: '5px' }}>
+                          <span>{opt.icon}</span>
+                          <span>{opt.label}</span>
+                        </div>
+                        <div style={{ fontSize: '11px', color: '#64748B', marginTop: '2px', lineHeight: 1.3 }}>
+                          {opt.desc}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {specialization === 'Other' && (
+                <div style={{ marginTop: '10px' }}>
+                  <input
+                    type="text"
+                    className="form-input-fac"
+                    placeholder="Specify specialization (e.g. Cloud Computing, Cyber Security, Blockchain)"
+                    value={customSpecialization}
+                    onChange={(e) => setCustomSpecialization(e.target.value)}
+                    required
+                  />
+                </div>
+              )}
+            </div>
+
+            {/* 6. Year of Experience in AUM */}
             <div className="form-group-fac">
               <label className="form-label-fac" htmlFor="facultyExperience">
                 Year of Experience in AUM <span style={{ color: '#EF4444' }}>*</span>
@@ -503,7 +700,7 @@ export default function FacultyRegistrationPage() {
               />
             </div>
 
-            {/* 4. Email ID */}
+            {/* 7. Email ID */}
             <div className="form-group-fac">
               <label className="form-label-fac" htmlFor="facultyEmail">
                 Email ID <span style={{ color: '#EF4444' }}>*</span>
@@ -519,7 +716,7 @@ export default function FacultyRegistrationPage() {
               />
             </div>
 
-            {/* 5. Contact No. */}
+            {/* 8. Contact No. */}
             <div className="form-group-fac">
               <label className="form-label-fac" htmlFor="facultyContact">
                 Contact No. <span style={{ color: '#EF4444' }}>*</span>
@@ -535,7 +732,7 @@ export default function FacultyRegistrationPage() {
               />
             </div>
 
-            {/* 6. Class Teacher of (Optional) */}
+            {/* 9. Class Teacher of (Optional) */}
             <div className="form-group-fac">
               <label className="form-label-fac" htmlFor="facultyClassTeacher">
                 Class Teacher of <span className="badge-opt">Optional</span>

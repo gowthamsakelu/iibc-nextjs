@@ -9,7 +9,10 @@ export async function POST(req: NextRequest) {
     const body = await parseRequestBody(req);
 
     const fullName = String(body.full_name || body.name || '').trim();
+    const rawEmpId = String(body.emp_id || body.empId || '').trim();
+    const designation = String(body.designation || '').trim();
     const department = String(body.department || '').trim();
+    const specialization = String(body.specialization || '').trim();
     const experienceAum = String(body.experience_aum || body.experience || '').trim();
     const email = String(body.email || '').trim().toLowerCase();
     const contactNo = String(body.contact_no || body.phone || '').trim();
@@ -18,8 +21,14 @@ export async function POST(req: NextRequest) {
     if (!fullName) {
       return NextResponse.json({ success: false, error: 'Full Name is required.' }, { status: 422 });
     }
+    if (!designation) {
+      return NextResponse.json({ success: false, error: 'Designation is required.' }, { status: 422 });
+    }
     if (!department) {
       return NextResponse.json({ success: false, error: 'Department is required.' }, { status: 422 });
+    }
+    if (!specialization) {
+      return NextResponse.json({ success: false, error: 'Specialization is required.' }, { status: 422 });
     }
     if (!experienceAum) {
       return NextResponse.json({ success: false, error: 'Year of Experience in AUM is required.' }, { status: 422 });
@@ -32,19 +41,32 @@ export async function POST(req: NextRequest) {
     }
 
     const ip = req.headers.get('x-forwarded-for') || '';
+    const empId = rawEmpId || `AUM-FAC-${Math.floor(1000 + Math.random() * 9000)}`;
 
     // 1. Save into faculty_registrations table
     const facultyReg = await queryOne<{ id: number; created_at: string }>(
       `INSERT INTO faculty_registrations (
-        full_name, department, experience_aum, email, contact_no, class_teacher_of, status, ip_address
-      ) VALUES ($1, $2, $3, $4, $5, $6, 'Active', $7)
+        full_name, emp_id, designation, department, specialization,
+        experience_aum, email, contact_no, class_teacher_of, status, ip_address
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'Active', $10)
       RETURNING id, created_at`,
-      [fullName, department, experienceAum, email, contactNo, classTeacherOf || null, ip]
+      [
+        fullName,
+        empId,
+        designation,
+        department,
+        specialization,
+        experienceAum,
+        email,
+        contactNo,
+        classTeacherOf || null,
+        ip,
+      ]
     );
 
     // 2. Also register or update in users directory as Faculty role so they appear in Admin Portal
-    const existingUser = await queryOne<{ id: number }>(
-      `SELECT id FROM users WHERE LOWER(email) = LOWER($1) LIMIT 1`,
+    const existingUser = await queryOne<{ id: number; emp_id: string }>(
+      `SELECT id, emp_id FROM users WHERE LOWER(email) = LOWER($1) LIMIT 1`,
       [email]
     );
 
@@ -54,7 +76,7 @@ export async function POST(req: NextRequest) {
       .map((w) => w[0]?.toUpperCase() || '')
       .join('') || 'FC';
 
-    const empId = `AUM-FAC-${Math.floor(1000 + Math.random() * 9000)}`;
+    const userEmpId = existingUser?.emp_id || empId;
 
     if (!existingUser) {
       const defaultHash = await bcrypt.hash('Faculty@123', 10);
@@ -65,32 +87,35 @@ export async function POST(req: NextRequest) {
           location, experience, status, avatar_color, initials, password, permissions, short_details
         ) VALUES ($1, $2, $3, $4, $5, 'Faculty', 'Male', $6, $7, 'Atharva University Mumbai', $8, 'Active', 'green', $9, $10, $11, $12)`,
         [
-          empId,
-          empId,
+          userEmpId,
+          userEmpId,
           fullName,
           email,
           contactNo,
-          classTeacherOf ? `Class Teacher (${classTeacherOf})` : 'Assistant Professor',
+          designation,
           department,
           `${experienceAum} in AUM`,
           initials,
           defaultHash,
           perms,
-          `Faculty at Atharva University Mumbai • Experience: ${experienceAum}${classTeacherOf ? ' • Class Teacher: ' + classTeacherOf : ''}`,
+          `Faculty at Atharva University Mumbai • ${designation} • Dept: ${department} • Specialization: ${specialization} • Experience: ${experienceAum}${classTeacherOf ? ' • Class Teacher: ' + classTeacherOf : ''}`,
         ]
       );
     } else {
       await execute(
         `UPDATE users SET
           name = $1, phone = $2, department = $3, experience = $4,
-          designation = COALESCE($5, designation), updated_at = CURRENT_TIMESTAMP
-         WHERE id = $6`,
+          designation = $5,
+          short_details = $6,
+          updated_at = CURRENT_TIMESTAMP
+         WHERE id = $7`,
         [
           fullName,
           contactNo,
           department,
           `${experienceAum} in AUM`,
-          classTeacherOf ? `Class Teacher (${classTeacherOf})` : null,
+          designation,
+          `Faculty at Atharva University Mumbai • ${designation} • Dept: ${department} • Specialization: ${specialization} • Experience: ${experienceAum}${classTeacherOf ? ' • Class Teacher: ' + classTeacherOf : ''}`,
           existingUser.id,
         ]
       );
@@ -101,8 +126,8 @@ export async function POST(req: NextRequest) {
       `INSERT INTO notifications (title, message, type, time_ago, is_read)
        VALUES ($1, $2, 'alert', 'Just now', FALSE)`,
       [
-        `New Faculty Registration: ${fullName}`,
-        `${fullName} registered from ${department} (${experienceAum} at AUM). Phone: ${contactNo}`,
+        `New Faculty Registration: ${fullName} (${designation})`,
+        `${fullName} (${designation}) registered from ${department}. Specialization: ${specialization}. Emp ID: ${empId}. Phone: ${contactNo}`,
       ]
     );
 
@@ -113,7 +138,10 @@ export async function POST(req: NextRequest) {
         id: facultyReg?.id,
         faculty: {
           fullName,
+          empId,
+          designation,
           department,
+          specialization,
           experienceAum,
           email,
           contactNo,
