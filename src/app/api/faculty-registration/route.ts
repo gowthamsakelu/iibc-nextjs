@@ -1,8 +1,32 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { execute, queryOne } from '@/lib/db';
+import { execute, query, queryOne } from '@/lib/db';
 import { parseRequestBody } from '@/lib/request';
 import bcrypt from 'bcryptjs';
 import { getDefaultPermissions } from '@/lib/config';
+
+export async function GET() {
+  try {
+    const faculty = await query(
+      `SELECT id, emp_id, full_name, designation, department, specialization,
+              experience_aum, email, contact_no, class_teacher_of, photo_data,
+              status, created_at
+       FROM faculty_registrations
+       ORDER BY id DESC`
+    );
+
+    return NextResponse.json({
+      success: true,
+      total: faculty.length,
+      data: faculty,
+    });
+  } catch (err: any) {
+    console.error('Fetch faculty error:', err);
+    return NextResponse.json(
+      { success: false, error: err?.message || 'Failed to fetch registered faculty.' },
+      { status: 500 }
+    );
+  }
+}
 
 export async function POST(req: NextRequest) {
   try {
