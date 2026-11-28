@@ -45,12 +45,12 @@ export default function FacultyRegistrationPage() {
     'Other Designation',
   ];
 
-  const specializationOptions = [
-    { id: 'Software', label: 'Software', icon: '💻', desc: 'Software Dev, Web, App, AI/ML' },
-    { id: 'Hardware', label: 'Hardware', icon: '⚡', desc: 'VLSI, Embedded Systems, Circuitry' },
-    { id: 'IoT', label: 'IoT', icon: '📡', desc: 'Internet of Things & Connected Devices' },
-    { id: 'Hardware + Software', label: 'Hardware + Software', icon: '🔌', desc: 'Full-stack Systems, Embedded + Cloud' },
-    { id: 'Other', label: 'Other', icon: '⚙️', desc: 'Custom Specialization' },
+  const specializationList = [
+    'Software',
+    'Hardware',
+    'IoT',
+    'Hardware + Software',
+    'Other',
   ];
 
   const departmentsList = [
@@ -293,38 +293,6 @@ export default function FacultyRegistrationPage() {
           padding: 2px 7px;
           border-radius: 6px;
           margin-left: 6px;
-        }
-        .spec-grid {
-          display: grid;
-          grid-template-columns: repeat(2, 1fr);
-          gap: 10px;
-          margin-top: 6px;
-        }
-        @media (max-width: 480px) {
-          .spec-grid {
-            grid-template-columns: 1fr;
-          }
-        }
-        .spec-card {
-          border: 1.5px solid #E2E8F0;
-          border-radius: 12px;
-          padding: 10px 12px;
-          cursor: pointer;
-          background: #F8FAFC;
-          transition: all 0.2s ease;
-          display: flex;
-          align-items: flex-start;
-          gap: 10px;
-          text-align: left;
-        }
-        .spec-card:hover {
-          border-color: #CBD5E1;
-          background: #FFFFFF;
-        }
-        .spec-card.active {
-          border-color: #7B1113;
-          background: #FFF7F7;
-          box-shadow: 0 0 0 2px rgba(123, 17, 19, 0.15);
         }
       `}</style>
 
@@ -635,47 +603,31 @@ export default function FacultyRegistrationPage() {
               </select>
             </div>
 
-            {/* 5. Specialization Box with different options */}
+            {/* 5. Specialization */}
             <div className="form-group-fac">
-              <label className="form-label-fac">
+              <label className="form-label-fac" htmlFor="facultySpecialization">
                 Specialization <span style={{ color: '#EF4444' }}>*</span>
               </label>
-              <div className="spec-grid">
-                {specializationOptions.map((opt) => {
-                  const isSelected = specialization === opt.id;
-                  return (
-                    <div
-                      key={opt.id}
-                      className={`spec-card ${isSelected ? 'active' : ''}`}
-                      onClick={() => setSpecialization(opt.id)}
-                    >
-                      <input
-                        type="radio"
-                        name="specializationRadio"
-                        checked={isSelected}
-                        onChange={() => setSpecialization(opt.id)}
-                        style={{ marginTop: '3px', accentColor: '#7B1113' }}
-                      />
-                      <div>
-                        <div style={{ fontSize: '13.5px', fontWeight: 700, color: isSelected ? '#7B1113' : '#1E293B', display: 'flex', alignItems: 'center', gap: '5px' }}>
-                          <span>{opt.icon}</span>
-                          <span>{opt.label}</span>
-                        </div>
-                        <div style={{ fontSize: '11px', color: '#64748B', marginTop: '2px', lineHeight: 1.3 }}>
-                          {opt.desc}
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
+              <select
+                id="facultySpecialization"
+                className="form-select-fac"
+                value={specialization}
+                onChange={(e) => setSpecialization(e.target.value)}
+                required
+              >
+                {specializationList.map((spec) => (
+                  <option key={spec} value={spec}>
+                    {spec}
+                  </option>
+                ))}
+              </select>
 
               {specialization === 'Other' && (
-                <div style={{ marginTop: '10px' }}>
+                <div style={{ marginTop: '8px' }}>
                   <input
                     type="text"
                     className="form-input-fac"
-                    placeholder="Specify specialization (e.g. Cloud Computing, Cyber Security, Blockchain)"
+                    placeholder="Specify specialization (e.g. Cloud Computing, Cyber Security, Embedded Systems)"
                     value={customSpecialization}
                     onChange={(e) => setCustomSpecialization(e.target.value)}
                     required
