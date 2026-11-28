@@ -347,14 +347,15 @@ export async function submitPublicRegistration(
 
     // Lead + Team members
     await client.query(
-      `INSERT INTO team_members (project_id, name, role, email, phone, department, is_lead, avatar_color, student_id, course, class)
-       VALUES ($1, $2, 'Project Lead', $3, $4, $5, TRUE, 'purple', $6, $7, $8)`,
+      `INSERT INTO team_members (project_id, name, role, email, phone, department, is_lead, avatar_img, avatar_color, student_id, roll_number, course, class)
+       VALUES ($1, $2, 'Project Lead', $3, $4, $5, TRUE, $6, 'purple', $7, $7, $8, $9)`,
       [
         projectId,
         leadName,
         leadEmail,
         fields.lead_phone ? String(fields.lead_phone) : null,
         department,
+        fields.lead_avatar_img ? String(fields.lead_avatar_img) : null,
         leadStudentId || null,
         fields.lead_course ? String(fields.lead_course) : null,
         fields.lead_class ? String(fields.lead_class) : null,
@@ -364,15 +365,20 @@ export async function submitPublicRegistration(
     for (const mem of teamMembers.slice(0, 3)) {
       if (mem && String(mem.name || '').trim()) {
         await client.query(
-          `INSERT INTO team_members (project_id, name, role, email, department, is_lead, avatar_color, student_id)
-           VALUES ($1, $2, $3, $4, $5, FALSE, 'blue', $6)`,
+          `INSERT INTO team_members (project_id, name, role, email, department, is_lead, avatar_img, avatar_color, student_id, roll_number, class, batch, academic_year)
+           VALUES ($1, $2, $3, $4, $5, FALSE, $6, 'blue', $7, $8, $9, $10, $11)`,
           [
             projectId,
             String(mem.name).trim(),
             String(mem.role || 'Team Member'),
             mem.email ? String(mem.email) : null,
             String(mem.department || department),
+            mem.avatar_img ? String(mem.avatar_img) : null,
             mem.student_id ? String(mem.student_id) : null,
+            mem.roll_number ? String(mem.roll_number) : null,
+            mem.class ? String(mem.class) : null,
+            mem.batch ? String(mem.batch) : null,
+            mem.academic_year ? String(mem.academic_year) : null,
           ]
         );
       }
@@ -450,6 +456,16 @@ export async function submitPublicRegistration(
         `Submitted via campaign "${link.title}" (Ref: ${ref}).`,
         leadName,
         new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }),
+      ]
+    );
+
+    await client.query(
+      `INSERT INTO notifications (project_id, title, message, type, time_ago, is_read)
+       VALUES ($1, $2, $3, 'alert', 'Just now', FALSE)`,
+      [
+        projectId,
+        `New Application: ${title}`,
+        `${leadName} (${department}) submitted via public registration link (${ref}).`,
       ]
     );
 

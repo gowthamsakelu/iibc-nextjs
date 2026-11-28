@@ -92,10 +92,8 @@ export default function PublicRegistration({ link }: PublicRegistrationProps) {
   const [title, setTitle] = useState('');
   const [tagline, setTagline] = useState('');
   const [department, setDepartment] = useState('BE');
-  const [teamSize, setTeamSize] = useState(4);
-  const [members, setMembers] = useState<TeamMemberDraft[]>(() =>
-    Array.from({ length: 4 }, () => createEmptyMember('BE'))
-  );
+  const [teamSize, setTeamSize] = useState(1);
+  const [members, setMembers] = useState<TeamMemberDraft[]>(() => [createEmptyMember('BE')]);
   const [mentorName, setMentorName] = useState('');
   const [category, setCategory] = useState('AI / Productivity');
   const [otherCategory, setOtherCategory] = useState('');
@@ -125,7 +123,7 @@ export default function PublicRegistration({ link }: PublicRegistrationProps) {
   }
 
   function handleTeamSizeChange(nextSize: number) {
-    const clamped = Math.min(4, Math.max(1, nextSize || 4));
+    const clamped = Math.min(4, Math.max(1, nextSize || 1));
     setTeamSize(clamped);
     setMembers((prev) => {
       if (prev.length >= clamped) return prev;
@@ -134,6 +132,17 @@ export default function PublicRegistration({ link }: PublicRegistrationProps) {
         ...Array.from({ length: clamped - prev.length }, () => createEmptyMember(department)),
       ];
     });
+  }
+
+  function handleAddMember() {
+    if (teamSize >= 4) return;
+    handleTeamSizeChange(teamSize + 1);
+  }
+
+  function handleRemoveMember(idx: number) {
+    if (idx === 0 || teamSize <= 1) return;
+    setMembers((prev) => prev.filter((_, i) => i !== idx));
+    setTeamSize((prev) => Math.max(1, prev - 1));
   }
 
   function updateMemberField(idx: number, field: keyof TeamMemberDraft, value: string) {
@@ -298,16 +307,8 @@ export default function PublicRegistration({ link }: PublicRegistrationProps) {
     formData.append('declaration', '1');
 
     const contributors = teamMembers.slice(1);
-    contributors.forEach((mem, cIdx) => {
-      formData.append(`team_members[${cIdx}][name]`, mem.name);
-      formData.append(`team_members[${cIdx}][student_id]`, mem.student_id);
-      formData.append(`team_members[${cIdx}][roll_number]`, mem.roll_number);
-      formData.append(`team_members[${cIdx}][department]`, mem.department);
-      formData.append(`team_members[${cIdx}][class]`, mem.class);
-      formData.append(`team_members[${cIdx}][batch]`, mem.batch);
-      formData.append(`team_members[${cIdx}][academic_year]`, mem.academic_year);
-      formData.append(`team_members[${cIdx}][role]`, mem.role);
-    });
+    formData.append('lead_avatar_img', resolvedLead.avatar_img || '');
+    formData.append('team_members', JSON.stringify(contributors));
 
     if (pitchDeckFile) {
       formData.append('pitch_deck', pitchDeckFile);
@@ -361,14 +362,19 @@ export default function PublicRegistration({ link }: PublicRegistrationProps) {
             --border-color: #E2E8F0;
         }
 
-        body {
+        html, body {
             background-color: var(--app-bg);
             font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
             margin: 0;
             padding: 0;
             color: var(--text-dark);
             -webkit-font-smoothing: antialiased;
-            min-height: 100vh;
+            height: auto !important;
+            min-height: 100vh !important;
+            overflow-x: hidden !important;
+            overflow-y: auto !important;
+            position: static !important;
+            -webkit-overflow-scrolling: touch;
         }
 
         .portal-container {
@@ -1013,21 +1019,41 @@ export default function PublicRegistration({ link }: PublicRegistrationProps) {
                             {isLead ? 'Member 1 (Project Lead)' : `Member ${i} (Contributor)`}
                           </span>
                         </div>
-                        <span
-                          style={{
-                            fontSize: '10px',
-                            fontWeight: 700,
-                            whiteSpace: 'nowrap',
-                            color: isLead ? '#7B1113' : '#64748B',
-                            background: isLead ? '#FDF2F2' : '#F1F5F9',
-                            padding: '2px 7px',
-                            borderRadius: '9999px',
-                            border: `1px solid ${isLead ? '#FECDD3' : '#E2E8F0'}`,
-                            lineHeight: 1.2,
-                          }}
-                        >
-                          {isLead ? '👑 Project Lead' : 'Contributor'}
-                        </span>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                          <span
+                            style={{
+                              fontSize: '10px',
+                              fontWeight: 700,
+                              whiteSpace: 'nowrap',
+                              color: isLead ? '#7B1113' : '#64748B',
+                              background: isLead ? '#FDF2F2' : '#F1F5F9',
+                              padding: '2px 7px',
+                              borderRadius: '9999px',
+                              border: `1px solid ${isLead ? '#FECDD3' : '#E2E8F0'}`,
+                              lineHeight: 1.2,
+                            }}
+                          >
+                            {isLead ? '👑 Project Lead' : 'Contributor'}
+                          </span>
+                          {!isLead && (
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveMember(idx)}
+                              style={{
+                                background: '#FFF1F2',
+                                border: '1px solid #FECDD3',
+                                color: '#E11D48',
+                                borderRadius: '9999px',
+                                padding: '2px 7px',
+                                fontSize: '10px',
+                                fontWeight: 700,
+                                cursor: 'pointer',
+                              }}
+                            >
+                              Remove
+                            </button>
+                          )}
+                        </div>
                       </div>
 
                       {/* Photo Upload Row */}
@@ -1338,6 +1364,32 @@ export default function PublicRegistration({ link }: PublicRegistrationProps) {
                 })}
               </div>
             </div>
+
+            {teamSize < 4 && (
+              <div style={{ marginTop: '-6px', marginBottom: '16px' }}>
+                <button
+                  type="button"
+                  onClick={handleAddMember}
+                  style={{
+                    width: '100%',
+                    height: '38px',
+                    borderRadius: '10px',
+                    border: '1.5px dashed #CBD5E1',
+                    background: '#F8FAFC',
+                    color: '#7B1113',
+                    fontSize: '12.5px',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '6px',
+                  }}
+                >
+                  <span>+ Add Team Member ({teamSize}/4)</span>
+                </button>
+              </div>
+            )}
 
             {/* Field 5: Select Mentor */}
             <div className="form-group">

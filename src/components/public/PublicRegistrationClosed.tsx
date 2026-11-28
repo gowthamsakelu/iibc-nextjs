@@ -16,12 +16,14 @@ export default function PublicRegistrationClosed({
   return (
     <>
       <style>{`
-        body {
+        html, body {
             background: #F8FAFC;
             font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
             margin: 0;
             padding: 0;
-            min-height: 100vh;
+            height: auto !important;
+            min-height: 100vh !important;
+            overflow-y: auto !important;
             display: flex;
             align-items: center;
             justify-content: center;
