@@ -8,7 +8,8 @@ export default function FacultyRegistrationPage() {
   const [empId, setEmpId] = useState('');
   const [designation, setDesignation] = useState('Assistant Professor');
   const [customDesignation, setCustomDesignation] = useState('');
-  const [department, setDepartment] = useState('Computer Engineering (B.E. CS)');
+  const [department, setDepartment] = useState('Bachelor of Computer Applications (BCA)');
+  const [customDepartment, setCustomDepartment] = useState('');
   const [specialization, setSpecialization] = useState('Software');
   const [customSpecialization, setCustomSpecialization] = useState('');
   const [experienceAum, setExperienceAum] = useState('');
@@ -54,17 +55,33 @@ export default function FacultyRegistrationPage() {
   ];
 
   const departmentsList = [
-    'Computer Engineering (B.E. CS)',
-    'Information Technology (B.E. IT)',
-    'Electronics & Computer Science (ECS)',
-    'Electronics & Telecommunication (EXTC)',
-    'Electrical Engineering',
-    'Mechanical Engineering',
-    'Applied Sciences & Humanities',
-    'MCA / BCA (Computer Applications)',
-    'MBA / MMS (Management Studies)',
-    'Design & Creative Arts',
-    'Other Department',
+    'Bachelor of Computer Applications (BCA)',
+    'B.Sc. Data Science',
+    'Master of Computer Applications (MCA)',
+    'M.Sc. Data Science',
+    'B.Tech in CSE (Cyber Security)',
+    'B.Tech in Artificial Intelligence & Machine Learning',
+    'B.Tech in Robotics & Automation',
+    'B.Tech in Information Technology',
+    'B.Tech in Computer Engineering',
+    'B.Tech in Artificial Intelligence and Data Science',
+    'B.Tech in Electronics & Telecommunications (EXTC)',
+    'B.Tech in Electronics & Computer Science (E-CS)',
+    'B.Tech in Electrical Engineering',
+    'DSY – Information Technology',
+    'DSY – Computer Science Engineering',
+    'DSY– Artificial Intelligence & Data Science',
+    'DSY– Artificial Intelligence & Machine Learning',
+    'DSY - CSE (Cyber Security)',
+    'M.Tech in Computer Engineering',
+    'M.Tech in Micro Electronics & VLSI Design',
+    'Ph.D Engineering & Technology',
+    'B.E INFT',
+    'B.E CMPN',
+    'B.E EXTC',
+    'B.E ECS',
+    'B.E ELEC',
+    'other option',
   ];
 
   async function handleSubmit(e: React.FormEvent) {
@@ -80,8 +97,11 @@ export default function FacultyRegistrationPage() {
       setErrorMessage('Please select or specify your Designation.');
       return;
     }
-    if (!department.trim()) {
-      setErrorMessage('Please select your Department.');
+    const finalDepartment = (department === 'other option' || department === 'Other Option')
+      ? customDepartment.trim()
+      : department.trim();
+    if (!finalDepartment) {
+      setErrorMessage('Please select or specify your Department.');
       return;
     }
     const finalSpecialization = specialization === 'Other' ? customSpecialization.trim() : specialization;
@@ -111,7 +131,7 @@ export default function FacultyRegistrationPage() {
           full_name: fullName.trim(),
           emp_id: empId.trim(),
           designation: finalDesignation,
-          department: department.trim(),
+          department: finalDepartment,
           specialization: finalSpecialization,
           experience_aum: experienceAum.trim(),
           email: email.trim(),
@@ -143,6 +163,7 @@ export default function FacultyRegistrationPage() {
     setDesignation('Assistant Professor');
     setCustomDesignation('');
     setDepartment(departmentsList[0]);
+    setCustomDepartment('');
     setSpecialization('Software');
     setCustomSpecialization('');
     setExperienceAum('');
@@ -601,6 +622,19 @@ export default function FacultyRegistrationPage() {
                   </option>
                 ))}
               </select>
+
+              {(department === 'other option' || department === 'Other Option') && (
+                <div style={{ marginTop: '8px' }}>
+                  <input
+                    type="text"
+                    className="form-input-fac"
+                    placeholder="Enter your exact Department name"
+                    value={customDepartment}
+                    onChange={(e) => setCustomDepartment(e.target.value)}
+                    required
+                  />
+                </div>
+              )}
             </div>
 
             {/* 5. Specialization */}
