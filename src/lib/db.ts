@@ -8,9 +8,15 @@ declare global {
 }
 
 function getDatabaseUrl(): string {
-  const url = process.env.DATABASE_URL;
+  const url =
+    process.env.DATABASE_URL ||
+    process.env.POSTGRES_URL ||
+    process.env.POSTGRES_PRISMA_URL ||
+    process.env.POSTGRES_URL_NON_POOLING ||
+    process.env.STORAGE_URL ||
+    process.env.NEON_DATABASE_URL;
   if (!url) {
-    throw new Error('DATABASE_URL environment variable is not set. Please configure your Neon PostgreSQL connection string.');
+    throw new Error('Database connection URL is not set. Checked DATABASE_URL, POSTGRES_URL, STORAGE_URL, etc.');
   }
   return url;
 }
