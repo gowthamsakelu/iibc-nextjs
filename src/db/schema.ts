@@ -383,6 +383,7 @@ CREATE TABLE IF NOT EXISTS faculty_registrations (
   email VARCHAR(150) NOT NULL,
   contact_no VARCHAR(50) NOT NULL,
   class_teacher_of VARCHAR(150),
+  photo_data TEXT,
   status VARCHAR(30) NOT NULL DEFAULT 'Active',
   ip_address VARCHAR(64),
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,

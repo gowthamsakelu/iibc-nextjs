@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import Link from 'next/link';
 
 export default function FacultyRegistrationPage() {
@@ -16,6 +16,7 @@ export default function FacultyRegistrationPage() {
   const [email, setEmail] = useState('');
   const [contactNo, setContactNo] = useState('');
   const [classTeacherOf, setClassTeacherOf] = useState('');
+  const [photoData, setPhotoData] = useState('');
 
   const [copiedLink, setCopiedLink] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -30,8 +31,11 @@ export default function FacultyRegistrationPage() {
     email: string;
     contactNo: string;
     classTeacherOf: string;
+    photoData?: string;
     submittedAt: string;
   } | null>(null);
+
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const designationsList = [
     'Assistant Professor',
@@ -84,12 +88,80 @@ export default function FacultyRegistrationPage() {
     'other option',
   ];
 
+  function handlePhotoUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      setErrorMessage('Please select a valid image file (JPG, PNG, WEBP).');
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      setErrorMessage('Photo file size should not exceed 5MB.');
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const img = new Image();
+      img.onload = () => {
+        // Resize image to max 400x400 for fast, lightweight storage
+        const canvas = document.createElement('canvas');
+        const maxDim = 400;
+        let width = img.width;
+        let height = img.height;
+
+        if (width > height) {
+          if (width > maxDim) {
+            height = Math.round((height * maxDim) / width);
+            width = maxDim;
+          }
+        } else {
+          if (height > maxDim) {
+            width = Math.round((width * maxDim) / height);
+            height = maxDim;
+          }
+        }
+
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          ctx.drawImage(img, 0, 0, width, height);
+          const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.85);
+          setPhotoData(compressedDataUrl);
+          setErrorMessage('');
+        }
+      };
+      img.src = event.target?.result as string;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function handleRemovePhoto() {
+    setPhotoData('');
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setErrorMessage('');
 
+    // Strictly validate EVERYTHING is filled (Mandatory)
+    if (!photoData) {
+      setErrorMessage('Photograph is required. Please upload your photo.');
+      window.scrollTo({ top: 120, behavior: 'smooth' });
+      return;
+    }
     if (!fullName.trim()) {
       setErrorMessage('Please enter your Full Name.');
+      return;
+    }
+    if (!empId.trim()) {
+      setErrorMessage('Please enter your Employee ID (EmpID).');
       return;
     }
     const finalDesignation = designation === 'Other Designation' ? customDesignation.trim() : designation;
@@ -121,6 +193,10 @@ export default function FacultyRegistrationPage() {
       setErrorMessage('Please enter your Contact Number.');
       return;
     }
+    if (!classTeacherOf.trim()) {
+      setErrorMessage('Please enter Class Teacher of details (or enter "None" if not currently assigned).');
+      return;
+    }
 
     setIsSubmitting(true);
     try {
@@ -128,6 +204,7 @@ export default function FacultyRegistrationPage() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          photo_data: photoData,
           full_name: fullName.trim(),
           emp_id: empId.trim(),
           designation: finalDesignation,
@@ -147,7 +224,10 @@ export default function FacultyRegistrationPage() {
         return;
       }
 
-      setSubmittedData(data.faculty);
+      setSubmittedData({
+        ...data.faculty,
+        photoData: photoData,
+      });
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch {
       setErrorMessage('Network error occurred. Please check your connection and submit again.');
@@ -158,6 +238,10 @@ export default function FacultyRegistrationPage() {
 
   function handleReset() {
     setSubmittedData(null);
+    setPhotoData('');
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
     setFullName('');
     setEmpId('');
     setDesignation('Assistant Professor');
@@ -192,7 +276,7 @@ export default function FacultyRegistrationPage() {
   function handleShareWhatsApp() {
     const url = getShareUrl();
     const text = encodeURIComponent(
-      `*Atharva University Mumbai — Faculty Information & Registration*\n\nDear Professors & Faculty Members, please fill out your official registration details at Atharva University Mumbai using the secure link below:\n\n${url}\n\nRequired details: Full Name, Emp ID, Designation, Department, Specialization (Hardware / Software / IoT / Both), Experience in AUM, Email ID, Contact No.`
+      `*Atharva University Mumbai — Faculty Information & Registration*\n\nDear Professors & Faculty Members, please fill out your official registration details at Atharva University Mumbai using the secure link below:\n\n${url}\n\nAll fields are mandatory: Photo, Full Name, Emp ID, Designation, Department, Specialization, Experience in AUM, Email ID, Contact No., and Class Teacher information.`
     );
     window.open(`https://api.whatsapp.com/send?text=${text}`, '_blank');
   }
@@ -306,14 +390,20 @@ export default function FacultyRegistrationPage() {
           cursor: not-allowed;
           transform: none;
         }
-        .badge-opt {
-          font-size: 10.5px;
-          font-weight: 600;
-          background: #F1F5F9;
-          color: #64748B;
-          padding: 2px 7px;
-          border-radius: 6px;
-          margin-left: 6px;
+        .photo-uploader-box {
+          display: flex;
+          align-items: center;
+          gap: 16px;
+          padding: 12px 14px;
+          background: #F8FAFC;
+          border: 1.5px dashed #CBD5E1;
+          border-radius: 14px;
+          transition: all 0.2s ease;
+        }
+        .photo-uploader-box.has-photo {
+          border-style: solid;
+          border-color: #E2E8F0;
+          background: #FFFFFF;
         }
       `}</style>
 
@@ -409,30 +499,49 @@ export default function FacultyRegistrationPage() {
         {/* Success Confirmation View */}
         {submittedData ? (
           <div style={{ padding: '32px 24px', textAlign: 'center' }}>
-            <div
-              style={{
-                width: '64px',
-                height: '64px',
-                borderRadius: '50%',
-                background: '#ECFDF5',
-                color: '#059669',
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                marginBottom: '16px',
-                border: '2px solid #A7F3D0',
-              }}
-            >
-              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                <polyline points="20 6 9 17 4 12" />
-              </svg>
-            </div>
+            {submittedData.photoData ? (
+              <div style={{ marginBottom: '16px' }}>
+                <img
+                  src={submittedData.photoData}
+                  alt={submittedData.fullName}
+                  style={{
+                    width: '84px',
+                    height: '84px',
+                    borderRadius: '50%',
+                    objectFit: 'cover',
+                    margin: '0 auto',
+                    display: 'block',
+                    border: '3px solid #7B1113',
+                    boxShadow: '0 4px 12px rgba(123, 17, 19, 0.2)',
+                  }}
+                />
+              </div>
+            ) : (
+              <div
+                style={{
+                  width: '64px',
+                  height: '64px',
+                  borderRadius: '50%',
+                  background: '#ECFDF5',
+                  color: '#059669',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  marginBottom: '16px',
+                  border: '2px solid #A7F3D0',
+                }}
+              >
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <polyline points="20 6 9 17 4 12" />
+                </svg>
+              </div>
+            )}
 
             <h3 style={{ fontSize: '20px', fontWeight: 800, color: '#0F172A', margin: '0 0 8px 0' }}>
               Registration Submitted!
             </h3>
             <p style={{ fontSize: '13.5px', color: '#64748B', margin: '0 0 24px 0', lineHeight: 1.5 }}>
-              Thank you, <strong>{submittedData.fullName}</strong>. Your faculty details have been securely recorded in Atharva University Mumbai database and updated across the administration directory.
+              Thank you, <strong>{submittedData.fullName}</strong>. All your faculty details have been securely recorded in Atharva University Mumbai database and updated across the administration directory.
             </p>
 
             {/* Details Summary Box */}
@@ -484,12 +593,8 @@ export default function FacultyRegistrationPage() {
                 <span style={{ color: '#64748B', fontWeight: 600 }}>Contact No.:</span>
                 <span style={{ color: '#0F172A', fontWeight: 600 }}>{submittedData.contactNo}</span>
 
-                {submittedData.classTeacherOf && (
-                  <>
-                    <span style={{ color: '#64748B', fontWeight: 600 }}>Class Teacher Of:</span>
-                    <span style={{ color: '#0F172A', fontWeight: 600 }}>{submittedData.classTeacherOf}</span>
-                  </>
-                )}
+                <span style={{ color: '#64748B', fontWeight: 600 }}>Class Teacher Of:</span>
+                <span style={{ color: '#0F172A', fontWeight: 600 }}>{submittedData.classTeacherOf}</span>
 
                 <span style={{ color: '#64748B', fontWeight: 600 }}>Submitted At:</span>
                 <span style={{ color: '#64748B' }}>{submittedData.submittedAt}</span>
@@ -516,6 +621,21 @@ export default function FacultyRegistrationPage() {
         ) : (
           /* Form View */
           <form onSubmit={handleSubmit} style={{ padding: '24px' }}>
+            <div
+              style={{
+                marginBottom: '16px',
+                fontSize: '12px',
+                color: '#7B1113',
+                fontWeight: 600,
+                background: '#FFF5F5',
+                padding: '8px 12px',
+                borderRadius: '8px',
+                border: '1px solid #FED7D7',
+              }}
+            >
+              All fields marked with <span style={{ color: '#EF4444', fontWeight: 800 }}>*</span> are mandatory to fill.
+            </div>
+
             {errorMessage && (
               <div
                 style={{
@@ -540,7 +660,107 @@ export default function FacultyRegistrationPage() {
               </div>
             )}
 
-            {/* 1. Full Name */}
+            {/* 1. Small Photo Upload (Mandatory) */}
+            <div className="form-group-fac">
+              <label className="form-label-fac">
+                Faculty Photo <span style={{ color: '#EF4444' }}>*</span>
+              </label>
+
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                onChange={handlePhotoUpload}
+                style={{ display: 'none' }}
+                id="facultyPhotoInput"
+              />
+
+              <div className={`photo-uploader-box ${photoData ? 'has-photo' : ''}`}>
+                <div
+                  onClick={() => fileInputRef.current?.click()}
+                  style={{
+                    width: '68px',
+                    height: '68px',
+                    borderRadius: '50%',
+                    background: '#F1F5F9',
+                    border: photoData ? '2px solid #7B1113' : '2px dashed #94A3B8',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    overflow: 'hidden',
+                    cursor: 'pointer',
+                    flexShrink: 0,
+                  }}
+                  title="Click to select photo"
+                >
+                  {photoData ? (
+                    <img
+                      src={photoData}
+                      alt="Uploaded preview"
+                      style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                    />
+                  ) : (
+                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#64748B" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+                      <circle cx="12" cy="13" r="4"/>
+                    </svg>
+                  )}
+                </div>
+
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                    <button
+                      type="button"
+                      onClick={() => fileInputRef.current?.click()}
+                      style={{
+                        background: '#7B1113',
+                        color: '#FFFFFF',
+                        border: 'none',
+                        borderRadius: '8px',
+                        padding: '6px 12px',
+                        fontSize: '12px',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '5px',
+                      }}
+                    >
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                        <polyline points="17 8 12 3 7 8"/>
+                        <line x1="12" y1="3" x2="12" y2="15"/>
+                      </svg>
+                      <span>{photoData ? 'Change Photo' : 'Upload Photo *'}</span>
+                    </button>
+
+                    {photoData && (
+                      <button
+                        type="button"
+                        onClick={handleRemovePhoto}
+                        style={{
+                          background: '#FEE2E2',
+                          color: '#DC2626',
+                          border: 'none',
+                          borderRadius: '8px',
+                          padding: '6px 10px',
+                          fontSize: '12px',
+                          fontWeight: 600,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        Remove
+                      </button>
+                    )}
+                  </div>
+                  <div style={{ fontSize: '11.5px', color: '#64748B', marginTop: '5px' }}>
+                    {photoData ? '✓ Photo selected successfully' : 'Passport / formal profile photo (JPG, PNG • max 5MB)'}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* 2. Full Name (Mandatory) */}
             <div className="form-group-fac">
               <label className="form-label-fac" htmlFor="facultyName">
                 Full Name <span style={{ color: '#EF4444' }}>*</span>
@@ -556,22 +776,23 @@ export default function FacultyRegistrationPage() {
               />
             </div>
 
-            {/* 2. Employee ID (EmpID) */}
+            {/* 3. Employee ID (EmpID) (Mandatory) */}
             <div className="form-group-fac">
               <label className="form-label-fac" htmlFor="facultyEmpId">
-                Employee ID (EmpID) <span className="badge-opt">Optional / Auto-assigned if blank</span>
+                Employee ID (EmpID) <span style={{ color: '#EF4444' }}>*</span>
               </label>
               <input
                 type="text"
                 id="facultyEmpId"
                 className="form-input-fac"
-                placeholder="e.g. AUM-FAC-1024 or leave empty for auto-generated ID"
+                placeholder="e.g. AUM-FAC-1024 / EMP7821"
                 value={empId}
                 onChange={(e) => setEmpId(e.target.value)}
+                required
               />
             </div>
 
-            {/* 3. Designation Box */}
+            {/* 4. Designation Box (Mandatory) */}
             <div className="form-group-fac">
               <label className="form-label-fac" htmlFor="facultyDesignation">
                 Designation <span style={{ color: '#EF4444' }}>*</span>
@@ -604,7 +825,7 @@ export default function FacultyRegistrationPage() {
               )}
             </div>
 
-            {/* 4. Department */}
+            {/* 5. Department (Mandatory) */}
             <div className="form-group-fac">
               <label className="form-label-fac" htmlFor="facultyDepartment">
                 Department <span style={{ color: '#EF4444' }}>*</span>
@@ -637,7 +858,7 @@ export default function FacultyRegistrationPage() {
               )}
             </div>
 
-            {/* 5. Specialization */}
+            {/* 6. Specialization (Mandatory) */}
             <div className="form-group-fac">
               <label className="form-label-fac" htmlFor="facultySpecialization">
                 Specialization <span style={{ color: '#EF4444' }}>*</span>
@@ -670,7 +891,7 @@ export default function FacultyRegistrationPage() {
               )}
             </div>
 
-            {/* 6. Year of Experience in AUM */}
+            {/* 7. Year of Experience in AUM (Mandatory) */}
             <div className="form-group-fac">
               <label className="form-label-fac" htmlFor="facultyExperience">
                 Year of Experience in AUM <span style={{ color: '#EF4444' }}>*</span>
@@ -686,7 +907,7 @@ export default function FacultyRegistrationPage() {
               />
             </div>
 
-            {/* 7. Email ID */}
+            {/* 8. Email ID (Mandatory) */}
             <div className="form-group-fac">
               <label className="form-label-fac" htmlFor="facultyEmail">
                 Email ID <span style={{ color: '#EF4444' }}>*</span>
@@ -702,7 +923,7 @@ export default function FacultyRegistrationPage() {
               />
             </div>
 
-            {/* 8. Contact No. */}
+            {/* 9. Contact No. (Mandatory) */}
             <div className="form-group-fac">
               <label className="form-label-fac" htmlFor="facultyContact">
                 Contact No. <span style={{ color: '#EF4444' }}>*</span>
@@ -718,18 +939,19 @@ export default function FacultyRegistrationPage() {
               />
             </div>
 
-            {/* 9. Class Teacher of (Optional) */}
+            {/* 10. Class Teacher of (Mandatory) */}
             <div className="form-group-fac">
               <label className="form-label-fac" htmlFor="facultyClassTeacher">
-                Class Teacher of <span className="badge-opt">Optional</span>
+                Class Teacher of <span style={{ color: '#EF4444' }}>*</span>
               </label>
               <input
                 type="text"
                 id="facultyClassTeacher"
                 className="form-input-fac"
-                placeholder="e.g. BE IT Division A (Semester VII) / SE CS B / None"
+                placeholder="e.g. BE IT Division A (Semester VII) or None if not assigned"
                 value={classTeacherOf}
                 onChange={(e) => setClassTeacherOf(e.target.value)}
+                required
               />
             </div>
 

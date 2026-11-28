@@ -9,7 +9,7 @@ export async function POST(req: NextRequest) {
     const body = await parseRequestBody(req);
 
     const fullName = String(body.full_name || body.name || '').trim();
-    const rawEmpId = String(body.emp_id || body.empId || '').trim();
+    const empId = String(body.emp_id || body.empId || '').trim();
     const designation = String(body.designation || '').trim();
     const department = String(body.department || '').trim();
     const specialization = String(body.specialization || '').trim();
@@ -17,9 +17,17 @@ export async function POST(req: NextRequest) {
     const email = String(body.email || '').trim().toLowerCase();
     const contactNo = String(body.contact_no || body.phone || '').trim();
     const classTeacherOf = String(body.class_teacher_of || '').trim();
+    const photoData = String(body.photo_data || body.photo || '').trim();
 
+    // Mandatory validation: EVERYTHING must be filled
+    if (!photoData) {
+      return NextResponse.json({ success: false, error: 'Faculty photograph is required. Please upload your photo.' }, { status: 422 });
+    }
     if (!fullName) {
       return NextResponse.json({ success: false, error: 'Full Name is required.' }, { status: 422 });
+    }
+    if (!empId) {
+      return NextResponse.json({ success: false, error: 'Employee ID (EmpID) is required.' }, { status: 422 });
     }
     if (!designation) {
       return NextResponse.json({ success: false, error: 'Designation is required.' }, { status: 422 });
@@ -39,16 +47,18 @@ export async function POST(req: NextRequest) {
     if (!contactNo || contactNo.length < 8) {
       return NextResponse.json({ success: false, error: 'A valid Contact Number is required.' }, { status: 422 });
     }
+    if (!classTeacherOf) {
+      return NextResponse.json({ success: false, error: 'Class Teacher of details is required (e.g. BE IT Div A or None if not assigned).' }, { status: 422 });
+    }
 
     const ip = req.headers.get('x-forwarded-for') || '';
-    const empId = rawEmpId || `AUM-FAC-${Math.floor(1000 + Math.random() * 9000)}`;
 
     // 1. Save into faculty_registrations table
     const facultyReg = await queryOne<{ id: number; created_at: string }>(
       `INSERT INTO faculty_registrations (
         full_name, emp_id, designation, department, specialization,
-        experience_aum, email, contact_no, class_teacher_of, status, ip_address
-      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'Active', $10)
+        experience_aum, email, contact_no, class_teacher_of, photo_data, status, ip_address
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'Active', $11)
       RETURNING id, created_at`,
       [
         fullName,
@@ -59,7 +69,8 @@ export async function POST(req: NextRequest) {
         experienceAum,
         email,
         contactNo,
-        classTeacherOf || null,
+        classTeacherOf,
+        photoData,
         ip,
       ]
     );
@@ -84,8 +95,8 @@ export async function POST(req: NextRequest) {
       await execute(
         `INSERT INTO users (
           user_id, emp_id, name, email, phone, role, gender, designation, department,
-          location, experience, status, avatar_color, initials, password, permissions, short_details
-        ) VALUES ($1, $2, $3, $4, $5, 'Faculty', 'Male', $6, $7, 'Atharva University Mumbai', $8, 'Active', 'green', $9, $10, $11, $12)`,
+          location, experience, status, avatar_img, avatar_color, initials, password, permissions, short_details
+        ) VALUES ($1, $2, $3, $4, $5, 'Faculty', 'Male', $6, $7, 'Atharva University Mumbai', $8, 'Active', $9, 'maroon', $10, $11, $12, $13)`,
         [
           userEmpId,
           userEmpId,
@@ -95,10 +106,11 @@ export async function POST(req: NextRequest) {
           designation,
           department,
           `${experienceAum} in AUM`,
+          photoData,
           initials,
           defaultHash,
           perms,
-          `Faculty at Atharva University Mumbai • ${designation} • Dept: ${department} • Specialization: ${specialization} • Experience: ${experienceAum}${classTeacherOf ? ' • Class Teacher: ' + classTeacherOf : ''}`,
+          `Faculty at Atharva University Mumbai • ${designation} • Dept: ${department} • Specialization: ${specialization} • Experience: ${experienceAum} • Class Teacher: ${classTeacherOf}`,
         ]
       );
     } else {
@@ -106,16 +118,18 @@ export async function POST(req: NextRequest) {
         `UPDATE users SET
           name = $1, phone = $2, department = $3, experience = $4,
           designation = $5,
-          short_details = $6,
+          avatar_img = COALESCE($6, avatar_img),
+          short_details = $7,
           updated_at = CURRENT_TIMESTAMP
-         WHERE id = $7`,
+         WHERE id = $8`,
         [
           fullName,
           contactNo,
           department,
           `${experienceAum} in AUM`,
           designation,
-          `Faculty at Atharva University Mumbai • ${designation} • Dept: ${department} • Specialization: ${specialization} • Experience: ${experienceAum}${classTeacherOf ? ' • Class Teacher: ' + classTeacherOf : ''}`,
+          photoData || null,
+          `Faculty at Atharva University Mumbai • ${designation} • Dept: ${department} • Specialization: ${specialization} • Experience: ${experienceAum} • Class Teacher: ${classTeacherOf}`,
           existingUser.id,
         ]
       );
@@ -127,7 +141,7 @@ export async function POST(req: NextRequest) {
        VALUES ($1, $2, 'alert', 'Just now', FALSE)`,
       [
         `New Faculty Registration: ${fullName} (${designation})`,
-        `${fullName} (${designation}) registered from ${department}. Specialization: ${specialization}. Emp ID: ${empId}. Phone: ${contactNo}`,
+        `${fullName} (${designation}) registered from ${department}. Emp ID: ${empId}. Specialization: ${specialization}. Phone: ${contactNo}`,
       ]
     );
 
@@ -146,6 +160,7 @@ export async function POST(req: NextRequest) {
           email,
           contactNo,
           classTeacherOf,
+          photoData,
           submittedAt: new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }),
         },
       },
