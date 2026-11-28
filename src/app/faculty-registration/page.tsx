@@ -769,7 +769,7 @@ export default function FacultyRegistrationPage() {
                 type="text"
                 id="facultyName"
                 className="form-input-fac"
-                placeholder="e.g. Dr. Rajesh Sen / Prof. Aishwarya Shinde"
+                placeholder="e.g. Gautam Sakelu"
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 required
