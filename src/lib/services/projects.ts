@@ -1,0 +1,528 @@
+import { query, queryOne, execute, withTransaction } from '@/lib/db';
+import { DEFAULT_EVALUATION_CRITERIA, STAGE_BADGE_COLORS } from '@/lib/config';
+
+export interface ProjectAsset {
+  id: string;
+  name: string;
+  type: 'hardware' | 'money';
+  amount?: string;
+  category?: string;
+  tag_number: string;
+  allotted_to?: string;
+  allotted_date: string;
+  returned_date?: string;
+  status: string;
+  specifications?: string;
+  notes?: string;
+}
+
+export interface ProjectRecord {
+  id: number;
+  code: string;
+  title: string;
+  tagline: string;
+  description: string;
+  lead_user_id: number | null;
+  lead_name: string;
+  mentor_name: string | null;
+  category: string;
+  department: string;
+  team_size: number;
+  stage: string;
+  stage_badge_color: string;
+  applied_date: string;
+  approved_date: string | null;
+  started_date: string | null;
+  review_decision: string;
+  total_score: number;
+  funding_amount: string;
+  pitch_deck_file: string;
+  pitch_deck_url?: string;
+  evaluation_remarks: string;
+  project_note: string;
+  abstract: string | null;
+  problem_statement: string | null;
+  proposed_solution: string | null;
+  objectives: string | null;
+  innovation: string | null;
+  project_type: string | null;
+  development_stage: string | null;
+  technologies: string | null;
+  expected_outcomes: string | null;
+  source: string;
+  registration_reference: string | null;
+  github_url: string | null;
+  demo_url: string | null;
+  presentation_url: string | null;
+  other_link: string | null;
+  mentor_required: boolean;
+  preferred_mentor_expertise: string | null;
+  mentorship_message: string | null;
+  review_status: string;
+  allotted_assets: ProjectAsset[];
+  is_archived: number;
+  documents?: Record<string, unknown>[];
+  created_at: string;
+}
+
+function formatProject(row: Record<string, unknown>): ProjectRecord {
+  let assets: ProjectAsset[] = [];
+  if (Array.isArray(row.allotted_assets)) {
+    assets = row.allotted_assets as ProjectAsset[];
+  } else if (typeof row.allotted_assets === 'string') {
+    try {
+      assets = JSON.parse(row.allotted_assets);
+    } catch {
+      assets = [];
+    }
+  }
+
+  return {
+    id: Number(row.id),
+    code: String(row.code || 'PR'),
+    title: String(row.title || ''),
+    tagline: String(row.tagline || ''),
+    description: String(row.description || ''),
+    lead_user_id: row.lead_user_id ? Number(row.lead_user_id) : null,
+    lead_name: String(row.lead_name || ''),
+    mentor_name: row.mentor_name ? String(row.mentor_name) : null,
+    category: String(row.category || 'AI / Productivity'),
+    department: String(row.department || 'B.E. (IT)'),
+    team_size: Number(row.team_size || 1),
+    stage: String(row.stage || 'Applied'),
+    stage_badge_color: String(row.stage_badge_color || 'sky'),
+    applied_date: String(row.applied_date || '28 Oct'),
+    approved_date: row.approved_date ? String(row.approved_date) : null,
+    started_date: row.started_date ? String(row.started_date) : null,
+    review_decision: String(row.review_decision || 'Recommended for Approval'),
+    total_score: Number(row.total_score || 0),
+    funding_amount: String(row.funding_amount || '₹ 5,00,000'),
+    pitch_deck_file: String(row.pitch_deck_file || 'Pitch_Deck.pptx'),
+    evaluation_remarks: String(row.evaluation_remarks || ''),
+    project_note: String(row.project_note || ''),
+    abstract: row.abstract ? String(row.abstract) : null,
+    problem_statement: row.problem_statement ? String(row.problem_statement) : null,
+    proposed_solution: row.proposed_solution ? String(row.proposed_solution) : null,
+    objectives: row.objectives ? String(row.objectives) : null,
+    innovation: row.innovation ? String(row.innovation) : null,
+    project_type: row.project_type ? String(row.project_type) : null,
+    development_stage: row.development_stage ? String(row.development_stage) : null,
+    technologies: row.technologies ? String(row.technologies) : null,
+    expected_outcomes: row.expected_outcomes ? String(row.expected_outcomes) : null,
+    source: String(row.source || 'Direct / Manual'),
+    registration_reference: row.registration_reference ? String(row.registration_reference) : null,
+    github_url: row.github_url ? String(row.github_url) : null,
+    demo_url: row.demo_url ? String(row.demo_url) : null,
+    presentation_url: row.presentation_url ? String(row.presentation_url) : null,
+    other_link: row.other_link ? String(row.other_link) : null,
+    mentor_required: Boolean(row.mentor_required),
+    preferred_mentor_expertise: row.preferred_mentor_expertise ? String(row.preferred_mentor_expertise) : null,
+    mentorship_message: row.mentorship_message ? String(row.mentorship_message) : null,
+    review_status: String(row.review_status || 'Pending Review'),
+    allotted_assets: assets,
+    is_archived: row.is_archived ? 1 : 0,
+    created_at: String(row.created_at || ''),
+  };
+}
+
+export async function getProjectCounts() {
+  const rows = await query<{ stage: string; is_archived: boolean; cnt: string }>(
+    `SELECT stage, is_archived, COUNT(*)::text AS cnt FROM projects GROUP BY stage, is_archived`
+  );
+  const counts: Record<string, number> = {
+    All: 0,
+    New: 0,
+    Approved: 0,
+    'Re-Assessment': 0,
+    'Re assignment': 0,
+    Applied: 0,
+    'In Review': 0,
+    Presentation: 0,
+    Development: 0,
+    Incubation: 0,
+    Archived: 0,
+  };
+
+  for (const r of rows) {
+    const c = Number(r.cnt || 0);
+    if (r.is_archived) {
+      counts.Archived += c;
+      continue;
+    }
+    counts.All += c;
+    const s = (r.stage || '').toLowerCase();
+    if (s === 'applied' || s === 'new') {
+      counts.Applied += c;
+      counts.New += c;
+    } else if (s === 'in review' || s === 'review') {
+      counts['In Review'] += c;
+      counts['Re-Assessment'] += c;
+      counts['Re assignment'] += c;
+    } else if (s === 'presentation') {
+      counts.Presentation += c;
+      counts.New += c;
+    } else if (s === 'approved' || s === 'approval') {
+      counts.Approved += c;
+    } else if (s === 'development') {
+      counts.Development += c;
+      counts.Approved += c;
+    } else if (s === 'incubation') {
+      counts.Incubation += c;
+      counts.Approved += c;
+    }
+  }
+  return counts;
+}
+
+export async function listProjects(filters: {
+  stage?: string;
+  search?: string;
+  department?: string;
+  category?: string;
+  archived?: string;
+} = {}): Promise<ProjectRecord[]> {
+  const rows = await query(`SELECT * FROM projects ORDER BY id DESC`);
+  let list = rows.map(formatProject);
+
+  const showArchived = filters.archived === '1' || (filters.stage || '').toLowerCase() === 'archived';
+  if (showArchived) {
+    list = list.filter((p) => p.is_archived === 1);
+  } else {
+    list = list.filter((p) => p.is_archived === 0);
+  }
+
+  const stage = (filters.stage || 'All').trim();
+  if (stage && stage !== 'All' && stage.toLowerCase() !== 'archived') {
+    const sl = stage.toLowerCase();
+    list = list.filter((p) => {
+      const ps = p.stage.toLowerCase();
+      if (sl === 'new') return ps === 'applied' || ps === 'presentation' || ps === 'new';
+      if (sl === 'approved') return ps === 'approved' || ps === 'approval' || ps === 'incubation' || ps === 'development';
+      if (sl === 're-assessment' || sl === 're assignment') return ps === 'in review' || ps === 'review';
+      if (sl === 'mentoring') return Boolean(p.mentor_name);
+      if (sl === 'rejected') return p.review_decision.toLowerCase().includes('not approved');
+      if (sl === 'completed') return ps === 'completed' || ps === 'incubation';
+      return ps === sl;
+    });
+  }
+
+  if (filters.department && filters.department !== 'All') {
+    const dl = filters.department.toLowerCase();
+    list = list.filter((p) => p.department.toLowerCase() === dl);
+  }
+
+  if (filters.category && filters.category !== 'All') {
+    const cl = filters.category.toLowerCase();
+    list = list.filter((p) => p.category.toLowerCase() === cl);
+  }
+
+  if (filters.search && filters.search.trim()) {
+    const q = filters.search.trim().toLowerCase();
+    list = list.filter(
+      (p) =>
+        p.title.toLowerCase().includes(q) ||
+        p.tagline.toLowerCase().includes(q) ||
+        p.lead_name.toLowerCase().includes(q) ||
+        p.department.toLowerCase().includes(q) ||
+        p.category.toLowerCase().includes(q) ||
+        p.stage.toLowerCase().includes(q) ||
+        (p.mentor_name || '').toLowerCase().includes(q)
+    );
+  }
+
+  return list;
+}
+
+export async function getProjectDetail(id: number) {
+  const row = await queryOne(`SELECT * FROM projects WHERE id = $1 LIMIT 1`, [id]);
+  if (!row) return null;
+
+  const project = formatProject(row);
+
+  let criteria = await query(
+    `SELECT * FROM project_evaluation_criteria WHERE project_id = $1 ORDER BY sort_order ASC, id ASC`,
+    [id]
+  );
+
+  // If project has no criteria rows yet, initialize from template
+  if (criteria.length === 0) {
+    for (const c of DEFAULT_EVALUATION_CRITERIA) {
+      await execute(
+        `INSERT INTO project_evaluation_criteria (project_id, criterion_name, max_marks, marks_awarded, is_checked, sort_order)
+         VALUES ($1, $2, $3, 0, TRUE, $4)`,
+        [id, c.criterion_name, c.max_marks, c.sort_order]
+      );
+    }
+    criteria = await query(
+      `SELECT * FROM project_evaluation_criteria WHERE project_id = $1 ORDER BY sort_order ASC, id ASC`,
+      [id]
+    );
+  }
+
+  const updates = await query(
+    `SELECT * FROM project_updates WHERE project_id = $1 ORDER BY id DESC`,
+    [id]
+  );
+
+  const team = await query(
+    `SELECT * FROM team_members WHERE project_id = $1 ORDER BY is_lead DESC, id ASC`,
+    [id]
+  );
+
+  const docs = await query(
+    `SELECT id, original_name, stored_filename, file_path, file_size, mime_type, document_type, created_at
+     FROM registration_documents WHERE project_id = $1 ORDER BY id DESC`,
+    [id]
+  );
+
+  if (docs.length > 0) {
+    project.documents = docs;
+    const pitchDoc = docs.find((d) => String(d.document_type || '') === 'pitch_deck') || docs[0];
+    if (pitchDoc) {
+      project.pitch_deck_file = String(pitchDoc.original_name || project.pitch_deck_file);
+      project.pitch_deck_url = `/storage/uploads/registrations/${pitchDoc.stored_filename}`;
+    }
+  } else if (project.pitch_deck_file.toLowerCase().endsWith('.pdf')) {
+    project.pitch_deck_url = '/assets/samples/reg_sample_presentation.pdf';
+  }
+
+  return { project, criteria, updates, team };
+}
+
+export async function createProject(data: Record<string, unknown>, authorName = 'Admin') {
+  const title = String(data.title || '').trim();
+  const leadName = String(data.lead_name || '').trim();
+  const errors: Record<string, string> = {};
+  if (!title) errors.title = 'Project title is required.';
+  if (!leadName) errors.lead_name = 'Lead student name is required.';
+  if (Object.keys(errors).length > 0) return { ok: false as const, errors };
+
+  const stage = String(data.stage || 'Applied').trim();
+  const badgeColor = String(data.stage_badge_color || STAGE_BADGE_COLORS[stage] || 'sky');
+  const code =
+    String(data.code || '').trim() ||
+    title
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((w) => w[0]?.toUpperCase() || '')
+      .join('') ||
+    'PR';
+  const appliedDate = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short' });
+  const teamSize = Math.min(4, Math.max(1, Number(data.team_size || 1)));
+
+  const projectId = await withTransaction(async (client) => {
+    const res = await client.query<{ id: number }>(
+      `INSERT INTO projects (
+        code, title, tagline, description, lead_name, mentor_name, category, department,
+        team_size, stage, stage_badge_color, applied_date, funding_amount, pitch_deck_file,
+        github_url, demo_url, source
+      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)
+      RETURNING id`,
+      [
+        code.slice(0, 10),
+        title,
+        String(data.tagline || '').trim(),
+        String(data.description || '').trim(),
+        leadName,
+        data.mentor_name ? String(data.mentor_name).trim() : null,
+        String(data.category || 'AI / Productivity').trim(),
+        String(data.department || 'B.E. (IT)').trim(),
+        teamSize,
+        stage,
+        badgeColor,
+        appliedDate,
+        String(data.funding_amount || '₹ 5,00,000'),
+        String(data.pitch_deck_file || 'Pitch_Deck.pptx'),
+        data.github_url ? String(data.github_url).trim() : null,
+        data.demo_url ? String(data.demo_url).trim() : null,
+        'Direct / Manual',
+      ]
+    );
+    const pid = res.rows[0].id;
+
+    // Seed criteria
+    for (const c of DEFAULT_EVALUATION_CRITERIA) {
+      await client.query(
+        `INSERT INTO project_evaluation_criteria (project_id, criterion_name, max_marks, marks_awarded, is_checked, sort_order)
+         VALUES ($1, $2, $3, 0, TRUE, $4)`,
+        [pid, c.criterion_name, c.max_marks, c.sort_order]
+      );
+    }
+
+    // Seed lead team member + any extra team_members
+    await client.query(
+      `INSERT INTO team_members (project_id, name, role, department, is_lead, avatar_color)
+       VALUES ($1, $2, 'Project Lead', $3, TRUE, 'purple')`,
+      [pid, leadName, String(data.department || 'B.E. (IT)')]
+    );
+
+    if (Array.isArray(data.team_members)) {
+      for (const m of data.team_members) {
+        if (m && typeof m === 'object' && 'name' in m && String((m as Record<string, unknown>).name).trim()) {
+          const mem = m as Record<string, unknown>;
+          await client.query(
+            `INSERT INTO team_members (project_id, name, role, email, department, is_lead, avatar_color)
+             VALUES ($1, $2, $3, $4, $5, FALSE, 'blue')`,
+            [
+              pid,
+              String(mem.name).trim(),
+              String(mem.role || 'Team Member'),
+              mem.email ? String(mem.email) : null,
+              String(mem.department || data.department || 'B.E. (IT)'),
+            ]
+          );
+        }
+      }
+    }
+
+    await client.query(
+      `INSERT INTO project_updates (project_id, title, description, author, type, icon_type, color, created_at_formatted)
+       VALUES ($1, 'Proposal Created', $2, $3, 'Approvals', 'check', 'blue', $4)`,
+      [
+        pid,
+        `Project "${title}" registered in ${stage} stage.`,
+        authorName,
+        new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }),
+      ]
+    );
+
+    return pid;
+  });
+
+  const detail = await getProjectDetail(projectId);
+  return { ok: true as const, id: projectId, project: detail!.project };
+}
+
+export async function updateProjectFields(id: number, data: Record<string, unknown>) {
+  const current = await queryOne(`SELECT * FROM projects WHERE id = $1 LIMIT 1`, [id]);
+  if (!current) return null;
+
+  const allowed = [
+    'title', 'tagline', 'description', 'lead_name', 'mentor_name', 'category',
+    'department', 'team_size', 'review_decision', 'total_score', 'funding_amount',
+    'pitch_deck_file', 'evaluation_remarks', 'project_note', 'github_url', 'demo_url',
+  ];
+
+  const sets: string[] = [];
+  const params: unknown[] = [];
+
+  for (const field of allowed) {
+    if (data[field] !== undefined) {
+      params.push(data[field]);
+      sets.push(`${field} = $${params.length}`);
+    }
+  }
+
+  if (data.allotted_assets !== undefined) {
+    params.push(JSON.stringify(data.allotted_assets));
+    sets.push(`allotted_assets = $${params.length}::jsonb`);
+  }
+
+  if (sets.length > 0) {
+    params.push(id);
+    await execute(
+      `UPDATE projects SET ${sets.join(', ')}, updated_at = CURRENT_TIMESTAMP WHERE id = $${params.length}`,
+      params
+    );
+  }
+
+  const updated = await queryOne(`SELECT * FROM projects WHERE id = $1 LIMIT 1`, [id]);
+  return updated ? formatProject(updated) : null;
+}
+
+export async function updateProjectStage(id: number, stage: string, author = 'Dr. Anand Barai (IIBC)') {
+  const current = await queryOne(`SELECT * FROM projects WHERE id = $1 LIMIT 1`, [id]);
+  if (!current) return null;
+
+  const badgeColor = STAGE_BADGE_COLORS[stage] || 'blue';
+  await execute(
+    `UPDATE projects SET stage = $1, stage_badge_color = $2, updated_at = CURRENT_TIMESTAMP WHERE id = $3`,
+    [stage, badgeColor, id]
+  );
+
+  await execute(
+    `INSERT INTO project_updates (project_id, title, description, author, type, icon_type, color, created_at_formatted)
+     VALUES ($1, $2, $3, $4, 'Approvals', 'check', $5, $6)`,
+    [
+      id,
+      `Moved to ${stage}`,
+      `Project stage updated from ${current.stage} to ${stage}.`,
+      author,
+      badgeColor,
+      new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }),
+    ]
+  );
+
+  const detail = await getProjectDetail(id);
+  return { project: detail!.project, updates: detail!.updates };
+}
+
+export async function syncEvaluationTimeline(projectId: number, author = 'Evaluation Committee') {
+  const detail = await getProjectDetail(projectId);
+  if (!detail) return [];
+
+  const { project, criteria } = detail;
+  const maxMarks = criteria.reduce((sum, c) => sum + Number(c.max_marks || 0), 0) || 100;
+  const totalMarks = criteria.reduce(
+    (sum, c) => sum + (c.is_checked ? Number(c.marks_awarded || 0) : 0),
+    0
+  );
+
+  await execute(`UPDATE projects SET total_score = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2`, [
+    totalMarks,
+    projectId,
+  ]);
+
+  const decision = project.review_decision || 'Recommended for Approval';
+  const color =
+    decision === 'Recommended for Approval'
+      ? 'green'
+      : decision === 'Needs Revision'
+      ? 'amber'
+      : 'red';
+
+  const metadata = {
+    is_evaluation: true,
+    total_marks: totalMarks,
+    max_marks: maxMarks,
+    decision,
+    project_note: project.project_note || '',
+    review_remarks: project.evaluation_remarks || '',
+    criteria_breakdown: criteria.map((c) => ({
+      name: c.criterion_name,
+      awarded: Number(c.marks_awarded || 0),
+      max: Number(c.max_marks || 0),
+      checked: Boolean(c.is_checked),
+    })),
+  };
+
+  const existingEvalUpdate = await queryOne<{ id: number }>(
+    `SELECT id FROM project_updates WHERE project_id = $1 AND title = 'Committee Evaluation Updated' LIMIT 1`,
+    [projectId]
+  );
+
+  const formattedTime = new Date().toLocaleDateString('en-GB', {
+    day: '2-digit',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+  const desc = `Score: ${totalMarks}/${maxMarks} • Decision: ${decision}${
+    project.evaluation_remarks ? ` — ${project.evaluation_remarks}` : ''
+  }`;
+
+  if (existingEvalUpdate) {
+    await execute(
+      `UPDATE project_updates SET description = $1, color = $2, metadata = $3::jsonb, created_at_formatted = $4, created_at = CURRENT_TIMESTAMP WHERE id = $5`,
+      [desc, color, JSON.stringify(metadata), formattedTime, existingEvalUpdate.id]
+    );
+  } else {
+    await execute(
+      `INSERT INTO project_updates (project_id, title, description, author, type, icon_type, color, metadata, created_at_formatted)
+       VALUES ($1, 'Committee Evaluation Updated', $2, $3, 'Approvals', 'star', $4, $5::jsonb, $6)`,
+      [projectId, desc, author, color, JSON.stringify(metadata), formattedTime]
+    );
+  }
+
+  return query(`SELECT * FROM project_updates WHERE project_id = $1 ORDER BY id DESC`, [projectId]);
+}

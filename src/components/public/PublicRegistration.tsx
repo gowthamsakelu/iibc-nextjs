@@ -1,0 +1,2062 @@
+'use client';
+
+import React, { useState, useRef } from 'react';
+import type { RegistrationLinkRecord } from '@/lib/services/registration';
+
+interface TeamMemberDraft {
+  name: string;
+  className: string;
+  roll: string;
+  dept: string;
+  batch: string;
+  year: string;
+  photo: string;
+}
+
+interface ConfirmationData {
+  reference: string;
+  title: string;
+  leadName: string;
+  deptDetails: string;
+  submissionTime: string;
+}
+
+const DEPARTMENTS = [
+  'BE',
+  'Btech',
+  'BSc Data science',
+  'Bca',
+  'Mca',
+  'Msc',
+  'Hotel Management',
+];
+
+const ACADEMIC_YEARS = [
+  'Final Year (Sem 8)',
+  'Final Year (Sem 7)',
+  'Third Year (Sem 6)',
+  'Third Year (Sem 5)',
+  'Second Year (Sem 4)',
+  'Second Year (Sem 3)',
+  'First Year (Sem 2)',
+  'First Year (Sem 1)',
+];
+
+const GUIDELINES_SLIDES = [
+  { num: '01', title: 'Startup Cover & Introduction', sub: 'Project title, tagline, logo, student lead & department' },
+  { num: '02', title: 'Problem Statement & User Pain', sub: 'Core real-world challenge, affected users & severity' },
+  { num: '03', title: 'Target Market & Beneficiaries', sub: 'Target audience persona, student/industry niche' },
+  { num: '04', title: 'Proposed Solution & Value Proposition', sub: 'Core innovation, how it works & why it’s 10× better' },
+  { num: '05', title: 'Product Architecture & Wireframes', sub: 'System block diagram, UI flow or prototype screenshots' },
+  { num: '06', title: 'Technology Stack & Novelty', sub: 'Underlying tech, unique algorithms & IP/patent feasibility' },
+  { num: '07', title: 'Market Opportunity (TAM / SAM / SOM)', sub: 'Total addressable market size & industry growth trends' },
+  { num: '08', title: 'Business & Monetization Model', sub: 'Revenue streams, pricing structure & customer acquisition' },
+  { num: '09', title: 'Competitive Landscape & Advantage', sub: 'Direct & indirect rivals, and your defensible moat' },
+  { num: '10', title: 'Current Traction & Milestones', sub: 'Prototype stage, pilot results & 6-month roadmap' },
+  { num: '11', title: 'Team Roster & Faculty Guide', sub: 'Student roles, assigned mentor & faculty credentials' },
+  { num: '12', title: 'The Ask & Incubation Requirements', sub: 'Seed grant funding ask, lab hardware & incubation support' },
+];
+
+function createEmptyMember(dept: string): TeamMemberDraft {
+  return {
+    name: '',
+    className: 'Final Year B.E.',
+    roll: '',
+    dept,
+    batch: '2021-2025',
+    year: 'Final Year (Sem 8)',
+    photo: '',
+  };
+}
+
+function formatDeadline(deadline: string): string {
+  const date = new Date(deadline);
+  if (Number.isNaN(date.getTime())) return deadline;
+  return date.toLocaleString('en-GB', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: true,
+  });
+}
+
+export interface PublicRegistrationProps {
+  link: Pick<RegistrationLinkRecord, 'secure_token' | 'title' | 'instructions' | 'deadline'>;
+}
+
+export default function PublicRegistration({ link }: PublicRegistrationProps) {
+  const token = link.secure_token;
+
+  const [title, setTitle] = useState('');
+  const [tagline, setTagline] = useState('');
+  const [department, setDepartment] = useState('BE');
+  const [teamSize, setTeamSize] = useState(4);
+  const [members, setMembers] = useState<TeamMemberDraft[]>(() =>
+    Array.from({ length: 4 }, () => createEmptyMember('BE'))
+  );
+  const [mentorName, setMentorName] = useState('');
+  const [category, setCategory] = useState('AI / Productivity');
+  const [otherCategory, setOtherCategory] = useState('');
+  const [description, setDescription] = useState('');
+  const [githubUrl, setGithubUrl] = useState('');
+  const [demoUrl, setDemoUrl] = useState('');
+
+  // Pitch deck file state
+  const pitchDeckInputRef = useRef<HTMLInputElement | null>(null);
+  const [pitchDeckFile, setPitchDeckFile] = useState<File | null>(null);
+  const [pitchDeckName, setPitchDeckName] = useState('');
+  const [pitchDeckSizeLabel, setPitchDeckSizeLabel] = useState('');
+  const [isDragActive, setIsDragActive] = useState(false);
+
+  // Modal & submission state
+  const [showGuidelinesModal, setShowGuidelinesModal] = useState(false);
+  const [submitError, setSubmitError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [confirmation, setConfirmation] = useState<ConfirmationData | null>(null);
+
+  const visibleMembers = members.slice(0, teamSize);
+  const leadName = visibleMembers[0]?.name || '';
+
+  function handleDepartmentChange(nextDept: string) {
+    setDepartment(nextDept);
+    setMembers((prev) => prev.map((m) => ({ ...m, dept: nextDept })));
+  }
+
+  function handleTeamSizeChange(nextSize: number) {
+    const clamped = Math.min(4, Math.max(1, nextSize || 4));
+    setTeamSize(clamped);
+    setMembers((prev) => {
+      if (prev.length >= clamped) return prev;
+      return [
+        ...prev,
+        ...Array.from({ length: clamped - prev.length }, () => createEmptyMember(department)),
+      ];
+    });
+  }
+
+  function updateMemberField(idx: number, field: keyof TeamMemberDraft, value: string) {
+    setMembers((prev) => prev.map((m, i) => (i === idx ? { ...m, [field]: value } : m)));
+  }
+
+  function handleApplyMemberPhoto(idx: number, e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (evt) => {
+      const dataUrl = String(evt.target?.result || '');
+      updateMemberField(idx, 'photo', dataUrl);
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function removeApplyMemberPhoto(idx: number) {
+    const input = document.getElementById(`applyPhotoInput_${idx + 1}`) as HTMLInputElement | null;
+    if (input) input.value = '';
+    updateMemberField(idx, 'photo', '');
+  }
+
+  function processPitchDeckFile(file: File) {
+    const maxBytes = 25 * 1024 * 1024;
+    if (file.size > maxBytes) {
+      const sizeMb = (file.size / (1024 * 1024)).toFixed(1);
+      alert(
+        `Presentation File Exceeds 25 MB (${sizeMb} MB)!\n\nPlease compress media to ensure your deck is strictly under 25 MB and 12 slides max for IIBC evaluation.`
+      );
+      if (pitchDeckInputRef.current) pitchDeckInputRef.current.value = '';
+      setShowGuidelinesModal(true);
+      return;
+    }
+
+    const formattedSize =
+      file.size > 1024 * 1024
+        ? `${(file.size / (1024 * 1024)).toFixed(1)} MB`
+        : `${Math.max(1, Math.round(file.size / 1024))} KB`;
+
+    setPitchDeckFile(file);
+    setPitchDeckName(file.name);
+    setPitchDeckSizeLabel(formattedSize);
+  }
+
+  function handleApplyPitchDeckFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (file) processPitchDeckFile(file);
+  }
+
+  function removeApplyPitchDeck(e: React.MouseEvent<HTMLButtonElement>) {
+    e.preventDefault();
+    e.stopPropagation();
+    if (pitchDeckInputRef.current) pitchDeckInputRef.current.value = '';
+    setPitchDeckFile(null);
+    setPitchDeckName('');
+    setPitchDeckSizeLabel('');
+  }
+
+  function handlePitchDeckDrop(e: React.DragEvent<HTMLDivElement>) {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragActive(false);
+    const file = e.dataTransfer?.files?.[0];
+    if (file) {
+      if (pitchDeckInputRef.current) {
+        const dt = new DataTransfer();
+        dt.items.add(file);
+        pitchDeckInputRef.current.files = dt.files;
+      }
+      processPitchDeckFile(file);
+    }
+  }
+
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setSubmitError('');
+
+    const trimmedTitle = title.trim();
+    const trimmedTagline = tagline.trim();
+
+    if (!trimmedTitle) {
+      alert('Please enter a Startup Project Name.');
+      document.getElementById('applyTitle')?.focus();
+      return;
+    }
+
+    if (!trimmedTagline) {
+      alert('Please enter a Short Tagline.');
+      document.getElementById('applyTagline')?.focus();
+      return;
+    }
+
+    const teamMembers: Array<{
+      name: string;
+      class: string;
+      student_id: string;
+      roll_number: string;
+      department: string;
+      batch: string;
+      academic_year: string;
+      avatar_img: string;
+      role: string;
+      is_lead: number;
+    }> = [];
+    let hasEmptyRequired = false;
+
+    visibleMembers.forEach((m, idx) => {
+      const mName = m.name.trim();
+      const mClass = m.className.trim();
+      const mRoll = m.roll.trim();
+      const mDept = m.dept || department;
+      const mBatch = m.batch.trim();
+      const mYear = m.year.trim();
+      const isLead = idx === 0;
+
+      if (isLead && (!mName || !mRoll)) {
+        hasEmptyRequired = true;
+      }
+
+      if (mName) {
+        teamMembers.push({
+          name: mName,
+          class: mClass || 'Final Year B.E.',
+          student_id: mRoll || `2021-IT-00${idx + 1}`,
+          roll_number: mRoll || `2021-IT-00${idx + 1}`,
+          department: mDept,
+          batch: mBatch || '2021-2025',
+          academic_year: mYear || 'Final Year (Sem 8)',
+          avatar_img: m.photo || '',
+          role: isLead ? 'Project Lead & System Architect' : 'Contributor',
+          is_lead: isLead ? 1 : 0,
+        });
+      }
+    });
+
+    if (hasEmptyRequired || teamMembers.length === 0) {
+      alert('Please complete the Project Lead full name and roll number.');
+      return;
+    }
+
+    const resolvedLead = teamMembers[0];
+    const resolvedCategory =
+      category === 'Other' ? otherCategory.trim() || 'Other' : category;
+
+    const formData = new FormData();
+    formData.append('title', trimmedTitle);
+    formData.append('tagline', trimmedTagline);
+    formData.append('lead_name', resolvedLead.name);
+    formData.append('lead_roll_number', resolvedLead.roll_number);
+    formData.append('lead_student_id', resolvedLead.roll_number);
+    formData.append('lead_department', resolvedLead.department);
+    formData.append('lead_class', resolvedLead.class);
+    formData.append('department', resolvedLead.department);
+    formData.append('team_size', String(teamSize));
+    formData.append('mentor_name', mentorName);
+    formData.append('category', resolvedCategory);
+    formData.append('description', description.trim());
+    formData.append('problem_statement', description.trim());
+    formData.append('github_url', githubUrl.trim());
+    formData.append('demo_url', demoUrl.trim());
+    formData.append('declaration', '1');
+
+    const contributors = teamMembers.slice(1);
+    contributors.forEach((mem, cIdx) => {
+      formData.append(`team_members[${cIdx}][name]`, mem.name);
+      formData.append(`team_members[${cIdx}][student_id]`, mem.student_id);
+      formData.append(`team_members[${cIdx}][roll_number]`, mem.roll_number);
+      formData.append(`team_members[${cIdx}][department]`, mem.department);
+      formData.append(`team_members[${cIdx}][class]`, mem.class);
+      formData.append(`team_members[${cIdx}][batch]`, mem.batch);
+      formData.append(`team_members[${cIdx}][academic_year]`, mem.academic_year);
+      formData.append(`team_members[${cIdx}][role]`, mem.role);
+    });
+
+    if (pitchDeckFile) {
+      formData.append('pitch_deck', pitchDeckFile);
+    }
+
+    setIsSubmitting(true);
+    try {
+      const res = await fetch(`/register/${token}/submit`, {
+        method: 'POST',
+        body: formData,
+      });
+      const data = await res.json();
+
+      if (data.success) {
+        setConfirmation({
+          reference: data.reference || 'REG-2024-0000',
+          title: data.title || trimmedTitle,
+          leadName: data.lead_name || resolvedLead.name,
+          deptDetails: `Department: ${resolvedLead.department} • Team Size: ${teamSize} Member${teamSize > 1 ? 's' : ''}${mentorName ? ' • Mentor: ' + mentorName : ''}`,
+          submissionTime: data.submission_time || new Date().toLocaleString(),
+        });
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else {
+        setSubmitError(
+          data.error || 'Failed to submit application. Please check entered information.'
+        );
+        setTimeout(() => {
+          document
+            .getElementById('submitErrorBanner')
+            ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 50);
+      }
+    } catch (err) {
+      console.error(err);
+      setSubmitError('A connection or server error occurred. Please check network and try again.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  return (
+    <>
+      <style>{`
+        :root {
+            --app-bg: #F1F5F9;
+            --sheet-bg: #FFFFFF;
+            --primary-blue: #7B1113;
+            --secondary-gold: #EBA73C;
+            --text-dark: #0F172A;
+            --text-muted: #64748B;
+            --border-color: #E2E8F0;
+        }
+
+        body {
+            background-color: var(--app-bg);
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            margin: 0;
+            padding: 0;
+            color: var(--text-dark);
+            -webkit-font-smoothing: antialiased;
+            min-height: 100vh;
+        }
+
+        .portal-container {
+            max-width: 480px;
+            margin: 0 auto;
+            background: var(--sheet-bg);
+            min-height: 100vh;
+            box-shadow: 0 4px 30px rgba(15, 23, 42, 0.08);
+            position: relative;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Top Mobile Handle Bar */
+        .sheet-top-strip {
+            padding: 12px 18px 4px 18px;
+            text-align: center;
+        }
+
+        .sheet-handle-pill {
+            width: 38px;
+            height: 4.5px;
+            background: #CBD5E1;
+            border-radius: 9999px;
+            margin: 0 auto 12px auto;
+        }
+
+        .sheet-branding-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #F1F5F9;
+        }
+
+        .sheet-brand-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: #FDF2F2;
+            color: #7B1113;
+            font-size: 11px;
+            font-weight: 800;
+            padding: 3px 10px;
+            border-radius: 9999px;
+            border: 1px solid #FECDD3;
+            letter-spacing: 0.02em;
+        }
+
+        .sheet-status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 11px;
+            font-weight: 700;
+            color: #15803D;
+            background: #DCFCE7;
+            border: 1px solid #86EFAC;
+            padding: 3px 8px;
+            border-radius: 9999px;
+        }
+
+        .sheet-page-header {
+            padding: 0 18px 14px 18px;
+            border-bottom: 1px solid #F1F5F9;
+        }
+
+        .sheet-main-title {
+            font-size: 18.5px;
+            font-weight: 800;
+            color: #0F172A;
+            margin: 0 0 3px 0;
+            line-height: 1.25;
+            letter-spacing: -0.01em;
+        }
+
+        .sheet-main-desc {
+            font-size: 12.5px;
+            color: #64748B;
+            margin: 0;
+            line-height: 1.4;
+        }
+
+        .sheet-page-content {
+            padding: 16px 18px 36px 18px;
+            flex: 1;
+        }
+
+        /* Form Controls */
+        .form-group {
+            margin-bottom: 13px;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 12px;
+            font-weight: 700;
+            color: #334155;
+            margin-bottom: 5px;
+        }
+
+        .form-input, .form-select, .form-textarea {
+            width: 100%;
+            border: 1.5px solid #CBD5E1;
+            border-radius: 11px;
+            padding: 9px 12px;
+            font-size: 13px;
+            color: #0F172A;
+            background: #FFFFFF;
+            box-sizing: border-box;
+            font-family: inherit;
+            transition: all 0.15s;
+        }
+
+        .form-input:focus, .form-select:focus, .form-textarea:focus {
+            outline: none;
+            border-color: #7B1113;
+            box-shadow: 0 0 0 3px rgba(123, 17, 19, 0.12);
+        }
+
+        .form-textarea {
+            min-height: 84px;
+            resize: vertical;
+            line-height: 1.45;
+        }
+
+        /* Dynamic Member Card */
+        .apply-member-card {
+            background: #FFFFFF;
+            border-radius: 12px;
+            padding: 12px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+            transition: all 0.15s;
+        }
+
+        .btn-submit-apply {
+            width: 100%;
+            height: 48px;
+            background: linear-gradient(135deg, #7B1113 0%, #5A0005 100%);
+            color: #FFFFFF;
+            border: 1px solid rgba(235, 167, 60, 0.4);
+            border-radius: 12px;
+            font-size: 15px;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            cursor: pointer;
+            box-shadow: 0 4px 14px rgba(123, 17, 19, 0.35);
+            transition: all 0.15s;
+        }
+
+        .btn-submit-apply:hover {
+            background: #1D4ED8;
+            transform: translateY(-1px);
+        }
+
+        .btn-submit-apply:disabled {
+            background: #94A3B8;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        /* Confirmation / Success Card */
+        .confirmation-box {
+            display: none;
+            padding: 28px 18px 40px 18px;
+            text-align: center;
+        }
+
+        .success-circle-icon {
+            width: 68px;
+            height: 68px;
+            border-radius: 50%;
+            background: #ECFDF5;
+            color: #10B981;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 16px;
+            border: 2px solid #A7F3D0;
+        }
+
+        .reg-number-pill {
+            display: inline-block;
+            background: #EFF6FF;
+            border: 1.5px solid #BFDBFE;
+            color: #1D4ED8;
+            font-family: monospace;
+            font-size: 17px;
+            font-weight: 800;
+            padding: 8px 16px;
+            border-radius: 10px;
+            margin: 10px 0 18px 0;
+            letter-spacing: 0.05em;
+        }
+
+        /* Modal Overlay for Pitch Deck Guidelines */
+        .guidelines-backdrop {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(4px);
+            z-index: 9999;
+            align-items: flex-end;
+            justify-content: center;
+        }
+
+        .guidelines-sheet-panel {
+            background: #FFFFFF;
+            width: 100%;
+            max-width: 480px;
+            border-radius: 20px 20px 0 0;
+            max-height: 86vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            animation: slideUpModal 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        @keyframes slideUpModal {
+            from { transform: translateY(100%); }
+            to { transform: translateY(0); }
+        }
+
+        .guidelines-body-scroll {
+            padding: 16px 18px 24px 18px;
+            overflow-y: auto;
+            flex: 1;
+        }
+      `}</style>
+
+      <div className="portal-container">
+        {/* Top Handle & Branding Strip */}
+        <div className="sheet-top-strip">
+          <div className="sheet-handle-pill" />
+          <div className="sheet-branding-row">
+            <div className="sheet-brand-badge">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3">
+                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+              </svg>
+              <span>IIBC INCUBATION CELL</span>
+            </div>
+            <div className="sheet-status-pill">
+              <span>●</span>
+              <span>Open for Applications</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Header (Dynamic Campaign Title & Instructions) */}
+        <div className="sheet-page-header">
+          <h1 className="sheet-main-title">
+            {link.title ? link.title : 'Submit Startup Proposal'}
+          </h1>
+          <p className="sheet-main-desc">
+            {link.instructions
+              ? link.instructions
+              : 'Register a new student startup idea for incubation evaluation'}
+          </p>
+          {link.deadline && (
+            <div
+              style={{
+                marginTop: '6px',
+                fontSize: '11.5px',
+                color: '#7B1113',
+                fontWeight: 600,
+                display: 'flex',
+                alignItems: 'center',
+                gap: '5px',
+              }}
+            >
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                <circle cx="12" cy="12" r="10" />
+                <polyline points="12 6 12 12 16 14" />
+              </svg>
+              <span>Submission Deadline: {formatDeadline(link.deadline)}</span>
+            </div>
+          )}
+        </div>
+
+        {/* Success Confirmation Container (Shown after submission) */}
+        <div
+          id="confirmationView"
+          className="confirmation-box"
+          style={{ display: confirmation ? 'block' : 'none' }}
+        >
+          <div className="success-circle-icon">
+            <svg
+              width="34"
+              height="34"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <polyline points="20 6 9 17 4 12" />
+            </svg>
+          </div>
+          <h2 style={{ fontSize: '20px', fontWeight: 800, color: '#0F172A', margin: '0 0 4px 0' }}>
+            Proposal Submitted Successfully!
+          </h2>
+          <p style={{ fontSize: '13px', color: '#64748B', margin: '0 0 14px 0' }}>
+            Your startup idea has been submitted to the IIBC Incubation Review Committee.
+          </p>
+
+          <div
+            style={{
+              fontSize: '11px',
+              fontWeight: 800,
+              color: '#64748B',
+              textTransform: 'uppercase',
+              letterSpacing: '0.05em',
+            }}
+          >
+            Registration Reference Number
+          </div>
+          <div id="confRegReference" className="reg-number-pill">
+            {confirmation?.reference || 'REG-2024-0000'}
+          </div>
+
+          <div
+            style={{
+              background: '#F8FAFC',
+              border: '1.5px solid #E2E8F0',
+              borderRadius: '14px',
+              padding: '14px',
+              textAlign: 'left',
+              marginBottom: '20px',
+            }}
+          >
+            <div
+              style={{ fontSize: '14.5px', fontWeight: 800, color: '#0F172A', marginBottom: '4px' }}
+              id="confProjectTitle"
+            >
+              {confirmation?.title || 'Project Title'}
+            </div>
+            <div
+              style={{ fontSize: '12.5px', color: '#475569', marginBottom: '2px' }}
+              id="confLeadDetails"
+            >
+              {confirmation ? `Project Lead: ${confirmation.leadName}` : 'Lead: Student Full Name'}
+            </div>
+            <div style={{ fontSize: '12px', color: '#64748B' }} id="confDeptDetails">
+              {confirmation?.deptDetails || 'Department: BE • 4 Members'}
+            </div>
+            <div
+              style={{
+                fontSize: '11.5px',
+                color: '#94A3B8',
+                marginTop: '8px',
+                borderTop: '1px dashed #E2E8F0',
+                paddingTop: '8px',
+              }}
+            >
+              Submitted on: <span id="confSubmitTime">{confirmation?.submissionTime || 'Today'}</span>
+            </div>
+          </div>
+
+          <div
+            style={{
+              background: '#EFF6FF',
+              border: '1px solid #BFDBFE',
+              borderRadius: '12px',
+              padding: '12px',
+              textAlign: 'left',
+              marginBottom: '22px',
+            }}
+          >
+            <div
+              style={{
+                fontSize: '12px',
+                fontWeight: 800,
+                color: '#1D4ED8',
+                marginBottom: '3px',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '6px',
+              }}
+            >
+              <span>📢 Next Step in Evaluation</span>
+            </div>
+            <p style={{ fontSize: '11.5px', color: '#1E40AF', margin: 0, lineHeight: 1.45 }}>
+              Initial screening is underway. Shortlisted teams will present their pitch deck in the
+              auditorium before <strong>Shri Sunil Rane Sir</strong> and the incubation evaluation
+              panel.
+            </p>
+          </div>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            <button
+              type="button"
+              className="btn-submit-apply"
+              onClick={() => window.print()}
+              style={{ background: '#0F172A', boxShadow: 'none' }}
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+                <polyline points="6 9 6 2 18 2 18 9" />
+                <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+                <rect x="6" y="14" width="12" height="8" />
+              </svg>
+              <span>Print Application Receipt</span>
+            </button>
+            <button
+              type="button"
+              className="btn-submit-apply"
+              onClick={() => window.location.reload()}
+              style={{
+                background: '#FFFFFF',
+                color: '#2563EB',
+                border: '1.5px solid #BFDBFE',
+                boxShadow: 'none',
+              }}
+            >
+              <span>+ Register Another Project</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Main Registration Form (Exact Replica of apply_sheet.php) */}
+        <div
+          id="formContainer"
+          className="sheet-page-content"
+          style={{ display: confirmation ? 'none' : 'block' }}
+        >
+          <form id="applyForm" noValidate onSubmit={handleSubmit}>
+            <input type="hidden" name="token" id="campaignToken" value={token} />
+
+            {/* Field 1: Startup Project Name */}
+            <div className="form-group">
+              <label className="form-label" htmlFor="applyTitle">
+                Startup Project Name *
+              </label>
+              <input
+                type="text"
+                id="applyTitle"
+                name="title"
+                className="form-input"
+                placeholder="e.g. LayerFlow"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                required
+              />
+            </div>
+
+            {/* Field 2: Short Tagline */}
+            <div className="form-group">
+              <label className="form-label" htmlFor="applyTagline">
+                Short Tagline *
+              </label>
+              <input
+                type="text"
+                id="applyTagline"
+                name="tagline"
+                className="form-input"
+                placeholder="e.g. AI workflow automation for teams"
+                value={tagline}
+                onChange={(e) => setTagline(e.target.value)}
+                required
+              />
+            </div>
+
+            {/* Hidden input for Project Lead name (auto-synced from Member 1) */}
+            <input type="hidden" id="applyLeadName" name="lead_name" value={leadName} />
+
+            {/* Field 3 & 4: Department and Team Size (2 Columns) */}
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: '1fr 1fr',
+                gap: '10px',
+                marginBottom: '12px',
+              }}
+            >
+              <div className="form-group" style={{ marginBottom: 0 }}>
+                <label className="form-label" htmlFor="applyDepartment">
+                  Department *
+                </label>
+                <select
+                  id="applyDepartment"
+                  name="department"
+                  className="form-select"
+                  value={department}
+                  onChange={(e) => handleDepartmentChange(e.target.value)}
+                >
+                  {DEPARTMENTS.map((dept) => (
+                    <option key={dept} value={dept}>
+                      {dept}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="form-group" style={{ marginBottom: 0 }}>
+                <label className="form-label" htmlFor="applyTeamSize">
+                  Team Size *
+                </label>
+                <select
+                  id="applyTeamSize"
+                  name="team_size"
+                  className="form-select"
+                  value={teamSize}
+                  onChange={(e) => handleTeamSizeChange(parseInt(e.target.value, 10))}
+                >
+                  <option value={1}>1 (Solo Lead)</option>
+                  <option value={2}>2 Members</option>
+                  <option value={3}>3 Members</option>
+                  <option value={4}>4 Members</option>
+                </select>
+              </div>
+            </div>
+
+            {/* Dynamic Team Members Details Section */}
+            <div
+              id="applyTeamMembersSection"
+              style={{
+                background: '#F8FAFC',
+                border: '1px solid #E2E8F0',
+                borderRadius: '14px',
+                padding: '12px',
+                marginBottom: '14px',
+              }}
+            >
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  marginBottom: '10px',
+                }}
+              >
+                <label
+                  className="form-label"
+                  style={{
+                    margin: 0,
+                    fontSize: '13px',
+                    fontWeight: 700,
+                    color: '#0F172A',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                  }}
+                >
+                  <svg
+                    width="15"
+                    height="15"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="#7B1113"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                    <circle cx="9" cy="7" r="4" />
+                    <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                    <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                  </svg>
+                  <span>Team Members Details</span>
+                </label>
+                <span
+                  id="applyTeamMembersBadge"
+                  style={{
+                    fontSize: '11px',
+                    fontWeight: 700,
+                    color: '#7B1113',
+                    background: '#FDF2F2',
+                    padding: '2px 8px',
+                    borderRadius: '9999px',
+                    border: '1px solid #FECDD3',
+                  }}
+                >
+                  {teamSize} Member{teamSize > 1 ? 's' : ''}
+                </span>
+              </div>
+
+              {/* Member Cards List Container */}
+              <div
+                id="applyTeamMembersList"
+                style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}
+              >
+                {visibleMembers.map((m, idx) => {
+                  const i = idx + 1;
+                  const isLead = i === 1;
+                  return (
+                    <div
+                      key={i}
+                      className="apply-member-card"
+                      data-member-index={i}
+                      style={{
+                        background: '#FFFFFF',
+                        border: `1.5px solid ${isLead ? '#FECDD3' : '#E2E8F0'}`,
+                        borderRadius: '12px',
+                        padding: '10px 12px',
+                        boxShadow: '0 1px 3px rgba(0,0,0,0.03)',
+                      }}
+                    >
+                      {/* Header: Title and Role Badge */}
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          marginBottom: '7px',
+                        }}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                          <span
+                            style={{
+                              width: '20px',
+                              height: '20px',
+                              borderRadius: '50%',
+                              background: isLead ? '#7B1113' : '#F1F5F9',
+                              color: isLead ? '#FFFFFF' : '#475569',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              fontSize: '10.5px',
+                              fontWeight: 800,
+                              flexShrink: 0,
+                            }}
+                          >
+                            {i}
+                          </span>
+                          <span
+                            style={{
+                              fontSize: '12px',
+                              fontWeight: 700,
+                              color: '#0F172A',
+                              whiteSpace: 'nowrap',
+                            }}
+                          >
+                            {isLead ? 'Member 1 (Project Lead)' : `Member ${i} (Contributor)`}
+                          </span>
+                        </div>
+                        <span
+                          style={{
+                            fontSize: '10px',
+                            fontWeight: 700,
+                            whiteSpace: 'nowrap',
+                            color: isLead ? '#7B1113' : '#64748B',
+                            background: isLead ? '#FDF2F2' : '#F1F5F9',
+                            padding: '2px 7px',
+                            borderRadius: '9999px',
+                            border: `1px solid ${isLead ? '#FECDD3' : '#E2E8F0'}`,
+                            lineHeight: 1.2,
+                          }}
+                        >
+                          {isLead ? '👑 Project Lead' : 'Contributor'}
+                        </span>
+                      </div>
+
+                      {/* Photo Upload Row */}
+                      <div
+                        className="member-photo-upload-row"
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '9px',
+                          marginBottom: '8px',
+                          padding: '5px 8px',
+                          background: '#F8FAFC',
+                          border: '1px dashed #CBD5E1',
+                          borderRadius: '8px',
+                        }}
+                      >
+                        <div
+                          className="member-avatar-box"
+                          id={`applyAvatarBox_${i}`}
+                          onClick={() => document.getElementById(`applyPhotoInput_${i}`)?.click()}
+                          title="Click to upload student photo"
+                          style={{
+                            width: '36px',
+                            height: '36px',
+                            borderRadius: '50%',
+                            background: '#FDF2F2',
+                            border: '1.5px solid #FECDD3',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            flexShrink: 0,
+                            cursor: 'pointer',
+                            overflow: 'hidden',
+                            position: 'relative',
+                          }}
+                        >
+                          <svg
+                            id={`applyAvatarIcon_${i}`}
+                            width="16"
+                            height="16"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="#7B1113"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            style={m.photo ? { display: 'none' } : undefined}
+                          >
+                            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+                            <circle cx="12" cy="13" r="4" />
+                          </svg>
+                          <img
+                            id={`applyAvatarImg_${i}`}
+                            src={m.photo}
+                            alt="Student photo"
+                            style={{
+                              display: m.photo ? 'block' : 'none',
+                              width: '100%',
+                              height: '100%',
+                              objectFit: 'cover',
+                            }}
+                          />
+                        </div>
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                            <span style={{ fontSize: '10.5px', fontWeight: 700, color: '#334155' }}>
+                              Student Profile Photo
+                            </span>
+                            <span style={{ fontSize: '9.5px', color: '#64748B', fontWeight: 600 }}>
+                              Optional
+                            </span>
+                          </div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '2px' }}>
+                            <button
+                              type="button"
+                              onClick={() => document.getElementById(`applyPhotoInput_${i}`)?.click()}
+                              style={{
+                                background: '#FFFFFF',
+                                border: '1px solid #CBD5E1',
+                                borderRadius: '5px',
+                                padding: '2px 7px',
+                                fontSize: '10px',
+                                fontWeight: 700,
+                                color: '#7B1113',
+                                cursor: 'pointer',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '3px',
+                              }}
+                            >
+                              <svg
+                                width="10"
+                                height="10"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="2.5"
+                              >
+                                <polyline points="16 16 12 12 8 16" />
+                                <line x1="12" y1="12" x2="12" y2="21" />
+                                <path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3" />
+                              </svg>
+                              <span id={`applyPhotoBtnText_${i}`}>
+                                {m.photo ? 'Change Photo' : 'Upload Photo'}
+                              </span>
+                            </button>
+                            <button
+                              type="button"
+                              id={`applyPhotoRemoveBtn_${i}`}
+                              onClick={() => removeApplyMemberPhoto(idx)}
+                              style={{
+                                display: m.photo ? 'inline-block' : 'none',
+                                background: '#FFF1F2',
+                                border: '1px solid #FECDD3',
+                                borderRadius: '5px',
+                                padding: '2px 6px',
+                                fontSize: '10px',
+                                fontWeight: 700,
+                                color: '#E11D48',
+                                cursor: 'pointer',
+                              }}
+                            >
+                              Remove
+                            </button>
+                          </div>
+                        </div>
+                        <input
+                          type="file"
+                          id={`applyPhotoInput_${i}`}
+                          className="apply-member-photo-file"
+                          accept="image/*"
+                          style={{ display: 'none' }}
+                          onChange={(e) => handleApplyMemberPhoto(idx, e)}
+                        />
+                        <input
+                          type="hidden"
+                          className="apply-member-photo-data"
+                          id={`applyPhotoData_${i}`}
+                          value={m.photo}
+                        />
+                      </div>
+
+                      {/* Row 1: Name and Class */}
+                      <div
+                        style={{
+                          display: 'grid',
+                          gridTemplateColumns: '1fr 1fr',
+                          gap: '8px',
+                          marginBottom: '6px',
+                        }}
+                      >
+                        <div>
+                          <label
+                            className="form-label"
+                            style={{ fontSize: '10.5px', marginBottom: '2px', fontWeight: 700, color: '#334155' }}
+                          >
+                            Name *
+                          </label>
+                          <input
+                            type="text"
+                            className="form-input apply-member-name"
+                            placeholder="Student Full Name"
+                            value={m.name}
+                            onChange={(e) => updateMemberField(idx, 'name', e.target.value)}
+                            required
+                            style={{
+                              padding: '5px 8px',
+                              fontSize: '11.5px',
+                              height: '32px',
+                              borderRadius: '8px',
+                            }}
+                          />
+                        </div>
+                        <div>
+                          <label
+                            className="form-label"
+                            style={{ fontSize: '10.5px', marginBottom: '2px', fontWeight: 700, color: '#334155' }}
+                          >
+                            Class *
+                          </label>
+                          <input
+                            type="text"
+                            className="form-input apply-member-class"
+                            placeholder="e.g. Final Year B.E."
+                            value={m.className}
+                            onChange={(e) => updateMemberField(idx, 'className', e.target.value)}
+                            required
+                            style={{
+                              padding: '5px 8px',
+                              fontSize: '11.5px',
+                              height: '32px',
+                              borderRadius: '8px',
+                            }}
+                          />
+                        </div>
+                      </div>
+
+                      {/* Row 2: Roll No. and Department */}
+                      <div
+                        style={{
+                          display: 'grid',
+                          gridTemplateColumns: '1fr 1fr',
+                          gap: '8px',
+                          marginBottom: '6px',
+                        }}
+                      >
+                        <div>
+                          <label
+                            className="form-label"
+                            style={{ fontSize: '10.5px', marginBottom: '2px', fontWeight: 700, color: '#334155' }}
+                          >
+                            Roll No. *
+                          </label>
+                          <input
+                            type="text"
+                            className="form-input apply-member-roll"
+                            placeholder="e.g. 2021-IT-017"
+                            value={m.roll}
+                            onChange={(e) => updateMemberField(idx, 'roll', e.target.value)}
+                            required
+                            style={{
+                              padding: '5px 8px',
+                              fontSize: '11.5px',
+                              height: '32px',
+                              borderRadius: '8px',
+                            }}
+                          />
+                        </div>
+                        <div>
+                          <label
+                            className="form-label"
+                            style={{ fontSize: '10.5px', marginBottom: '2px', fontWeight: 700, color: '#334155' }}
+                          >
+                            Department *
+                          </label>
+                          <select
+                            className="form-select apply-member-dept"
+                            value={m.dept}
+                            onChange={(e) => updateMemberField(idx, 'dept', e.target.value)}
+                            style={{
+                              padding: '5px 8px',
+                              fontSize: '11.5px',
+                              height: '32px',
+                              borderRadius: '8px',
+                            }}
+                          >
+                            {DEPARTMENTS.map((dept) => (
+                              <option key={dept} value={dept}>
+                                {dept}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      </div>
+
+                      {/* Row 3: Batch and Academic Year */}
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+                        <div>
+                          <label
+                            className="form-label"
+                            style={{ fontSize: '10.5px', marginBottom: '2px', fontWeight: 700, color: '#334155' }}
+                          >
+                            Batch *
+                          </label>
+                          <input
+                            type="text"
+                            className="form-input apply-member-batch"
+                            placeholder="e.g. 2021-2025"
+                            value={m.batch}
+                            onChange={(e) => updateMemberField(idx, 'batch', e.target.value)}
+                            required
+                            style={{
+                              padding: '5px 8px',
+                              fontSize: '11.5px',
+                              height: '32px',
+                              borderRadius: '8px',
+                            }}
+                          />
+                        </div>
+                        <div>
+                          <label
+                            className="form-label"
+                            style={{ fontSize: '10.5px', marginBottom: '2px', fontWeight: 700, color: '#334155' }}
+                          >
+                            Academic Year *
+                          </label>
+                          <select
+                            className="form-select apply-member-year"
+                            value={m.year}
+                            onChange={(e) => updateMemberField(idx, 'year', e.target.value)}
+                            style={{
+                              padding: '5px 8px',
+                              fontSize: '11.5px',
+                              height: '32px',
+                              borderRadius: '8px',
+                            }}
+                          >
+                            {ACADEMIC_YEARS.map((yr) => (
+                              <option key={yr} value={yr}>
+                                {yr}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Field 5: Select Mentor */}
+            <div className="form-group">
+              <label
+                className="form-label"
+                htmlFor="applyMentor"
+                style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
+              >
+                <svg
+                  width="15"
+                  height="15"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="#8B5CF6"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
+                  <path d="M6 12v5c3 3 9 3 12 0v-5" />
+                </svg>
+                <span>Select Mentor</span>
+              </label>
+              <select
+                id="applyMentor"
+                name="mentor_name"
+                className="form-select"
+                value={mentorName}
+                onChange={(e) => setMentorName(e.target.value)}
+              >
+                <option value="">No Mentor Selected</option>
+                <option value="Dr. R. K. Sen">Dr. R. K. Sen • Professor, CSE (AI &amp; Cloud Systems)</option>
+                <option value="Prof. Aishwarya Shinde">Prof. Aishwarya Shinde • Class Teacher &amp; Guide</option>
+                <option value="Prof. Meera Iyer">Prof. Meera Iyer • Industry Mentor (Product &amp; UX)</option>
+                <option value="Dr. Arvind Kumar">Dr. Arvind Kumar • Associate Dean (IoT &amp; Hardware)</option>
+                <option value="Dr. Kavita Nair">Dr. Kavita Nair • Lead Mentor (Biotech &amp; Healthcare)</option>
+                <option value="Sanjay Singhania">Sanjay Singhania • Angel Investor (Strategy &amp; GTM)</option>
+                <option value="Dr. Anand Barai">Dr. Anand Barai • Director (Incubation Head)</option>
+                <option value="Shri Sunil Rane Sir">Shri Sunil Rane Sir • Founder Sir</option>
+              </select>
+            </div>
+
+            {/* Field 6: Category / Project Type */}
+            <div className="form-group">
+              <label className="form-label" htmlFor="applyCategory">
+                Category / Project Type
+              </label>
+              <select
+                id="applyCategory"
+                name="category"
+                className="form-select"
+                value={category}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setCategory(val);
+                  if (val === 'Other') {
+                    setTimeout(() => document.getElementById('applyOtherCategory')?.focus(), 50);
+                  }
+                }}
+              >
+                <option value="AI / Productivity">AI / Productivity</option>
+                <option value="AI / Healthcare">AI / Healthcare</option>
+                <option value="Campus Tech">Campus Tech</option>
+                <option value="FinTech">FinTech</option>
+                <option value="CleanTech / IoT">CleanTech / IoT</option>
+                <option value="EdTech">EdTech</option>
+                <option value="Software">Software</option>
+                <option value="Hardware / Embedded">Hardware / Embedded</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+
+            {/* Custom Other Category Box */}
+            <div
+              className="form-group"
+              id="applyOtherCategoryGroup"
+              style={{
+                display: category === 'Other' ? 'block' : 'none',
+                background: '#F8FAFC',
+                border: '1px solid #E2E8F0',
+                borderRadius: '10px',
+                padding: '10px 12px',
+                marginTop: '-4px',
+                marginBottom: '12px',
+              }}
+            >
+              <label
+                className="form-label"
+                htmlFor="applyOtherCategory"
+                style={{ fontSize: '11px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}
+              >
+                Specify Other Project Type / Category *
+              </label>
+              <input
+                type="text"
+                id="applyOtherCategory"
+                name="other_category"
+                className="form-input"
+                placeholder="e.g. Agritech, CyberSecurity, Robotics, Gaming, AR/VR"
+                style={{ fontSize: '12px', borderColor: '#CBD5E1' }}
+                value={otherCategory}
+                onChange={(e) => setOtherCategory(e.target.value)}
+              />
+            </div>
+
+            {/* Field 7: Idea Overview & Problem Statement */}
+            <div className="form-group">
+              <label className="form-label" htmlFor="applyDescription">
+                Idea Overview &amp; Problem Statement
+              </label>
+              <textarea
+                id="applyDescription"
+                name="description"
+                className="form-textarea"
+                placeholder="Describe the problem, innovative solution, and target market..."
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+              />
+            </div>
+
+            {/* Field 7b: Optional Live Demo & GitHub Repository Links */}
+            <div className="form-group" style={{ marginBottom: '16px' }}>
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  marginBottom: '6px',
+                }}
+              >
+                <label
+                  className="form-label"
+                  style={{
+                    margin: 0,
+                    fontSize: '13px',
+                    fontWeight: 700,
+                    color: '#0F172A',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                  }}
+                >
+                  <svg
+                    width="15"
+                    height="15"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="#2563EB"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <circle cx="12" cy="12" r="10" />
+                    <line x1="2" y1="12" x2="22" y2="12" />
+                    <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+                  </svg>
+                  <span>Demo &amp; Repository Links</span>
+                </label>
+                <span
+                  style={{
+                    fontSize: '11px',
+                    fontWeight: 700,
+                    color: '#64748B',
+                    background: '#F1F5F9',
+                    border: '1px solid #E2E8F0',
+                    padding: '2px 7px',
+                    borderRadius: '9999px',
+                  }}
+                >
+                  Optional
+                </span>
+              </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                {/* GitHub Repository Input */}
+                <div style={{ position: 'relative' }}>
+                  <div
+                    style={{
+                      position: 'absolute',
+                      left: '11px',
+                      top: '50%',
+                      transform: 'translateY(-50%)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      color: '#475569',
+                      pointerEvents: 'none',
+                    }}
+                  >
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+                      <path
+                        fillRule="evenodd"
+                        clipRule="evenodd"
+                        d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"
+                      />
+                    </svg>
+                  </div>
+                  <input
+                    type="url"
+                    id="applyGithubUrl"
+                    name="github_url"
+                    className="form-input"
+                    style={{ paddingLeft: '34px', fontSize: '12.5px' }}
+                    placeholder="GitHub repository link (e.g. https://github.com/username/project)"
+                    value={githubUrl}
+                    onChange={(e) => setGithubUrl(e.target.value)}
+                  />
+                </div>
+
+                {/* Live Demo / Vercel / Render Link Input */}
+                <div style={{ position: 'relative' }}>
+                  <div
+                    style={{
+                      position: 'absolute',
+                      left: '11px',
+                      top: '50%',
+                      transform: 'translateY(-50%)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      color: '#16A34A',
+                      pointerEvents: 'none',
+                    }}
+                  >
+                    <svg
+                      width="15"
+                      height="15"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+                    </svg>
+                  </div>
+                  <input
+                    type="url"
+                    id="applyDemoUrl"
+                    name="demo_url"
+                    className="form-input"
+                    style={{ paddingLeft: '34px', fontSize: '12.5px' }}
+                    placeholder="Live Demo link (Vercel, Render, Netlify, e.g. https://myproject.vercel.app)"
+                    value={demoUrl}
+                    onChange={(e) => setDemoUrl(e.target.value)}
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Field 8: Pitch Deck Presentation Upload Field (Compact & Space-Efficient) */}
+            <div className="form-group" style={{ marginBottom: '16px' }}>
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  marginBottom: '6px',
+                }}
+              >
+                <label
+                  className="form-label"
+                  style={{
+                    margin: 0,
+                    fontSize: '13px',
+                    fontWeight: 700,
+                    color: '#0F172A',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                  }}
+                >
+                  <svg
+                    width="15"
+                    height="15"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="#E11D48"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <rect x="2" y="3" width="20" height="14" rx="2" ry="2" />
+                    <line x1="8" y1="21" x2="16" y2="21" />
+                    <line x1="12" y1="17" x2="12" y2="21" />
+                  </svg>
+                  <span>Pitch Deck Presentation (PPT)</span>
+                </label>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setShowGuidelinesModal(true);
+                  }}
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    padding: 0,
+                    fontSize: '11.5px',
+                    fontWeight: 700,
+                    color: '#2563EB',
+                    cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '4px',
+                  }}
+                >
+                  <svg
+                    width="13"
+                    height="13"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <circle cx="12" cy="12" r="10" />
+                    <line x1="12" y1="16" x2="12" y2="12" />
+                    <line x1="12" y1="8" x2="12.01" y2="8" />
+                  </svg>
+                  <span>Instructions</span>
+                </button>
+              </div>
+
+              {/* Hidden File Input */}
+              <input
+                ref={pitchDeckInputRef}
+                type="file"
+                id="applyPitchDeckInput"
+                name="pitch_deck"
+                accept=".pptx,.ppt,.pdf,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/vnd.ms-powerpoint,application/pdf"
+                style={{ display: 'none' }}
+                onChange={handleApplyPitchDeckFile}
+              />
+              <input type="hidden" id="applyPitchDeckFileName" name="pitch_deck_file" value={pitchDeckName} />
+
+              {/* State 1: Dropzone Box (Empty State - Compact Row) */}
+              <div
+                id="pitchDeckDropzone"
+                className={`pitch-deck-dropzone${isDragActive ? ' drag-active' : ''}`}
+                onClick={() => pitchDeckInputRef.current?.click()}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setIsDragActive(true);
+                }}
+                onDragLeave={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setIsDragActive(false);
+                }}
+                onDrop={handlePitchDeckDrop}
+                style={{
+                  padding: '10px 14px',
+                  display: pitchDeckFile ? 'none' : 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '12px',
+                  border: '1.5px dashed #CBD5E1',
+                  borderRadius: '12px',
+                  background: '#F8FAFC',
+                  cursor: 'pointer',
+                  textAlign: 'left',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0, flex: 1 }}>
+                  <div
+                    style={{
+                      width: '36px',
+                      height: '36px',
+                      borderRadius: '9px',
+                      background: '#FFF1F2',
+                      border: '1px solid #FECDD3',
+                      color: '#E11D48',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      flexShrink: 0,
+                    }}
+                  >
+                    <svg
+                      width="18"
+                      height="18"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                      <polyline points="14 2 14 8 20 8" />
+                      <line x1="12" y1="18" x2="12" y2="12" />
+                      <line x1="9" y1="15" x2="15" y2="15" />
+                    </svg>
+                  </div>
+                  <div style={{ minWidth: 0, flex: 1 }}>
+                    <div style={{ fontSize: '13px', fontWeight: 700, color: '#0F172A', lineHeight: 1.2 }}>
+                      Upload Pitch Deck PPT
+                    </div>
+                    <div style={{ fontSize: '11px', color: '#64748B', marginTop: '2px' }}>
+                      Tap to browse (.pptx, .pdf) • Max 25 MB / 12 Slides
+                    </div>
+                  </div>
+                </div>
+                <div style={{ flexShrink: 0 }}>
+                  <span
+                    style={{
+                      fontSize: '11px',
+                      fontWeight: 700,
+                      color: '#E11D48',
+                      background: '#FFF1F2',
+                      border: '1px solid #FECDD3',
+                      padding: '4px 10px',
+                      borderRadius: '7px',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '4px',
+                    }}
+                  >
+                    Browse
+                  </span>
+                </div>
+              </div>
+
+              {/* State 2: Uploaded File Box (Active State - Compact) */}
+              <div
+                id="pitchDeckUploadedState"
+                className="pitch-deck-uploaded-box"
+                style={{
+                  display: pitchDeckFile ? 'block' : 'none',
+                  padding: '9px 12px',
+                  border: '1.5px solid #E2E8F0',
+                  borderRadius: '12px',
+                  background: '#FFFFFF',
+                }}
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setShowGuidelinesModal(true);
+                }}
+                title="Click to view slide deck instructions & 12-slide checklist"
+              >
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '9px', minWidth: 0, flex: 1 }}>
+                    <div className="pitch-deck-file-tag" style={{ padding: '4px 8px', fontSize: '10.5px' }}>
+                      PPTX
+                    </div>
+                    <div style={{ minWidth: 0, flex: 1 }}>
+                      <div
+                        id="pitchDeckFileNameDisplay"
+                        style={{
+                          fontSize: '12.5px',
+                          fontWeight: 700,
+                          color: '#0F172A',
+                          whiteSpace: 'nowrap',
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                        }}
+                      >
+                        {pitchDeckName || 'Presentation.pptx'}
+                      </div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '10.5px', marginTop: '1px' }}>
+                        <span id="pitchDeckFileSizeDisplay" style={{ color: '#64748B', fontWeight: 600 }}>
+                          {pitchDeckSizeLabel || '3.8 MB'}
+                        </span>
+                        <span style={{ color: '#CBD5E1' }}>•</span>
+                        <span
+                          style={{
+                            color: '#16A34A',
+                            fontWeight: 700,
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '2px',
+                          }}
+                        >
+                          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
+                            <polyline points="20 6 9 17 4 12" />
+                          </svg>
+                          ≤ 12 Slides Compliant
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', flexShrink: 0 }}>
+                    <button
+                      type="button"
+                      onClick={removeApplyPitchDeck}
+                      className="pitch-deck-remove-btn"
+                      title="Remove presentation"
+                      style={{ width: '28px', height: '28px', fontSize: '16px' }}
+                    >
+                      &times;
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Error Banner */}
+            <div
+              id="submitErrorBanner"
+              style={{
+                display: submitError ? 'block' : 'none',
+                background: '#FEF2F2',
+                border: '1.5px solid #FCA5A5',
+                color: '#B91C1C',
+                padding: '10px 14px',
+                borderRadius: '10px',
+                fontSize: '12.5px',
+                fontWeight: 600,
+                marginBottom: '14px',
+              }}
+            >
+              {submitError}
+            </div>
+
+            {/* Submit Button (Exact Replica of Submit Application) */}
+            <div style={{ marginTop: '10px' }}>
+              <button
+                type="submit"
+                id="btnSubmitApply"
+                className="btn-submit-apply"
+                disabled={isSubmitting}
+              >
+                <span id="submitBtnText">
+                  {isSubmitting ? 'Submitting Application...' : 'Submit Application'}
+                </span>
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      {/* Pitch Deck Instructions & 12-Slide Guidelines Sheet Modal (Exact Replica) */}
+      <div
+        id="guidelinesModal"
+        className="guidelines-backdrop"
+        style={{ display: showGuidelinesModal ? 'flex' : 'none' }}
+        onClick={() => setShowGuidelinesModal(false)}
+      >
+        <div className="guidelines-sheet-panel" onClick={(e) => e.stopPropagation()}>
+          {/* Grab Handle */}
+          <div style={{ paddingTop: '10px', textAlign: 'center' }}>
+            <div className="sheet-handle-pill" style={{ marginBottom: '8px' }} />
+          </div>
+
+          {/* Sheet Header */}
+          <div
+            style={{
+              padding: '4px 18px 12px 18px',
+              borderBottom: '1px solid #F1F5F9',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+            }}
+          >
+            <div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <span
+                  style={{
+                    width: '28px',
+                    height: '28px',
+                    borderRadius: '8px',
+                    background: '#EFF6FF',
+                    color: '#2563EB',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    border: '1px solid #BFDBFE',
+                  }}
+                >
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3">
+                    <rect x="2" y="3" width="20" height="14" rx="2" ry="2" />
+                    <line x1="8" y1="21" x2="16" y2="21" />
+                    <line x1="12" y1="17" x2="12" y2="21" />
+                  </svg>
+                </span>
+                <h3 style={{ fontSize: '16px', fontWeight: 800, color: '#0F172A', margin: 0 }}>
+                  Pitch Deck Presentation Rules
+                </h3>
+              </div>
+              <p style={{ margin: '3px 0 0 0', fontSize: '11.5px', color: '#64748B' }}>
+                Mandatory guidelines for IIBC Incubation Review Committee
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowGuidelinesModal(false)}
+              style={{
+                background: '#F1F5F9',
+                border: 'none',
+                width: '28px',
+                height: '28px',
+                borderRadius: '50%',
+                fontSize: '16px',
+                color: '#64748B',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              &times;
+            </button>
+          </div>
+
+          {/* Sheet Body */}
+          <div className="guidelines-body-scroll no-scrollbar">
+            {/* Highlights: 12 Slides Max & 25 MB Max */}
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginBottom: '14px' }}>
+              <div
+                style={{
+                  background: '#F8FAFC',
+                  border: '1px solid #E2E8F0',
+                  borderRadius: '12px',
+                  padding: '9px 10px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                }}
+              >
+                <div
+                  style={{
+                    width: '30px',
+                    height: '30px',
+                    borderRadius: '8px',
+                    background: '#EFF6FF',
+                    border: '1px solid #BFDBFE',
+                    color: '#2563EB',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontSize: '13px',
+                    fontWeight: 800,
+                    flexShrink: 0,
+                  }}
+                >
+                  12
+                </div>
+                <div style={{ minWidth: 0, lineHeight: 1.25 }}>
+                  <div style={{ fontSize: '12px', fontWeight: 800, color: '#0F172A' }}>
+                    Max 12 Slides
+                  </div>
+                  <div style={{ fontSize: '10px', color: '#64748B', fontWeight: 500 }}>
+                    Strict pitch limit
+                  </div>
+                </div>
+              </div>
+
+              <div
+                style={{
+                  background: '#F8FAFC',
+                  border: '1px solid #E2E8F0',
+                  borderRadius: '12px',
+                  padding: '9px 10px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                }}
+              >
+                <div
+                  style={{
+                    width: '30px',
+                    height: '30px',
+                    borderRadius: '8px',
+                    background: '#F5F3FF',
+                    border: '1px solid #DDD6FE',
+                    color: '#7C3AED',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontSize: '11px',
+                    fontWeight: 800,
+                    flexShrink: 0,
+                  }}
+                >
+                  25M
+                </div>
+                <div style={{ minWidth: 0, lineHeight: 1.25 }}>
+                  <div style={{ fontSize: '12px', fontWeight: 800, color: '#0F172A' }}>
+                    Max 25 MB
+                  </div>
+                  <div style={{ fontSize: '10px', color: '#64748B', fontWeight: 500 }}>
+                    .pptx • .ppt • .pdf
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Mandatory 12-Slide Structure (Numbered 01 to 12) */}
+            <div
+              style={{
+                fontSize: '11px',
+                fontWeight: 800,
+                color: '#64748B',
+                textTransform: 'uppercase',
+                letterSpacing: '0.05em',
+                marginBottom: '8px',
+              }}
+            >
+              Recommended 12-Slide Flow
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+              {GUIDELINES_SLIDES.map((s) => (
+                <div key={s.num} className="pitch-guideline-slide-row">
+                  <span className="pitch-slide-num">{s.num}</span>
+                  <div className="pitch-slide-info">
+                    <div className="pitch-slide-title">{s.title}</div>
+                    <div className="pitch-slide-sub">{s.sub}</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}

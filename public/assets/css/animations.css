@@ -1,0 +1,247 @@
+/**
+ * Centralized Reusable Animation System - Mobile First
+ * Mandatory Global Rule: Bottom-to-Top Animation for ALL Popups, Modals, Dialogs, Drawers
+ * Zero Overlap Stacking Architecture
+ */
+
+:root {
+    --sheet-ease: cubic-bezier(0.16, 1, 0.3, 1);
+    --sheet-duration: 0.34s;
+    --sheet-close-duration: 0.26s;
+}
+
+/* Universal Backdrop with Clean Dim Overlay (No Blur) */
+.sheet-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.6);
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    z-index: 990;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--sheet-close-duration) ease;
+}
+
+.sheet-backdrop.active {
+    opacity: 1 !important;
+    pointer-events: auto;
+    transition: opacity var(--sheet-duration) ease;
+}
+
+/* Firm Background Scroll Lock Architecture */
+html.sheet-open,
+body.sheet-open {
+    overflow: hidden !important;
+    height: 100% !important;
+    overscroll-behavior: none !important;
+}
+
+html.sheet-open .app-container,
+body.sheet-open .app-container {
+    overflow: hidden !important;
+}
+
+.sheet-backdrop {
+    touch-action: none !important;
+    overscroll-behavior: contain !important;
+}
+
+.sheet-modal {
+    overscroll-behavior: contain !important;
+}
+
+.sheet-handle-bar,
+.sheet-header,
+.sheet-tabs-nav {
+    touch-action: none;
+    overscroll-behavior: none;
+}
+
+.sheet-body-content {
+    overscroll-behavior: contain !important;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
+}
+
+/* Base Sheet Modal Class */
+.sheet-modal {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    width: 100%;
+    background: #ffffff;
+    border-radius: 24px 24px 0 0;
+    box-shadow: 0 -12px 36px -4px rgba(15, 23, 42, 0.28);
+    display: flex;
+    flex-direction: column;
+    max-height: 94vh;
+    box-sizing: border-box;
+    will-change: transform, filter;
+    pointer-events: none;
+    visibility: hidden;
+    transform: translateY(100%);
+    transition: transform var(--sheet-close-duration) cubic-bezier(0.4, 0, 0.2, 1),
+                filter 0.25s ease;
+    overflow: hidden;
+}
+
+.sheet-modal.active {
+    transform: translateY(0);
+    transition: transform var(--sheet-duration) var(--sheet-ease);
+    pointer-events: auto;
+    visibility: visible;
+}
+
+.sheet-modal.closing {
+    transform: translateY(100%);
+    transition: transform var(--sheet-close-duration) cubic-bezier(0.4, 0, 1, 1);
+}
+
+/* Stacking: Underlying sheet smoothly scales down and dims when a sub-modal opens */
+.sheet-modal.sheet-underlying {
+    transform: translateY(0) scale(0.96) !important;
+    filter: brightness(0.85);
+    pointer-events: none;
+}
+
+/* Grab Handle Bar Indicator */
+.sheet-handle-bar {
+    width: 40px;
+    height: 4.5px;
+    background-color: #CBD5E1;
+    border-radius: 9999px;
+    margin: 12px auto 6px auto;
+    flex-shrink: 0;
+    cursor: grab;
+}
+
+.sheet-handle-bar:active {
+    cursor: grabbing;
+}
+
+/* Compact Dialog Sheet (e.g. Confirmations, Filters) */
+.action-dialog-modal {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    width: 100%;
+    background: #ffffff;
+    border-radius: 24px 24px 0 0;
+    box-shadow: 0 -12px 36px rgba(15, 23, 42, 0.32);
+    display: flex;
+    flex-direction: column;
+    max-height: 85vh;
+    transform: translateY(100%);
+    transition: transform var(--sheet-close-duration) cubic-bezier(0.4, 0, 0.2, 1);
+    visibility: hidden;
+    pointer-events: none;
+    overflow: hidden;
+}
+
+.action-dialog-modal.active {
+    transform: translateY(0);
+    transition: transform var(--sheet-duration) var(--sheet-ease);
+    visibility: visible;
+    pointer-events: auto;
+}
+
+.action-dialog-modal.closing {
+    transform: translateY(100%);
+    transition: transform var(--sheet-close-duration) cubic-bezier(0.4, 0, 1, 1);
+}
+
+/* Floating Card Context Menu (Matching Image 2 Screen 2 & Team Action Menu) */
+#cardActionSheet,
+#teamMemberActionSheet {
+    position: fixed;
+    width: 236px !important;
+    max-width: 250px !important;
+    background: #FFFFFF;
+    border-radius: 16px !important;
+    border: 1px solid #E2E8F0;
+    box-shadow: 0 12px 32px rgba(15, 23, 42, 0.22) !important;
+    padding: 10px 10px 12px 10px !important;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translateY(12px) !important;
+    opacity: 0;
+    transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.18s ease;
+    z-index: 1050 !important;
+}
+
+#cardActionSheet.active,
+#teamMemberActionSheet.active {
+    visibility: visible !important;
+    pointer-events: auto !important;
+    transform: translateY(0) !important;
+    opacity: 1 !important;
+}
+
+#cardActionSheet.closing,
+#teamMemberActionSheet.closing {
+    transform: translateY(12px) !important;
+    opacity: 0 !important;
+}
+
+/* Responsive constraints: Mobile full-width vs Tablet/Desktop wide preview */
+@media (min-width: 481px) {
+    .sheet-modal {
+        left: 50% !important;
+        right: auto !important;
+        width: 100% !important;
+        max-width: 480px !important;
+        transform: translate(-50%, 100%);
+    }
+
+    .action-dialog-modal,
+    .bottom-popup-menu:not(#cardActionSheet):not(#teamMemberActionSheet) {
+        left: 50% !important;
+        right: auto !important;
+        width: 100% !important;
+        max-width: 460px !important;
+        transform: translate(-50%, 100%);
+    }
+
+    .sheet-modal.active,
+    .action-dialog-modal.active,
+    .bottom-popup-menu:not(#cardActionSheet):not(#teamMemberActionSheet).active {
+        transform: translate(-50%, 0) !important;
+    }
+
+    .sheet-modal.closing,
+    .action-dialog-modal.closing,
+    .bottom-popup-menu:not(#cardActionSheet):not(#teamMemberActionSheet).closing {
+        transform: translate(-50%, 100%) !important;
+    }
+
+    .sheet-modal.sheet-underlying {
+        transform: translate(-50%, 0) scale(0.96) !important;
+        filter: brightness(0.85);
+    }
+}
+
+/* Tab Switching with smooth fade and upward micro-transition */
+.tab-pane {
+    display: none;
+    opacity: 0;
+    transform: translateY(8px);
+    transition: opacity 0.22s ease, transform 0.22s var(--sheet-ease);
+}
+
+.tab-pane.active {
+    display: block;
+    opacity: 1;
+    transform: translateY(0);
+}
+
+/* Interactive Press Effects */
+.btn-pressable {
+    transition: transform 0.12s ease, filter 0.15s ease;
+}
+
+.btn-pressable:active {
+    transform: scale(0.97);
+}

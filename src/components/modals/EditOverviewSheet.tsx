@@ -1,0 +1,128 @@
+'use client';
+
+import { callWin } from './modalUtils';
+
+export default function EditOverviewSheet() {
+  return (
+    <div id="editOverviewSheet" className="sheet-modal" style={{ height: '85vh' }}>
+      <div className="sheet-handle-bar"></div>
+
+      <div className="sheet-header">
+        <div className="sheet-header-top">
+          <div>
+            <h3 style={{ fontSize: '16px', fontWeight: 800, color: '#0F172A' }}>Edit Project Overview</h3>
+            <p className="sheet-meta-desc">Modify startup core details and lead info</p>
+          </div>
+          <button type="button" className="sheet-close-btn" data-close-sheet="editOverviewSheet">&times;</button>
+        </div>
+      </div>
+
+      <form id="editOverviewForm" className="sheet-body-content no-scrollbar">
+        <input type="hidden" id="editOverviewProjectId" name="project_id" defaultValue="" />
+
+        <div className="form-group">
+          <label className="form-label" htmlFor="editOverviewTitle">Project Name</label>
+          <input type="text" id="editOverviewTitle" name="title" className="form-input" required />
+        </div>
+
+        <div className="form-group">
+          <label className="form-label" htmlFor="editOverviewTagline">Tagline</label>
+          <input type="text" id="editOverviewTagline" name="tagline" className="form-input" required />
+        </div>
+
+        <div className="form-group">
+          <label className="form-label" htmlFor="editOverviewLead">Project Lead</label>
+          <input type="text" id="editOverviewLead" name="lead_name" className="form-input" required />
+        </div>
+
+        <div className="form-group">
+          <label className="form-label" htmlFor="editOverviewMentor">Assigned Mentor</label>
+          <select id="editOverviewMentor" name="mentor_name" className="form-select">
+            <option value="">-- No Mentor Assigned --</option>
+            <option value="Dr. R. K. Sen">Dr. R. K. Sen • Professor, CSE (AI &amp; Cloud Systems)</option>
+            <option value="Prof. Aishwarya Shinde">Prof. Aishwarya Shinde • Class Teacher &amp; Guide</option>
+            <option value="Prof. Meera Iyer">Prof. Meera Iyer • Industry Mentor (Product &amp; UX)</option>
+            <option value="Dr. Arvind Kumar">Dr. Arvind Kumar • Associate Dean (IoT &amp; Hardware)</option>
+            <option value="Dr. Kavita Nair">Dr. Kavita Nair • Lead Mentor (Biotech &amp; Healthcare)</option>
+            <option value="Sanjay Singhania">Sanjay Singhania • Angel Investor (Strategy &amp; GTM)</option>
+            <option value="Dr. Anand Barai">Dr. Anand Barai • Director (Incubation Head)</option>
+            <option value="Shri Sunil Rane Sir">Shri Sunil Rane Sir • Founder Sir</option>
+          </select>
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+          <div className="form-group">
+            <label className="form-label" htmlFor="editOverviewCategory">Category / Project Type</label>
+            <select id="editOverviewCategory" name="category" className="form-select" onChange={(e) => callWin('toggleEditOtherCategory', e.target.value)}>
+              <option value="AI / Productivity">AI / Productivity</option>
+              <option value="AI / Travel">AI / Travel</option>
+              <option value="AI / Healthcare">AI / Healthcare</option>
+              <option value="Campus Tech">Campus Tech</option>
+              <option value="CleanTech / IoT">CleanTech / IoT</option>
+              <option value="EdTech">EdTech</option>
+              <option value="FinTech">FinTech</option>
+              <option value="Software">Software</option>
+              <option value="Hardware / Embedded">Hardware / Embedded</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+
+          <div className="form-group">
+            <label className="form-label" htmlFor="editOverviewDepartment">Department</label>
+            <select id="editOverviewDepartment" name="department" className="form-select">
+              <option value="BE">BE</option>
+              <option value="Btech">Btech</option>
+              <option value="BSc Data science">BSc Data science</option>
+              <option value="Bca">Bca</option>
+              <option value="Mca">Mca</option>
+              <option value="Msc">Msc</option>
+              <option value="Hotel Management">Hotel Management</option>
+            </select>
+          </div>
+        </div>
+
+        <div className="form-group" id="editOverviewOtherCategoryGroup" style={{ display: 'none', background: '#FAF5FF', border: '1px solid #E9D5FF', borderRadius: '12px', padding: '10px 12px', marginBottom: '12px' }}>
+          <label className="form-label" htmlFor="editOverviewOtherCategory" style={{ fontSize: '11.5px', fontWeight: 700, color: '#7E22CE', marginBottom: '4px' }}>Specify Other Project Type / Category *</label>
+          <input type="text" id="editOverviewOtherCategory" name="other_category" className="form-input" placeholder="e.g. Agritech, CyberSecurity, Robotics, Gaming" />
+        </div>
+
+        <div className="form-group">
+          <label className="form-label" htmlFor="editOverviewDesc">Idea Overview</label>
+          <textarea id="editOverviewDesc" name="description" className="form-textarea" rows={3}></textarea>
+        </div>
+
+        <div className="form-group" style={{ marginBottom: '12px' }}>
+          <label className="form-label" htmlFor="editOverviewGithubUrl" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor">
+                <path fillRule="evenodd" clipRule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"></path>
+              </svg>
+              <span>GitHub Repository URL</span>
+            </span>
+            <span style={{ fontSize: '10.5px', fontWeight: 600, color: '#64748B' }}>Optional</span>
+          </label>
+          <input type="url" id="editOverviewGithubUrl" name="github_url" className="form-input" placeholder="https://github.com/username/project" />
+        </div>
+
+        <div className="form-group" style={{ marginBottom: '14px' }}>
+          <label className="form-label" htmlFor="editOverviewDemoUrl" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span style={{ display: 'flex', alignItems: 'center', gap: '5px', color: '#16A34A' }}>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+              </svg>
+              <span>Live Demo / Deployment URL (Vercel, Render)</span>
+            </span>
+            <span style={{ fontSize: '10.5px', fontWeight: 700, color: '#16A34A', background: '#DCFCE7', padding: '1px 6px', borderRadius: '4px' }}>Go Live</span>
+          </label>
+          <input type="url" id="editOverviewDemoUrl" name="demo_url" className="form-input" placeholder="https://myproject.vercel.app" />
+        </div>
+
+        <div style={{ marginTop: '10px', paddingBottom: '20px' }}>
+          <button type="submit" className="btn-primary-large">
+            Save Changes
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}

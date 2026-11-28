@@ -1,0 +1,456 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [ 6 0 R 8 0 R 10 0 R 12 0 R 14 0 R ] /Count 5 /MediaBox [ 0 0 960 540 ] >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+5 0 obj
+<< /Length 763 >>
+stream
+0.06 0.09 0.16 rg
+0 0 960 540 re
+f
+0.14 0.38 0.92 rg
+0 528 960 12 re
+f
+BT
+/F2 38 Tf
+1.00 1.00 1.00 rg
+80 340 Td
+(AgroSense AI - Smart Irrigation) Tj
+ET
+BT
+/F1 20 Tf
+0.58 0.64 0.72 rg
+80 295 Td
+(Smart IoT Irrigation & Soil Intelligence) Tj
+ET
+BT
+/F1 15 Tf
+0.38 0.52 0.95 rg
+80 250 Td
+(Team Lead: Gautam Sakelu • IIBC Incubation Cohort 2026) Tj
+ET
+BT
+/F1 14 Tf
+0.75 0.80 0.88 rg
+80 190 Td
+([•] Empowering agriculture with real-time sensor analytics) Tj
+ET
+BT
+/F1 14 Tf
+0.75 0.80 0.88 rg
+80 160 Td
+([•] Autonomous moisture regulation and water preservation) Tj
+ET
+BT
+/F1 14 Tf
+0.75 0.80 0.88 rg
+80 130 Td
+([•] Accelerated under IIBC Center for Innovation) Tj
+ET
+BT
+/F1 11 Tf
+0.60 0.65 0.72 rg
+60 30 Td
+(Slide 01 of 05  •  IIBC Incubation Pitch Deck) Tj
+ET
+
+endstream
+endobj
+6 0 obj
+<< /Type /Page /Parent 2 0 R /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 5 0 R >>
+endobj
+7 0 obj
+<< /Length 1193 >>
+stream
+0.97 0.98 0.99 rg
+0 0 960 540 re
+f
+0.14 0.38 0.92 rg
+60 480 840 4 re
+f
+BT
+/F2 30 Tf
+0.06 0.09 0.16 rg
+60 435 Td
+(The Problem) Tj
+ET
+BT
+/F1 16 Tf
+0.39 0.45 0.55 rg
+60 405 Td
+(Critical inefficiences in conventional irrigation) Tj
+ET
+BT
+/F2 13 Tf
+0.14 0.38 0.92 rg
+60 365 Td
+(Identified market pain points across 200+ regional farms) Tj
+ET
+1.0 1.0 1.0 rg
+60 298 840 42 re
+f
+0.88 0.91 0.94 RG
+1.5 w
+60 298 840 42 re
+S
+BT
+/F1 14 Tf
+0.12 0.16 0.22 rg
+80 312 Td
+(1. Over-irrigation causes up to 45% water wastage per harvest cycle) Tj
+ET
+1.0 1.0 1.0 rg
+60 244 840 42 re
+f
+0.88 0.91 0.94 RG
+1.5 w
+60 244 840 42 re
+S
+BT
+/F1 14 Tf
+0.12 0.16 0.22 rg
+80 258 Td
+(2. Manual soil testing is expensive, slow, and non-predictive) Tj
+ET
+1.0 1.0 1.0 rg
+60 190 840 42 re
+f
+0.88 0.91 0.94 RG
+1.5 w
+60 190 840 42 re
+S
+BT
+/F1 14 Tf
+0.12 0.16 0.22 rg
+80 204 Td
+(3. High energy costs from unoptimized water pump duty cycles) Tj
+ET
+1.0 1.0 1.0 rg
+60 136 840 42 re
+f
+0.88 0.91 0.94 RG
+1.5 w
+60 136 840 42 re
+S
+BT
+/F1 14 Tf
+0.12 0.16 0.22 rg
+80 150 Td
+(4. Severe crop damage due to delayed nutrient/moisture diagnosis) Tj
+ET
+BT
+/F1 11 Tf
+0.60 0.65 0.72 rg
+60 30 Td
+(Slide 02 of 05  •  IIBC Incubation Pitch Deck) Tj
+ET
+
+endstream
+endobj
+8 0 obj
+<< /Type /Page /Parent 2 0 R /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 7 0 R >>
+endobj
+9 0 obj
+<< /Length 1166 >>
+stream
+0.97 0.98 0.99 rg
+0 0 960 540 re
+f
+0.14 0.38 0.92 rg
+60 480 840 4 re
+f
+BT
+/F2 30 Tf
+0.06 0.09 0.16 rg
+60 435 Td
+(Our Solution) Tj
+ET
+BT
+/F1 16 Tf
+0.39 0.45 0.55 rg
+60 405 Td
+(Integrated IoT probes + Edge AI pump controller) Tj
+ET
+BT
+/F2 13 Tf
+0.14 0.38 0.92 rg
+60 365 Td
+(High precision closed-loop automation platform) Tj
+ET
+1.0 1.0 1.0 rg
+60 298 840 42 re
+f
+0.88 0.91 0.94 RG
+1.5 w
+60 298 840 42 re
+S
+BT
+/F1 14 Tf
+0.12 0.16 0.22 rg
+80 312 Td
+(1. Multi-depth NPK, pH, and soil moisture sensor nodes) Tj
+ET
+1.0 1.0 1.0 rg
+60 244 840 42 re
+f
+0.88 0.91 0.94 RG
+1.5 w
+60 244 840 42 re
+S
+BT
+/F1 14 Tf
+0.12 0.16 0.22 rg
+80 258 Td
+(2. Solar-powered LoRaWAN mesh transmitter with 5km range) Tj
+ET
+1.0 1.0 1.0 rg
+60 190 840 42 re
+f
+0.88 0.91 0.94 RG
+1.5 w
+60 190 840 42 re
+S
+BT
+/F1 14 Tf
+0.12 0.16 0.22 rg
+80 204 Td
+(3. Edge ML inference micro-controller for instant valve actuation) Tj
+ET
+1.0 1.0 1.0 rg
+60 136 840 42 re
+f
+0.88 0.91 0.94 RG
+1.5 w
+60 136 840 42 re
+S
+BT
+/F1 14 Tf
+0.12 0.16 0.22 rg
+80 150 Td
+(4. Mobile advisory dashboard for regional crop weather alerts) Tj
+ET
+BT
+/F1 11 Tf
+0.60 0.65 0.72 rg
+60 30 Td
+(Slide 03 of 05  •  IIBC Incubation Pitch Deck) Tj
+ET
+
+endstream
+endobj
+10 0 obj
+<< /Type /Page /Parent 2 0 R /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 9 0 R >>
+endobj
+11 0 obj
+<< /Length 1179 >>
+stream
+0.97 0.98 0.99 rg
+0 0 960 540 re
+f
+0.14 0.38 0.92 rg
+60 480 840 4 re
+f
+BT
+/F2 30 Tf
+0.06 0.09 0.16 rg
+60 435 Td
+(Technology Stack) Tj
+ET
+BT
+/F1 16 Tf
+0.39 0.45 0.55 rg
+60 405 Td
+(Robust, field-tested industrial IoT architecture) Tj
+ET
+BT
+/F2 13 Tf
+0.14 0.38 0.92 rg
+60 365 Td
+(Built for harsh outdoor environments and low connectivity) Tj
+ET
+1.0 1.0 1.0 rg
+60 298 840 42 re
+f
+0.88 0.91 0.94 RG
+1.5 w
+60 298 840 42 re
+S
+BT
+/F1 14 Tf
+0.12 0.16 0.22 rg
+80 312 Td
+(Hardware: ESP32-S3 + LoRa SX1262 + Industrial RS485 Probes) Tj
+ET
+1.0 1.0 1.0 rg
+60 244 840 42 re
+f
+0.88 0.91 0.94 RG
+1.5 w
+60 244 840 42 re
+S
+BT
+/F1 14 Tf
+0.12 0.16 0.22 rg
+80 258 Td
+(Cloud Engine: Python FastAPI microservices + TimescaleDB) Tj
+ET
+1.0 1.0 1.0 rg
+60 190 840 42 re
+f
+0.88 0.91 0.94 RG
+1.5 w
+60 190 840 42 re
+S
+BT
+/F1 14 Tf
+0.12 0.16 0.22 rg
+80 204 Td
+(Edge ML: TensorFlow Lite embedded moisture prediction model) Tj
+ET
+1.0 1.0 1.0 rg
+60 136 840 42 re
+f
+0.88 0.91 0.94 RG
+1.5 w
+60 136 840 42 re
+S
+BT
+/F1 14 Tf
+0.12 0.16 0.22 rg
+80 150 Td
+(Mobile App: Cross-platform Flutter client with offline cache) Tj
+ET
+BT
+/F1 11 Tf
+0.60 0.65 0.72 rg
+60 30 Td
+(Slide 04 of 05  •  IIBC Incubation Pitch Deck) Tj
+ET
+
+endstream
+endobj
+12 0 obj
+<< /Type /Page /Parent 2 0 R /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 11 0 R >>
+endobj
+13 0 obj
+<< /Length 1188 >>
+stream
+0.97 0.98 0.99 rg
+0 0 960 540 re
+f
+0.14 0.38 0.92 rg
+60 480 840 4 re
+f
+BT
+/F2 30 Tf
+0.06 0.09 0.16 rg
+60 435 Td
+(Market & Expected Impact) Tj
+ET
+BT
+/F1 16 Tf
+0.39 0.45 0.55 rg
+60 405 Td
+(Scalable deployment across commercial farms) Tj
+ET
+BT
+/F2 13 Tf
+0.14 0.38 0.92 rg
+60 365 Td
+(Validated in 3 field trials during incubation testing) Tj
+ET
+1.0 1.0 1.0 rg
+60 298 840 42 re
+f
+0.88 0.91 0.94 RG
+1.5 w
+60 298 840 42 re
+S
+BT
+/F1 14 Tf
+0.12 0.16 0.22 rg
+80 312 Td
+(Reduced water consumption by 38% in initial 60-day trial) Tj
+ET
+1.0 1.0 1.0 rg
+60 244 840 42 re
+f
+0.88 0.91 0.94 RG
+1.5 w
+60 244 840 42 re
+S
+BT
+/F1 14 Tf
+0.12 0.16 0.22 rg
+80 258 Td
+(Estimated savings of INR 45,000 per acre annually on electricity) Tj
+ET
+1.0 1.0 1.0 rg
+60 190 840 42 re
+f
+0.88 0.91 0.94 RG
+1.5 w
+60 190 840 42 re
+S
+BT
+/F1 14 Tf
+0.12 0.16 0.22 rg
+80 204 Td
+(Targeting 150 farm installations across Maharashtra in Year 1) Tj
+ET
+1.0 1.0 1.0 rg
+60 136 840 42 re
+f
+0.88 0.91 0.94 RG
+1.5 w
+60 136 840 42 re
+S
+BT
+/F1 14 Tf
+0.12 0.16 0.22 rg
+80 150 Td
+(Seeking INR 5,00,000 seed incubation grant for PCB fabrication) Tj
+ET
+BT
+/F1 11 Tf
+0.60 0.65 0.72 rg
+60 30 Td
+(Slide 05 of 05  •  IIBC Incubation Pitch Deck) Tj
+ET
+
+endstream
+endobj
+14 0 obj
+<< /Type /Page /Parent 2 0 R /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 13 0 R >>
+endobj
+xref
+0 15
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000170 00000 n 
+0000000240 00000 n 
+0000000315 00000 n 
+0000001129 00000 n 
+0000001241 00000 n 
+0000002486 00000 n 
+0000002598 00000 n 
+0000003816 00000 n 
+0000003929 00000 n 
+0000005161 00000 n 
+0000005275 00000 n 
+0000006516 00000 n 
+trailer
+<< /Size 15 /Root 1 0 R >>
+startxref
+6630
+%%EOF
