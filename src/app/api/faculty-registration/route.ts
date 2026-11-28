@@ -71,9 +71,6 @@ export async function POST(req: NextRequest) {
     if (!contactNo || contactNo.length < 8) {
       return NextResponse.json({ success: false, error: 'A valid Contact Number is required.' }, { status: 422 });
     }
-    if (!classTeacherOf) {
-      return NextResponse.json({ success: false, error: 'Class Teacher of details is required (e.g. BE IT Div A or None if not assigned).' }, { status: 422 });
-    }
 
     const ip = req.headers.get('x-forwarded-for') || '';
 

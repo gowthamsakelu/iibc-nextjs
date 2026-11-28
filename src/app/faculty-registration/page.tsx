@@ -193,10 +193,6 @@ export default function FacultyRegistrationPage() {
       setErrorMessage('Please enter your Contact Number.');
       return;
     }
-    if (!classTeacherOf.trim()) {
-      setErrorMessage('Please enter Class Teacher of details (or enter "None" if not currently assigned).');
-      return;
-    }
 
     setIsSubmitting(true);
     try {
@@ -405,6 +401,15 @@ export default function FacultyRegistrationPage() {
           border-color: #E2E8F0;
           background: #FFFFFF;
         }
+        .badge-opt {
+          font-size: 10.5px;
+          font-weight: 600;
+          background: #F1F5F9;
+          color: #64748B;
+          padding: 2px 7px;
+          border-radius: 6px;
+          margin-left: 6px;
+        }
       `}</style>
 
       <div className="faculty-card">
@@ -420,80 +425,6 @@ export default function FacultyRegistrationPage() {
           <h1 className="faculty-brand-title">Atharva University Mumbai</h1>
           <div className="faculty-brand-subtitle">AUM Academic Administration</div>
           <h2 className="faculty-form-title">Faculty Information &amp; Registration Portal</h2>
-
-          {/* Quick Share on WhatsApp Bar */}
-          <div
-            style={{
-              marginTop: '16px',
-              padding: '12px 14px',
-              background: '#F0FDF4',
-              border: '1px solid #BBF7D0',
-              borderRadius: '12px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: '10px',
-              flexWrap: 'wrap',
-            }}
-          >
-            <div style={{ textAlign: 'left', minWidth: '180px' }}>
-              <div style={{ fontSize: '12.5px', fontWeight: 800, color: '#166534', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="#25D366">
-                  <path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2z"/>
-                </svg>
-                <span>Share Form via WhatsApp</span>
-              </div>
-              <div style={{ fontSize: '11px', color: '#15803D', marginTop: '2px' }}>
-                Send this link directly to teachers &amp; professors
-              </div>
-            </div>
-
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <button
-                type="button"
-                onClick={handleCopyShareLink}
-                style={{
-                  background: '#FFFFFF',
-                  color: '#166534',
-                  border: '1px solid #86EFAC',
-                  borderRadius: '8px',
-                  padding: '6px 12px',
-                  fontSize: '12px',
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '4px',
-                }}
-              >
-                {copiedLink ? '✓ Copied!' : 'Copy Link'}
-              </button>
-
-              <button
-                type="button"
-                onClick={handleShareWhatsApp}
-                style={{
-                  background: '#25D366',
-                  color: '#FFFFFF',
-                  border: 'none',
-                  borderRadius: '8px',
-                  padding: '6px 14px',
-                  fontSize: '12px',
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '5px',
-                  boxShadow: '0 2px 6px rgba(37, 211, 102, 0.3)',
-                }}
-              >
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2z"/>
-                </svg>
-                <span>WhatsApp</span>
-              </button>
-            </div>
-          </div>
         </div>
 
         {/* Success Confirmation View */}
@@ -633,7 +564,7 @@ export default function FacultyRegistrationPage() {
                 border: '1px solid #FED7D7',
               }}
             >
-              All fields marked with <span style={{ color: '#EF4444', fontWeight: 800 }}>*</span> are mandatory to fill.
+              Fields marked with <span style={{ color: '#EF4444', fontWeight: 800 }}>*</span> are mandatory to fill.
             </div>
 
             {errorMessage && (
@@ -939,19 +870,18 @@ export default function FacultyRegistrationPage() {
               />
             </div>
 
-            {/* 10. Class Teacher of (Mandatory) */}
+            {/* 10. Class Teacher of (Optional) */}
             <div className="form-group-fac">
               <label className="form-label-fac" htmlFor="facultyClassTeacher">
-                Class Teacher of <span style={{ color: '#EF4444' }}>*</span>
+                Class Teacher of <span className="badge-opt">Optional</span>
               </label>
               <input
                 type="text"
                 id="facultyClassTeacher"
                 className="form-input-fac"
-                placeholder="e.g. BE IT Division A (Semester VII) or None if not assigned"
+                placeholder="e.g. BE IT Division A (Semester VII) / SE CS B / None"
                 value={classTeacherOf}
                 onChange={(e) => setClassTeacherOf(e.target.value)}
-                required
               />
             </div>
 
