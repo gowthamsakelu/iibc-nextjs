@@ -414,15 +414,15 @@ export default function PublicRegistration({ link }: PublicRegistrationProps) {
         .sheet-brand-badge {
             display: inline-flex;
             align-items: center;
-            gap: 6px;
-            background: #FDF2F2;
-            color: #7B1113;
-            font-size: 11px;
+            gap: 10px;
+            background: transparent;
+            color: #0F172A;
+            font-size: 13.5px;
             font-weight: 800;
-            padding: 3px 10px;
-            border-radius: 9999px;
-            border: 1px solid #FECDD3;
-            letter-spacing: 0.02em;
+            padding: 0;
+            border-radius: 0;
+            border: none;
+            letter-spacing: -0.01em;
         }
 
         .sheet-status-pill {
@@ -624,11 +624,9 @@ export default function PublicRegistration({ link }: PublicRegistrationProps) {
                 src="/assets/images/atharva_university_logo.jpg"
                 alt="Atharva University Mumbai"
                 style={{
-                  width: '18px',
-                  height: '18px',
+                  width: '32px',
+                  height: '32px',
                   objectFit: 'contain',
-                  borderRadius: '3px',
-                  background: '#FFFFFF',
                   flexShrink: 0,
                 }}
               />

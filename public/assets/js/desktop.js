@@ -29,6 +29,7 @@
         init() {
             if (window.innerWidth < 1024) return; // Desktop only
             this.bindGlobalEvents();
+            this.initDesktopSelectDropdowns();
             // Default filter to New
             this.filterProjects();
             // Initial load of first visible project into Right Panel
@@ -140,6 +141,9 @@
                     if (!e.target.closest('.rubric-table')) {
                         this.closeAllMarksDrawers();
                     }
+                    if (!e.target.closest('.dt-custom-select-wrap') && !e.target.closest('.dt-custom-select-menu')) {
+                        this.closeAllDesktopSelects();
+                    }
                 });
             }
 
@@ -179,6 +183,7 @@
                     this.closeDtUserActionMenu();
                     this.closeAddUserModal();
                     this.closeDualFilterDropdown();
+                    this.closeAllDesktopSelects();
                     this.closeDeadlinePicker();
                     this.closeSelectionPillMenu();
                 }
@@ -5077,6 +5082,156 @@
                 } else {
                     this.copyPopupRegistrationLink();
                 }
+            }
+        },
+
+        closeAllDesktopSelects(exceptMenu = null) {
+            document.querySelectorAll('.dt-custom-select-menu.is-open').forEach((menu) => {
+                if (menu === exceptMenu) return;
+                menu.classList.remove('is-open');
+                if (menu._dtTrigger) {
+                    menu._dtTrigger.classList.remove('is-open');
+                    menu._dtTrigger.setAttribute('aria-expanded', 'false');
+                }
+            });
+        },
+
+        syncDesktopSelectLabel(selectEl) {
+            const trigger = selectEl?._dtTrigger;
+            if (!trigger) return;
+            const labelEl = trigger.querySelector('.dt-custom-select-label');
+            const selectedOpt = selectEl.options[selectEl.selectedIndex];
+            if (labelEl) {
+                labelEl.textContent = selectedOpt ? selectedOpt.textContent.trim() : 'Select...';
+            }
+        },
+
+        enhanceDesktopSelect(selectEl) {
+            if (!selectEl || selectEl.dataset.dtEnhanced === 'true' || selectEl.multiple) return;
+            if (selectEl.closest('#desktopCategoryFilterDropdownContainer')) return; // Do not touch Filter option
+            if (!selectEl.closest('#desktop-view-slot')) return; // Desktop only
+
+            selectEl.dataset.dtEnhanced = 'true';
+            const wasCompact = selectEl.classList.contains('user-role-dropdown');
+            selectEl.classList.add('dt-native-select-hidden');
+
+            const wrap = document.createElement('div');
+            wrap.className = 'dt-custom-select-wrap';
+            if (wasCompact) {
+                wrap.style.width = 'auto';
+                wrap.style.minWidth = '128px';
+            }
+
+            const trigger = document.createElement('button');
+            trigger.type = 'button';
+            trigger.className = 'dt-custom-select-trigger';
+            trigger.setAttribute('aria-haspopup', 'listbox');
+            trigger.setAttribute('aria-expanded', 'false');
+            if (wasCompact) {
+                trigger.style.minHeight = '32px';
+                trigger.style.padding = '4px 10px';
+                trigger.style.fontSize = '12.5px';
+            }
+
+            const labelSpan = document.createElement('span');
+            labelSpan.className = 'dt-custom-select-label';
+            const chevronSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+            chevronSvg.setAttribute('class', 'dt-custom-select-chevron');
+            chevronSvg.setAttribute('width', '13');
+            chevronSvg.setAttribute('height', '13');
+            chevronSvg.setAttribute('viewBox', '0 0 24 24');
+            chevronSvg.setAttribute('fill', 'none');
+            chevronSvg.setAttribute('stroke', 'currentColor');
+            chevronSvg.setAttribute('stroke-width', '2.4');
+            chevronSvg.setAttribute('stroke-linecap', 'round');
+            chevronSvg.setAttribute('stroke-linejoin', 'round');
+            chevronSvg.innerHTML = '<polyline points="6 9 12 15 18 9"/>';
+
+            trigger.appendChild(labelSpan);
+            trigger.appendChild(chevronSvg);
+            wrap.appendChild(trigger);
+
+            selectEl.parentNode.insertBefore(wrap, selectEl.nextSibling);
+
+            const menu = document.createElement('div');
+            menu.className = 'dt-custom-select-menu';
+            menu.setAttribute('role', 'listbox');
+            menu._dtTrigger = trigger;
+            document.body.appendChild(menu);
+
+            selectEl._dtTrigger = trigger;
+            selectEl._dtMenu = menu;
+            this.syncDesktopSelectLabel(selectEl);
+
+            const rebuildOptions = () => {
+                menu.innerHTML = '';
+                Array.from(selectEl.options).forEach((opt) => {
+                    const item = document.createElement('button');
+                    item.type = 'button';
+                    item.className = 'dt-custom-select-option' + (opt.value === selectEl.value ? ' is-selected' : '');
+                    item.textContent = opt.textContent.trim();
+                    item.disabled = opt.disabled;
+                    item.addEventListener('click', (ev) => {
+                        ev.stopPropagation();
+                        ev.preventDefault();
+                        const nativeSetter = Object.getOwnPropertyDescriptor(window.HTMLSelectElement.prototype, 'value').set;
+                        nativeSetter.call(selectEl, opt.value);
+                        selectEl.dispatchEvent(new Event('change', { bubbles: true }));
+                        this.syncDesktopSelectLabel(selectEl);
+                        this.closeAllDesktopSelects();
+                    });
+                    menu.appendChild(item);
+                });
+            };
+
+            trigger.addEventListener('click', (e) => {
+                e.stopPropagation();
+                e.preventDefault();
+                if (selectEl.disabled) return;
+                const isOpen = menu.classList.contains('is-open');
+                if (isOpen) {
+                    this.closeAllDesktopSelects();
+                    return;
+                }
+                this.closeAllDesktopSelects(menu);
+                rebuildOptions();
+                const rect = trigger.getBoundingClientRect();
+                menu.style.minWidth = `${Math.max(rect.width, 140)}px`;
+                menu.classList.add('is-open');
+                trigger.classList.add('is-open');
+                trigger.setAttribute('aria-expanded', 'true');
+
+                const menuRect = menu.getBoundingClientRect();
+                let topPos = rect.bottom + 4;
+                if (topPos + menuRect.height > window.innerHeight - 12) {
+                    topPos = Math.max(12, rect.top - menuRect.height - 4);
+                }
+                const leftPos = Math.max(12, Math.min(window.innerWidth - menuRect.width - 12, rect.left));
+                menu.style.top = `${topPos}px`;
+                menu.style.left = `${leftPos}px`;
+            });
+
+            selectEl.addEventListener('change', () => this.syncDesktopSelectLabel(selectEl));
+        },
+
+        initDesktopSelectDropdowns() {
+            const slot = document.getElementById('desktop-view-slot');
+            if (!slot) return;
+
+            slot.querySelectorAll('select').forEach((sel) => this.enhanceDesktopSelect(sel));
+
+            if (!this._selectObserver) {
+                this._selectObserver = new MutationObserver(() => {
+                    const currentSlot = document.getElementById('desktop-view-slot');
+                    if (!currentSlot) return;
+                    currentSlot.querySelectorAll('select:not([data-dt-enhanced="true"])').forEach((sel) => {
+                        this.enhanceDesktopSelect(sel);
+                    });
+                    currentSlot.querySelectorAll('select[data-dt-enhanced="true"]').forEach((sel) => {
+                        this.syncDesktopSelectLabel(sel);
+                    });
+                });
+                this._selectObserver.observe(slot, { childList: true, subtree: true });
             }
         }
     };
