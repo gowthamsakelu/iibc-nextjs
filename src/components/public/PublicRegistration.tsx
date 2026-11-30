@@ -484,37 +484,17 @@ export default function PublicRegistration({ link }: PublicRegistrationProps) {
             display: none;
         }
 
-        @media (min-width: 768px) and (max-width: 1023px) {
+        @media (min-width: 768px) {
             body {
                 background: linear-gradient(180deg, #F9F5F3 0%, #F1F5F9 100%);
-                padding: 24px 20px 44px 20px;
+                padding: 28px 24px 48px 24px;
             }
 
             .portal-container {
-                max-width: 720px;
+                max-width: 920px;
                 min-height: auto;
+                background: #FFFFFF;
                 border-radius: 20px;
-                border: 1px solid #E2E8F0;
-                box-shadow: 0 20px 50px -12px rgba(15, 23, 42, 0.12);
-                overflow: hidden;
-            }
-
-            .sheet-handle-pill {
-                display: none;
-            }
-        }
-
-        @media (min-width: 1024px) {
-            body {
-                background: #F1F5F9;
-                padding: 20px 24px 36px 24px;
-            }
-
-            .portal-container {
-                max-width: 1240px;
-                min-height: auto;
-                background: #F8FAFC;
-                border-radius: 18px;
                 border: 1px solid #E2E8F0;
                 box-shadow: 0 20px 50px -12px rgba(15, 23, 42, 0.10);
                 overflow: hidden;
@@ -524,161 +504,30 @@ export default function PublicRegistration({ link }: PublicRegistrationProps) {
                 display: none;
             }
 
-            .reg-top-header-bar {
-                display: flex;
-                align-items: center;
-                justify-content: space-between;
-                gap: 20px;
-                background: #FFFFFF;
-                border-bottom: 1px solid #E2E8F0;
-                padding: 12px 26px;
-            }
-
             .sheet-top-strip {
-                padding: 0;
-                text-align: left;
-                flex-shrink: 0;
-            }
-
-            .sheet-branding-row {
-                margin: 0;
-                padding: 0;
-                border-bottom: none;
-                flex-direction: row;
-            }
-
-            .sheet-brand-badge {
-                flex-direction: row;
-                gap: 10px;
-                width: auto;
-                text-align: left;
-            }
-
-            .sheet-brand-logo-box {
-                width: 44px;
-                max-width: 44px;
-                height: 44px;
-                margin: 0;
-                flex-shrink: 0;
-            }
-
-            .sheet-brand-logo-box img {
-                width: 100%;
-                height: 100%;
-                object-fit: contain;
-                transform: scale(1.16);
+                padding: 22px 32px 4px 32px;
             }
 
             .sheet-brand-title {
-                margin: 0;
-                font-size: 16px;
-                white-space: nowrap;
+                font-size: 21px;
             }
 
             .sheet-page-header {
-                padding: 0;
-                border-bottom: none;
-                display: flex;
-                align-items: center;
-                gap: 10px;
-                flex: 1 1 auto;
-                justify-content: center;
-                min-width: 0;
-            }
-
-            .reg-desktop-status-pill {
-                display: inline-flex;
-                align-items: center;
-                padding: 3px 9px;
-                border-radius: 9999px;
-                background: #FDF2F2;
-                border: 1px solid #FECDD3;
-                color: #7B1113;
-                font-size: 11px;
-                font-weight: 700;
-                flex-shrink: 0;
+                padding: 4px 32px 16px 32px;
             }
 
             .sheet-main-title {
-                font-size: 15.5px;
-                margin: 0;
-                white-space: nowrap;
-                overflow: hidden;
-                text-overflow: ellipsis;
-            }
-
-            .sheet-main-desc,
-            .reg-mobile-deadline {
-                display: none !important;
-            }
-
-            .reg-desktop-deadline-box {
-                display: inline-flex;
-                align-items: center;
-                gap: 8px;
-                padding: 6px 12px;
-                background: #FFFBEB;
-                border: 1px solid #FDE68A;
-                border-radius: 10px;
-                flex-shrink: 0;
+                font-size: 21px;
             }
 
             .sheet-page-content {
-                padding: 20px 26px 28px 26px;
-            }
-
-            .reg-desktop-grid {
-                display: grid;
-                grid-template-columns: minmax(0, 1fr) minmax(0, 1.32fr);
-                gap: 18px;
-                align-items: start;
-            }
-
-            .reg-col-left,
-            .reg-col-right {
-                display: flex;
-                flex-direction: column;
-                gap: 16px;
-                min-width: 0;
-            }
-
-            .reg-card-box {
-                display: block;
-                background: #FFFFFF;
-                border: 1px solid #E2E8F0;
-                border-radius: 14px;
-                padding: 16px 18px;
-                box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
-            }
-
-            .reg-card-box-inner {
-                display: block;
-            }
-
-            .reg-card-heading {
-                display: block;
-                font-size: 14px;
-                font-weight: 800;
-                color: #0F172A;
-                margin: 0 0 12px 0;
-                padding-bottom: 10px;
-                border-bottom: 1px solid #F1F5F9;
+                padding: 20px 32px 36px 32px;
             }
 
             .desktop-form-row-2col {
                 display: grid;
                 grid-template-columns: repeat(2, minmax(0, 1fr));
-                gap: 12px;
-            }
-
-            .reg-links-row-desktop {
-                display: grid !important;
-                grid-template-columns: repeat(2, minmax(0, 1fr));
-                gap: 10px !important;
-            }
-
-            #applyDescription {
-                min-height: 150px;
+                gap: 14px;
             }
         }
 
@@ -1437,7 +1286,6 @@ export default function PublicRegistration({ link }: PublicRegistrationProps) {
 
             <div className="reg-card-box reg-order-4">
             <h3 className="reg-card-heading">Mentorship &amp; Project Scope</h3>
-            <div className="desktop-form-row-2col">
             {/* Field 5: Select Mentor */}
             <div className="form-group">
               <label
@@ -1509,7 +1357,6 @@ export default function PublicRegistration({ link }: PublicRegistrationProps) {
               </select>
             </div>
 
-            </div>
             {/* Custom Other Category Box */}
             <div
               className="form-group"
@@ -1543,7 +1390,7 @@ export default function PublicRegistration({ link }: PublicRegistrationProps) {
               />
             </div>
             {/* Field 7: Idea Overview & Problem Statement */}
-            <div className="form-group" style={{ marginBottom: 0 }}>
+            <div className="form-group">
               <label className="form-label" htmlFor="applyDescription">
                 Idea Overview &amp; Problem Statement
               </label>
@@ -1619,6 +1466,8 @@ export default function PublicRegistration({ link }: PublicRegistrationProps) {
                     padding: '2px 8px',
                     borderRadius: '9999px',
                     border: '1px solid #FECDD3',
+                    whiteSpace: 'nowrap',
+                    flexShrink: 0,
                   }}
                 >
                   {teamSize} Member{teamSize > 1 ? 's' : ''}
