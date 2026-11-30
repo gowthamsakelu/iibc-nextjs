@@ -5211,6 +5211,18 @@
                 menu.style.left = `${leftPos}px`;
             });
 
+            const nativeValueDesc = Object.getOwnPropertyDescriptor(window.HTMLSelectElement.prototype, 'value');
+            if (nativeValueDesc && nativeValueDesc.get && nativeValueDesc.set) {
+                Object.defineProperty(selectEl, 'value', {
+                    configurable: true,
+                    get: () => nativeValueDesc.get.call(selectEl),
+                    set: (v) => {
+                        nativeValueDesc.set.call(selectEl, v);
+                        this.syncDesktopSelectLabel(selectEl);
+                    }
+                });
+            }
+
             selectEl.addEventListener('change', () => this.syncDesktopSelectLabel(selectEl));
         },
 

@@ -414,15 +414,16 @@ export default function PublicRegistration({ link }: PublicRegistrationProps) {
         .sheet-brand-badge {
             display: inline-flex;
             align-items: center;
-            gap: 10px;
+            gap: 12px;
             background: transparent;
             color: #0F172A;
-            font-size: 13.5px;
+            font-size: 18px;
             font-weight: 800;
             padding: 0;
             border-radius: 0;
             border: none;
-            letter-spacing: -0.01em;
+            letter-spacing: -0.02em;
+            line-height: 1.2;
         }
 
         .sheet-status-pill {
@@ -624,17 +625,13 @@ export default function PublicRegistration({ link }: PublicRegistrationProps) {
                 src="/assets/images/atharva_university_logo.jpg"
                 alt="Atharva University Mumbai"
                 style={{
-                  width: '32px',
-                  height: '32px',
+                  width: '48px',
+                  height: '48px',
                   objectFit: 'contain',
                   flexShrink: 0,
                 }}
               />
-              <span>Atharva University Mumbai X IIBC</span>
-            </div>
-            <div className="sheet-status-pill">
-              <span>●</span>
-              <span>Open for Applications</span>
+              <span>Atharva University Mumbai</span>
             </div>
           </div>
         </div>
