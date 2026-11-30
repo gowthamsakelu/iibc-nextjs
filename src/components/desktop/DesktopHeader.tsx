@@ -89,23 +89,23 @@ export default function DesktopHeader({
                 <div
                   className="brand-icon-box"
                   style={{
-                    padding: 0,
+                    padding: '2px',
                     overflow: 'hidden',
-                    background: '#7B1113',
+                    background: '#FFFFFF',
                     border: '1.5px solid rgba(235, 167, 60, 0.45)',
-                    boxShadow: '0 2px 8px rgba(123, 17, 19, 0.25)',
+                    boxShadow: '0 2px 8px rgba(123, 17, 19, 0.15)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    width: '36px',
-                    height: '36px',
+                    width: '38px',
+                    height: '38px',
                     borderRadius: '10px',
                   }}
                 >
                   <img
-                    src="/assets/images/iibc_emblem.jpg"
-                    alt="IIBC"
-                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                    src="/assets/images/atharva_university_logo.jpg"
+                    alt="Atharva University Mumbai"
+                    style={{ width: '100%', height: '100%', objectFit: 'contain' }}
                   />
                 </div>
                 <div className="brand-text-col">
@@ -118,7 +118,7 @@ export default function DesktopHeader({
                       lineHeight: 1.15,
                     }}
                   >
-                    IIBC Incubation
+                    Atharva University Mumbai
                   </h2>
                   <p
                     style={{
@@ -128,7 +128,7 @@ export default function DesktopHeader({
                       fontWeight: 600,
                     }}
                   >
-                    Incubation Operations
+                    IIBC
                   </p>
                 </div>
               </a>
