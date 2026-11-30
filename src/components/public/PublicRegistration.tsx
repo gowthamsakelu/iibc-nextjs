@@ -405,25 +405,86 @@ export default function PublicRegistration({ link }: PublicRegistrationProps) {
         .sheet-branding-row {
             display: flex;
             align-items: center;
-            justify-content: space-between;
+            justify-content: flex-start;
             margin-bottom: 12px;
-            padding-bottom: 10px;
+            padding-bottom: 12px;
             border-bottom: 1px solid #F1F5F9;
         }
 
         .sheet-brand-badge {
-            display: inline-flex;
+            display: flex;
             align-items: center;
-            gap: 12px;
+            gap: 14px;
+            width: 100%;
             background: transparent;
             color: #0F172A;
-            font-size: 18px;
+            font-size: clamp(17px, 2.6vw, 22px);
             font-weight: 800;
             padding: 0;
             border-radius: 0;
             border: none;
             letter-spacing: -0.02em;
             line-height: 1.2;
+            text-align: left;
+        }
+
+        .sheet-brand-logo-box {
+            width: 58px;
+            height: 58px;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            border-radius: 10px;
+        }
+
+        .sheet-brand-logo-box img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            transform: scale(1.16);
+            display: block;
+        }
+
+        @media (min-width: 768px) {
+            body {
+                padding: 28px 20px;
+            }
+
+            .portal-container {
+                max-width: 780px;
+                min-height: auto;
+                border-radius: 20px;
+                border: 1px solid #E2E8F0;
+                box-shadow: 0 20px 50px -12px rgba(15, 23, 42, 0.12);
+                overflow: hidden;
+            }
+
+            .sheet-handle-pill {
+                display: none;
+            }
+
+            .sheet-top-strip {
+                padding: 22px 32px 6px 32px;
+            }
+
+            .sheet-brand-logo-box {
+                width: 68px;
+                height: 68px;
+            }
+
+            .sheet-page-header {
+                padding: 6px 32px 18px 32px;
+            }
+
+            .sheet-main-title {
+                font-size: 22px;
+            }
+
+            .sheet-page-content {
+                padding: 22px 32px 36px 32px;
+            }
         }
 
         .sheet-status-pill {
@@ -621,16 +682,12 @@ export default function PublicRegistration({ link }: PublicRegistrationProps) {
           <div className="sheet-handle-pill" />
           <div className="sheet-branding-row">
             <div className="sheet-brand-badge">
-              <img
-                src="/assets/images/atharva_university_logo.jpg"
-                alt="Atharva University Mumbai"
-                style={{
-                  width: '48px',
-                  height: '48px',
-                  objectFit: 'contain',
-                  flexShrink: 0,
-                }}
-              />
+              <div className="sheet-brand-logo-box">
+                <img
+                  src="/assets/images/atharva_university_logo.jpg"
+                  alt="Atharva University Mumbai"
+                />
+              </div>
               <span>Atharva University Mumbai</span>
             </div>
           </div>
