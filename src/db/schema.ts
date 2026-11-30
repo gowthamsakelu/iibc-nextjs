@@ -95,7 +95,7 @@ CREATE TABLE IF NOT EXISTS projects (
   started_date VARCHAR(50),
   review_decision VARCHAR(100) DEFAULT 'Recommended for Approval',
   total_score INT DEFAULT 0,
-  funding_amount VARCHAR(50) DEFAULT '₹ 5,00,000',
+  funding_amount VARCHAR(50) DEFAULT '₹ 0',
   pitch_deck_file VARCHAR(255) DEFAULT 'Pitch_Deck.pptx',
   evaluation_remarks TEXT,
   project_note TEXT,

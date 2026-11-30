@@ -7316,9 +7316,33 @@ body:has(.bottom-sheet.open) .mobile-bottom-nav,
         color: #64748B;
     }
 
+    #desktopTeamWorkspaceSplit .dt-accordion-arrow-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 28px;
+        height: 28px;
+        padding: 0;
+        border-radius: 8px;
+        border: 1px solid #E2E8F0;
+        background: #F8FAFC;
+        color: #475569;
+        cursor: pointer;
+        flex-shrink: 0;
+        transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+    }
+
+    #desktopTeamWorkspaceSplit .dt-accordion-arrow-btn:hover,
+    #desktopTeamWorkspaceSplit .dt-accordion-arrow-btn:focus-visible {
+        background: #EFF6FF;
+        border-color: #BFDBFE;
+        color: #2563EB;
+        outline: none;
+    }
+
     #desktopTeamWorkspaceSplit .dt-accordion-chevron {
-        color: #64748B;
-        transition: transform 0.2s ease;
+        color: currentColor;
+        transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1);
         flex-shrink: 0;
     }
 
@@ -7347,14 +7371,33 @@ body:has(.bottom-sheet.open) .mobile-bottom-nav,
     }
 
     #desktopTeamWorkspaceSplit .dt-user-info-collapse {
-        display: none;
-        margin-top: 14px;
-        padding-top: 14px;
-        border-top: 1px solid #F1F5F9;
+        display: grid;
+        grid-template-rows: 0fr;
+        opacity: 0;
+        margin-top: 0;
+        padding-top: 0;
+        border-top: 1px solid transparent;
+        pointer-events: none;
+        transition:
+            grid-template-rows 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+            opacity 0.24s ease,
+            margin-top 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+            padding-top 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+            border-color 0.24s ease;
     }
 
     #desktopTeamWorkspaceSplit .dt-user-info-collapse.open {
-        display: block;
+        grid-template-rows: 1fr;
+        opacity: 1;
+        margin-top: 14px;
+        padding-top: 14px;
+        border-top-color: #F1F5F9;
+        pointer-events: auto;
+    }
+
+    #desktopTeamWorkspaceSplit .dt-user-info-collapse-inner {
+        min-height: 0;
+        overflow: hidden;
     }
 
     #desktopTeamWorkspaceSplit .dt-user-info-grid {

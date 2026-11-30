@@ -96,7 +96,7 @@ function formatProject(row: Record<string, unknown>): ProjectRecord {
     started_date: row.started_date ? String(row.started_date) : null,
     review_decision: String(row.review_decision || 'Recommended for Approval'),
     total_score: Number(row.total_score || 0),
-    funding_amount: String(row.funding_amount || '₹ 5,00,000'),
+    funding_amount: String(row.funding_amount && row.funding_amount !== '₹ 5,00,000' ? row.funding_amount : '₹ 0'),
     pitch_deck_file: String(row.pitch_deck_file || 'Pitch_Deck.pptx'),
     evaluation_remarks: String(row.evaluation_remarks || ''),
     project_note: String(row.project_note || ''),
@@ -257,6 +257,24 @@ export async function getProjectDetail(id: number) {
       `SELECT * FROM project_evaluation_criteria WHERE project_id = $1 ORDER BY sort_order ASC, id ASC`,
       [id]
     );
+  } else {
+    // Normalize legacy 100-mark criteria to the 50-mark scale
+    const currentSum = criteria.reduce((sum, c) => sum + Number(c.max_marks || 0), 0);
+    if (currentSum === 100) {
+      for (const c of criteria) {
+        const def = DEFAULT_EVALUATION_CRITERIA.find(
+          (d) => d.sort_order === Number(c.sort_order) || d.criterion_name === c.criterion_name
+        );
+        const newMax = def ? def.max_marks : Math.max(1, Math.round(Number(c.max_marks || 10) / 2));
+        const clampedAwarded = Math.min(Number(c.marks_awarded || 0), newMax);
+        await execute(
+          `UPDATE project_evaluation_criteria SET max_marks = $1, marks_awarded = $2 WHERE id = $3`,
+          [newMax, clampedAwarded, c.id]
+        );
+        c.max_marks = newMax;
+        c.marks_awarded = clampedAwarded;
+      }
+    }
   }
 
   const updates = await query(
@@ -331,7 +349,7 @@ export async function createProject(data: Record<string, unknown>, authorName = 
         stage,
         badgeColor,
         appliedDate,
-        String(data.funding_amount || '₹ 5,00,000'),
+        String(data.funding_amount || '₹ 0'),
         String(data.pitch_deck_file || 'Pitch_Deck.pptx'),
         data.github_url ? String(data.github_url).trim() : null,
         data.demo_url ? String(data.demo_url).trim() : null,
@@ -462,7 +480,7 @@ export async function syncEvaluationTimeline(projectId: number, author = 'Evalua
   if (!detail) return [];
 
   const { project, criteria } = detail;
-  const maxMarks = criteria.reduce((sum, c) => sum + Number(c.max_marks || 0), 0) || 100;
+  const maxMarks = criteria.reduce((sum, c) => sum + Number(c.max_marks || 0), 0) || 50;
   const totalMarks = criteria.reduce(
     (sum, c) => sum + (c.is_checked ? Number(c.marks_awarded || 0) : 0),
     0

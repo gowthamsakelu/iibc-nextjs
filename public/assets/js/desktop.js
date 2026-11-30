@@ -99,43 +99,49 @@
                 });
             }
 
-            // Click outside to close filter dropdown & 3-dots card action menu
-            document.addEventListener('click', (e) => {
-                const container = document.getElementById('desktopCategoryFilterDropdownContainer');
-                if (container && !container.contains(e.target)) {
-                    this.closeDualFilterDropdown();
-                }
-                const cardMenu = document.getElementById('desktopCardActionMenu');
-                if (cardMenu && !cardMenu.contains(e.target) && !e.target.closest('.btn-card-menu')) {
-                    this.closeCardActionMenu();
-                }
-                const tmMenu = document.getElementById('dtTeamMemberActionMenu');
-                if (tmMenu && !tmMenu.contains(e.target) && !e.target.closest('.dt-btn-member-more')) {
-                    this.closeTeamMemberActionMenu();
-                }
-                const usrMenu = document.getElementById('dtUserActionMenu');
-                if (usrMenu && !usrMenu.contains(e.target) && !e.target.closest('.dt-btn-user-more')) {
-                    this.closeDtUserActionMenu();
-                }
-                const datePopup = document.getElementById('popupDatePickerDropdown');
-                const trigger = document.getElementById('popupCustomDeadlineTrigger');
-                if (datePopup && datePopup.style.display === 'block') {
-                    if (!datePopup.contains(e.target) && !trigger?.contains(e.target)) {
-                        this.closeDeadlinePicker();
+            // Click outside to close filter dropdown, marks drawer & action menus (bind once)
+            if (!this._docListenersBound) {
+                this._docListenersBound = true;
+                document.addEventListener('click', (e) => {
+                    const container = document.getElementById('desktopCategoryFilterDropdownContainer');
+                    if (container && !container.contains(e.target)) {
+                        this.closeDualFilterDropdown();
                     }
-                }
-                const selContainer = document.getElementById('desktopSelectionDropdownContainer');
-                if (selContainer && !selContainer.contains(e.target)) {
-                    this.closeSelectionPillMenu();
-                }
-                const assetCalPopup = document.getElementById('dtAssetDatePickerPopup');
-                const assetCalTrigger = document.getElementById('dtAssetDateTrigger');
-                if (assetCalPopup && assetCalPopup.style.display === 'block') {
-                    if (!assetCalPopup.contains(e.target) && !assetCalTrigger?.contains(e.target)) {
-                        this.closeAssetCalendar();
+                    const cardMenu = document.getElementById('desktopCardActionMenu');
+                    if (cardMenu && !cardMenu.contains(e.target) && !e.target.closest('.btn-card-menu')) {
+                        this.closeCardActionMenu();
                     }
-                }
-            });
+                    const tmMenu = document.getElementById('dtTeamMemberActionMenu');
+                    if (tmMenu && !tmMenu.contains(e.target) && !e.target.closest('.dt-btn-member-more')) {
+                        this.closeTeamMemberActionMenu();
+                    }
+                    const usrMenu = document.getElementById('dtUserActionMenu');
+                    if (usrMenu && !usrMenu.contains(e.target) && !e.target.closest('.dt-btn-user-more')) {
+                        this.closeDtUserActionMenu();
+                    }
+                    const datePopup = document.getElementById('popupDatePickerDropdown');
+                    const trigger = document.getElementById('popupCustomDeadlineTrigger');
+                    if (datePopup && datePopup.style.display === 'block') {
+                        if (!datePopup.contains(e.target) && !trigger?.contains(e.target)) {
+                            this.closeDeadlinePicker();
+                        }
+                    }
+                    const selContainer = document.getElementById('desktopSelectionDropdownContainer');
+                    if (selContainer && !selContainer.contains(e.target)) {
+                        this.closeSelectionPillMenu();
+                    }
+                    const assetCalPopup = document.getElementById('dtAssetDatePickerPopup');
+                    const assetCalTrigger = document.getElementById('dtAssetDateTrigger');
+                    if (assetCalPopup && assetCalPopup.style.display === 'block') {
+                        if (!assetCalPopup.contains(e.target) && !assetCalTrigger?.contains(e.target)) {
+                            this.closeAssetCalendar();
+                        }
+                    }
+                    if (!e.target.closest('.rubric-table')) {
+                        this.closeAllMarksDrawers();
+                    }
+                });
+            }
 
             // Keyboard navigation for modals & live presentation
             document.addEventListener('keydown', (e) => {
@@ -213,7 +219,7 @@
             const btn = document.getElementById('desktopCategoryFilterDropdownBtn');
             if (!menu) return;
 
-            const isOpen = menu.style.display !== 'none';
+            const isOpen = window.getComputedStyle(menu).display !== 'none';
             if (isOpen) {
                 this.closeDualFilterDropdown();
             } else {
@@ -937,17 +943,17 @@
                         const name = item.criterion_name || item.name || item.title || `Criterion ${idx + 1}`;
                         let chips = '';
                         for (let m = 0; m <= max; m++) {
-                            chips += `<button type="button" class="mark-chip ${m === awarded ? 'is-selected' : ''}" onclick="DesktopApp.selectCriterionMark(${item.id}, ${m}, ${max})">${m}</button>`;
+                            chips += `<button type="button" class="mark-chip ${m === awarded ? 'is-selected' : ''}" id="dtChip_${item.id}_${m}" data-mark="${m}" onclick="DesktopApp.selectCriterionMark(${item.id}, ${m}, ${max}, event)" aria-label="Award ${m} marks">${m}</button>`;
                         }
                         return `
                             <tr class="rubric-item-row" id="dtRubricRow_${item.id}">
                                 <td class="col-sr">${idx + 1}</td>
-                                <td class="col-criteria" onclick="DesktopApp.toggleMarksDrawer(${item.id})" style="cursor: pointer;">${name}</td>
+                                <td class="col-criteria" onclick="DesktopApp.toggleMarksDrawer(${item.id}, event)" style="cursor: pointer;" title="Click to award marks for ${this.escapeHtml(name)}">${this.escapeHtml(name)}</td>
                                 <td class="col-max">${max}</td>
                                 <td class="col-awarded">
-                                    <button type="button" class="marks-box-btn ${awarded > 0 ? 'is-scored' : ''}" id="dtMarksBoxBtn_${item.id}" onclick="DesktopApp.toggleMarksDrawer(${item.id})">
+                                    <button type="button" class="marks-box-btn ${awarded > 0 ? 'is-scored' : ''}" id="dtMarksBoxBtn_${item.id}" onclick="DesktopApp.toggleMarksDrawer(${item.id}, event)" aria-expanded="false" title="Click to select marks (0 - ${max})">
                                         <span class="marks-box-val" id="dtMarksBoxVal_${item.id}">${awarded}</span>
-                                        <svg class="marks-box-chevron" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+                                        <svg class="marks-box-chevron" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
                                     </button>
                                 </td>
                             </tr>
@@ -967,7 +973,11 @@
             this.recalculateRubricTotal();
 
             const fundEl = document.getElementById('dtEvaluationFundingInput');
-            if (fundEl) fundEl.value = project.funding_amount || '₹ 0';
+            if (fundEl) {
+                fundEl.value = (project.funding_amount && project.funding_amount !== '₹ 5,00,000')
+                    ? project.funding_amount
+                    : '₹ 0';
+            }
 
             const noteEl = document.getElementById('dtProjectNoteInput');
             if (noteEl) noteEl.value = project.project_note || project.evaluation_remarks || '';
@@ -980,15 +990,66 @@
             if (remEl) remEl.value = project.review_remarks || '';
         },
 
-        toggleMarksDrawer(criterionId) {
-            const anim = document.getElementById(`dtMarksDrawerAnim_${criterionId}`);
-            if (!anim) return;
-            const isOpen = anim.classList.contains('is-open');
-            document.querySelectorAll('[id^="dtMarksDrawerAnim_"].is-open').forEach(el => el.classList.remove('is-open'));
-            if (!isOpen) anim.classList.add('is-open');
+        closeAllMarksDrawers(exceptAnim = null) {
+            document.querySelectorAll('[id^="dtMarksDrawerAnim_"].is-open').forEach(otherAnim => {
+                if (otherAnim === exceptAnim) return;
+                otherAnim.classList.remove('is-open');
+                const otherId = otherAnim.id.replace('dtMarksDrawerAnim_', '');
+                const otherBtn = document.getElementById(`dtMarksBoxBtn_${otherId}`);
+                if (otherBtn) {
+                    otherBtn.classList.remove('is-active');
+                    otherBtn.setAttribute('aria-expanded', 'false');
+                }
+                const otherRow = document.getElementById(`dtRubricRow_${otherId}`);
+                if (otherRow) otherRow.classList.remove('is-active-row');
+                const otherTr = document.getElementById(`dtMarksDrawerTr_${otherId}`);
+                if (otherTr) {
+                    setTimeout(() => {
+                        if (!otherAnim.classList.contains('is-open')) {
+                            otherTr.classList.remove('is-open-tr');
+                        }
+                    }, 300);
+                }
+            });
         },
 
-        async selectCriterionMark(criterionId, marks, max) {
+        toggleMarksDrawer(criterionId, e) {
+            if (e) {
+                e.stopPropagation();
+                e.preventDefault();
+            }
+            const anim = document.getElementById(`dtMarksDrawerAnim_${criterionId}`);
+            const boxBtn = document.getElementById(`dtMarksBoxBtn_${criterionId}`);
+            const rowEl = document.getElementById(`dtRubricRow_${criterionId}`);
+            const trEl = document.getElementById(`dtMarksDrawerTr_${criterionId}`);
+            if (!anim || !boxBtn) return;
+
+            const shouldOpen = !anim.classList.contains('is-open');
+            if (shouldOpen) {
+                this.closeAllMarksDrawers(anim);
+                if (trEl) trEl.classList.add('is-open-tr');
+                boxBtn.classList.add('is-active');
+                boxBtn.setAttribute('aria-expanded', 'true');
+                if (rowEl) rowEl.classList.add('is-active-row');
+                void anim.offsetHeight;
+                anim.classList.add('is-open');
+            } else {
+                anim.classList.remove('is-open');
+                boxBtn.classList.remove('is-active');
+                boxBtn.setAttribute('aria-expanded', 'false');
+                if (rowEl) rowEl.classList.remove('is-active-row');
+                if (trEl) {
+                    setTimeout(() => {
+                        if (!anim.classList.contains('is-open')) {
+                            trEl.classList.remove('is-open-tr');
+                        }
+                    }, 300);
+                }
+            }
+        },
+
+        async selectCriterionMark(criterionId, marks, max, e) {
+            if (e) e.stopPropagation();
             const valEl = document.getElementById(`dtMarksBoxVal_${criterionId}`);
             const btnEl = document.getElementById(`dtMarksBoxBtn_${criterionId}`);
             if (valEl) valEl.textContent = marks;
@@ -999,7 +1060,10 @@
 
             const anim = document.getElementById(`dtMarksDrawerAnim_${criterionId}`);
             if (anim) {
-                anim.querySelectorAll('.mark-chip').forEach((chip, idx) => chip.classList.toggle('is-selected', idx === marks));
+                anim.querySelectorAll('.mark-chip').forEach((chip) => {
+                    const chipVal = parseInt(chip.getAttribute('data-mark'), 10);
+                    chip.classList.toggle('is-selected', chipVal === marks);
+                });
             }
 
             try {
@@ -2977,7 +3041,7 @@
             const btn = document.getElementById('desktopBtnSelectionPill');
             if (!menu) return;
 
-            const isOpen = menu.style.display !== 'none';
+            const isOpen = window.getComputedStyle(menu).display !== 'none';
             if (isOpen) {
                 this.closeSelectionPillMenu();
             } else {
@@ -3599,8 +3663,10 @@
             this.isDtUserInfoExpanded = expand;
             const wrap = document.getElementById('dtUserInfoDropdownWrap');
             const chevron = document.getElementById('dtUserInfoChevron');
+            const toggleBtn = document.getElementById('dtUserInfoToggleBtn');
             if (wrap) wrap.classList.toggle('open', expand);
             if (chevron) chevron.classList.toggle('expanded', expand);
+            if (toggleBtn) toggleBtn.setAttribute('aria-expanded', String(!!expand));
         },
 
         toggleDtUserEditMode(forceMode) {

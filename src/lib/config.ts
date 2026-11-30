@@ -52,13 +52,13 @@ export const DEPARTMENTS = [
 ];
 
 export const DEFAULT_EVALUATION_CRITERIA = [
-  { criterion_name: 'Problem Clarity & Market Need', max_marks: 10, sort_order: 1 },
-  { criterion_name: 'Innovation & Uniqueness of Solution', max_marks: 10, sort_order: 2 },
-  { criterion_name: 'Technical Feasibility & Architecture', max_marks: 15, sort_order: 3 },
-  { criterion_name: 'Prototype / MVP Progress & Demo', max_marks: 20, sort_order: 4 },
-  { criterion_name: 'Business Model & Revenue Potential', max_marks: 15, sort_order: 5 },
-  { criterion_name: 'Team Capability & Execution Readiness', max_marks: 10, sort_order: 6 },
-  { criterion_name: 'Pitch Quality & Presentation Delivery', max_marks: 20, sort_order: 7 },
+  { criterion_name: 'Problem Clarity & Market Need', max_marks: 5, sort_order: 1 },
+  { criterion_name: 'Innovation & Uniqueness of Solution', max_marks: 5, sort_order: 2 },
+  { criterion_name: 'Technical Feasibility & Architecture', max_marks: 8, sort_order: 3 },
+  { criterion_name: 'Prototype / MVP Progress & Demo', max_marks: 10, sort_order: 4 },
+  { criterion_name: 'Business Model & Revenue Potential', max_marks: 7, sort_order: 5 },
+  { criterion_name: 'Team Capability & Execution Readiness', max_marks: 5, sort_order: 6 },
+  { criterion_name: 'Pitch Quality & Presentation Delivery', max_marks: 10, sort_order: 7 },
 ];
 
 export type ActionKey = 'view' | 'add' | 'edit' | 'delete' | 'download';
