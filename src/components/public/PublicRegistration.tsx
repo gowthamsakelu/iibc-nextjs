@@ -404,56 +404,60 @@ export default function PublicRegistration({ link }: PublicRegistrationProps) {
 
         .sheet-branding-row {
             display: flex;
+            flex-direction: column;
             align-items: center;
-            justify-content: flex-start;
-            margin-bottom: 12px;
-            padding-bottom: 12px;
+            justify-content: center;
+            text-align: center;
+            margin-bottom: 10px;
+            padding: 8px 0 12px 0;
             border-bottom: 1px solid #F1F5F9;
         }
 
         .sheet-brand-badge {
             display: flex;
+            flex-direction: column;
             align-items: center;
-            gap: 14px;
+            justify-content: center;
             width: 100%;
             background: transparent;
-            color: #0F172A;
-            font-size: clamp(17px, 2.6vw, 22px);
-            font-weight: 800;
             padding: 0;
             border-radius: 0;
             border: none;
-            letter-spacing: -0.02em;
-            line-height: 1.2;
-            text-align: left;
+            text-align: center;
         }
 
         .sheet-brand-logo-box {
-            width: 58px;
-            height: 58px;
-            flex-shrink: 0;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            overflow: hidden;
-            border-radius: 10px;
+            max-width: 140px;
+            width: 140px;
+            margin: 0 auto 8px auto;
+            display: block;
         }
 
         .sheet-brand-logo-box img {
             width: 100%;
-            height: 100%;
-            object-fit: contain;
-            transform: scale(1.16);
+            height: auto;
             display: block;
+            margin: 0 auto;
+        }
+
+        .sheet-brand-title {
+            font-size: 20px;
+            font-weight: 800;
+            color: #7B1113;
+            margin: 6px 0 0 0;
+            letter-spacing: -0.01em;
+            text-transform: uppercase;
+            line-height: 1.2;
         }
 
         @media (min-width: 768px) {
             body {
-                padding: 28px 20px;
+                background: linear-gradient(180deg, #F9F5F3 0%, #F1F5F9 100%);
+                padding: 28px 24px 48px 24px;
             }
 
             .portal-container {
-                max-width: 780px;
+                max-width: 820px;
                 min-height: auto;
                 border-radius: 20px;
                 border: 1px solid #E2E8F0;
@@ -466,16 +470,15 @@ export default function PublicRegistration({ link }: PublicRegistrationProps) {
             }
 
             .sheet-top-strip {
-                padding: 22px 32px 6px 32px;
+                padding: 24px 36px 4px 36px;
             }
 
-            .sheet-brand-logo-box {
-                width: 68px;
-                height: 68px;
+            .sheet-brand-title {
+                font-size: 22px;
             }
 
             .sheet-page-header {
-                padding: 6px 32px 18px 32px;
+                padding: 8px 36px 18px 36px;
             }
 
             .sheet-main-title {
@@ -483,7 +486,26 @@ export default function PublicRegistration({ link }: PublicRegistrationProps) {
             }
 
             .sheet-page-content {
-                padding: 22px 32px 36px 32px;
+                padding: 24px 36px 40px 36px;
+            }
+        }
+
+        @media (min-width: 1024px) {
+            .portal-container {
+                max-width: 960px;
+            }
+
+            .desktop-form-row-2col {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 16px;
+            }
+
+            #applyTeamMembersList {
+                display: grid !important;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 14px !important;
+                align-items: start;
             }
         }
 
@@ -688,7 +710,7 @@ export default function PublicRegistration({ link }: PublicRegistrationProps) {
                   alt="Atharva University Mumbai"
                 />
               </div>
-              <span>Atharva University Mumbai</span>
+              <h2 className="sheet-brand-title">Atharva University Mumbai</h2>
             </div>
           </div>
         </div>
@@ -1124,6 +1146,7 @@ export default function PublicRegistration({ link }: PublicRegistrationProps) {
               </div>
             </div>
 
+            <div className="desktop-form-row-2col">
             {/* Field 1: Startup Project Name */}
             <div className="form-group">
               <label className="form-label" htmlFor="applyTitle">
@@ -1156,6 +1179,7 @@ export default function PublicRegistration({ link }: PublicRegistrationProps) {
                 onChange={(e) => setTagline(e.target.value)}
                 required
               />
+            </div>
             </div>
 
             {/* Hidden input for Project Lead name (auto-synced from Member 1) */}
