@@ -7673,6 +7673,12 @@ body:has(.bottom-sheet.open) .mobile-bottom-nav,
         background: #F8FAFC;
         border-top: 1px solid #E2E8F0;
     }
+
+    /* Compact Marks Chips Row on Desktop (avoid stretching across full table width) */
+    .desktop-layout .marks-chips-row {
+        justify-content: center;
+        gap: 10px;
+    }
 }
 
 @media (max-width: 1023px) {
