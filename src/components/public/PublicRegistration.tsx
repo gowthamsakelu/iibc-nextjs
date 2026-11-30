@@ -427,10 +427,11 @@ export default function PublicRegistration({ link }: PublicRegistrationProps) {
         }
 
         .sheet-brand-logo-box {
-            max-width: 140px;
-            width: 140px;
-            margin: 0 auto 8px auto;
+            max-width: 132px;
+            width: 132px;
+            margin: 0 auto;
             display: block;
+            overflow: hidden;
         }
 
         .sheet-brand-logo-box img {
@@ -444,20 +445,53 @@ export default function PublicRegistration({ link }: PublicRegistrationProps) {
             font-size: 20px;
             font-weight: 800;
             color: #7B1113;
-            margin: 6px 0 0 0;
+            margin: -10px 0 0 0;
             letter-spacing: -0.01em;
             text-transform: uppercase;
             line-height: 1.2;
         }
 
-        @media (min-width: 768px) {
+        .reg-desktop-status-pill {
+            display: none;
+        }
+
+        .reg-desktop-deadline-box {
+            display: none;
+        }
+
+        .reg-desktop-grid {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .reg-col-left,
+        .reg-col-right {
+            display: contents;
+        }
+
+        .reg-card-box {
+            display: block;
+        }
+
+        .reg-order-1 { order: 1; }
+        .reg-order-2 { order: 2; }
+        .reg-order-3 { order: 3; }
+        .reg-order-4 { order: 4; }
+        .reg-order-5 { order: 5; }
+        .reg-order-6 { order: 6; }
+
+        .reg-card-heading {
+            display: none;
+        }
+
+        @media (min-width: 768px) and (max-width: 1023px) {
             body {
                 background: linear-gradient(180deg, #F9F5F3 0%, #F1F5F9 100%);
-                padding: 28px 24px 48px 24px;
+                padding: 24px 20px 44px 20px;
             }
 
             .portal-container {
-                max-width: 820px;
+                max-width: 720px;
                 min-height: auto;
                 border-radius: 20px;
                 border: 1px solid #E2E8F0;
@@ -468,44 +502,183 @@ export default function PublicRegistration({ link }: PublicRegistrationProps) {
             .sheet-handle-pill {
                 display: none;
             }
-
-            .sheet-top-strip {
-                padding: 24px 36px 4px 36px;
-            }
-
-            .sheet-brand-title {
-                font-size: 22px;
-            }
-
-            .sheet-page-header {
-                padding: 8px 36px 18px 36px;
-            }
-
-            .sheet-main-title {
-                font-size: 22px;
-            }
-
-            .sheet-page-content {
-                padding: 24px 36px 40px 36px;
-            }
         }
 
         @media (min-width: 1024px) {
+            body {
+                background: #F1F5F9;
+                padding: 20px 24px 36px 24px;
+            }
+
             .portal-container {
-                max-width: 960px;
+                max-width: 1240px;
+                min-height: auto;
+                background: #F8FAFC;
+                border-radius: 18px;
+                border: 1px solid #E2E8F0;
+                box-shadow: 0 20px 50px -12px rgba(15, 23, 42, 0.10);
+                overflow: hidden;
+            }
+
+            .sheet-handle-pill {
+                display: none;
+            }
+
+            .reg-top-header-bar {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 20px;
+                background: #FFFFFF;
+                border-bottom: 1px solid #E2E8F0;
+                padding: 12px 26px;
+            }
+
+            .sheet-top-strip {
+                padding: 0;
+                text-align: left;
+                flex-shrink: 0;
+            }
+
+            .sheet-branding-row {
+                margin: 0;
+                padding: 0;
+                border-bottom: none;
+                flex-direction: row;
+            }
+
+            .sheet-brand-badge {
+                flex-direction: row;
+                gap: 10px;
+                width: auto;
+                text-align: left;
+            }
+
+            .sheet-brand-logo-box {
+                width: 44px;
+                max-width: 44px;
+                height: 44px;
+                margin: 0;
+                flex-shrink: 0;
+            }
+
+            .sheet-brand-logo-box img {
+                width: 100%;
+                height: 100%;
+                object-fit: contain;
+                transform: scale(1.16);
+            }
+
+            .sheet-brand-title {
+                margin: 0;
+                font-size: 16px;
+                white-space: nowrap;
+            }
+
+            .sheet-page-header {
+                padding: 0;
+                border-bottom: none;
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                flex: 1 1 auto;
+                justify-content: center;
+                min-width: 0;
+            }
+
+            .reg-desktop-status-pill {
+                display: inline-flex;
+                align-items: center;
+                padding: 3px 9px;
+                border-radius: 9999px;
+                background: #FDF2F2;
+                border: 1px solid #FECDD3;
+                color: #7B1113;
+                font-size: 11px;
+                font-weight: 700;
+                flex-shrink: 0;
+            }
+
+            .sheet-main-title {
+                font-size: 15.5px;
+                margin: 0;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+
+            .sheet-main-desc,
+            .reg-mobile-deadline {
+                display: none !important;
+            }
+
+            .reg-desktop-deadline-box {
+                display: inline-flex;
+                align-items: center;
+                gap: 8px;
+                padding: 6px 12px;
+                background: #FFFBEB;
+                border: 1px solid #FDE68A;
+                border-radius: 10px;
+                flex-shrink: 0;
+            }
+
+            .sheet-page-content {
+                padding: 20px 26px 28px 26px;
+            }
+
+            .reg-desktop-grid {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) minmax(0, 1.32fr);
+                gap: 18px;
+                align-items: start;
+            }
+
+            .reg-col-left,
+            .reg-col-right {
+                display: flex;
+                flex-direction: column;
+                gap: 16px;
+                min-width: 0;
+            }
+
+            .reg-card-box {
+                display: block;
+                background: #FFFFFF;
+                border: 1px solid #E2E8F0;
+                border-radius: 14px;
+                padding: 16px 18px;
+                box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
+            }
+
+            .reg-card-box-inner {
+                display: block;
+            }
+
+            .reg-card-heading {
+                display: block;
+                font-size: 14px;
+                font-weight: 800;
+                color: #0F172A;
+                margin: 0 0 12px 0;
+                padding-bottom: 10px;
+                border-bottom: 1px solid #F1F5F9;
             }
 
             .desktop-form-row-2col {
                 display: grid;
                 grid-template-columns: repeat(2, minmax(0, 1fr));
-                gap: 16px;
+                gap: 12px;
             }
 
-            #applyTeamMembersList {
+            .reg-links-row-desktop {
                 display: grid !important;
                 grid-template-columns: repeat(2, minmax(0, 1fr));
-                gap: 14px !important;
-                align-items: start;
+                gap: 10px !important;
+            }
+
+            #applyDescription {
+                min-height: 150px;
             }
         }
 
@@ -699,6 +872,7 @@ export default function PublicRegistration({ link }: PublicRegistrationProps) {
       `}</style>
 
       <div className="portal-container">
+        <div className="reg-top-header-bar">
         {/* Top Handle & Branding Strip */}
         <div className="sheet-top-strip">
           <div className="sheet-handle-pill" />
@@ -717,6 +891,7 @@ export default function PublicRegistration({ link }: PublicRegistrationProps) {
 
         {/* Header (Dynamic Campaign Title & Instructions) */}
         <div className="sheet-page-header">
+          <span className="reg-desktop-status-pill">Active</span>
           <h1 className="sheet-main-title">
             {link.title ? link.title : 'Submit Startup Proposal'}
           </h1>
@@ -727,6 +902,7 @@ export default function PublicRegistration({ link }: PublicRegistrationProps) {
           </p>
           {link.deadline && (
             <div
+              className="reg-mobile-deadline"
               style={{
                 marginTop: '6px',
                 fontSize: '11.5px',
@@ -744,6 +920,24 @@ export default function PublicRegistration({ link }: PublicRegistrationProps) {
               <span>Submission Deadline: {formatDeadline(link.deadline)}</span>
             </div>
           )}
+        </div>
+
+        {link.deadline && (
+          <div className="reg-desktop-deadline-box">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#B45309" strokeWidth="2.3">
+              <circle cx="12" cy="12" r="10" />
+              <polyline points="12 6 12 12 16 14" />
+            </svg>
+            <div style={{ lineHeight: 1.2 }}>
+              <div style={{ fontSize: '9.5px', fontWeight: 800, color: '#B45309', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                Submission Deadline
+              </div>
+              <div style={{ fontSize: '12px', fontWeight: 800, color: '#0F172A' }}>
+                {formatDeadline(link.deadline)}
+              </div>
+            </div>
+          </div>
+        )}
         </div>
 
         {/* Success Confirmation Container (Shown after submission) */}
@@ -895,6 +1089,9 @@ export default function PublicRegistration({ link }: PublicRegistrationProps) {
           <form id="applyForm" noValidate onSubmit={handleSubmit}>
             <input type="hidden" name="token" id="campaignToken" value={token} />
 
+            <div className="reg-desktop-grid">
+            <div className="reg-col-left">
+            <div className="reg-card-box reg-order-1">
             {/* Pitch Deck Presentation Upload Field (First Field Above Project Name) */}
             <div className="form-group" style={{ marginBottom: '16px' }}>
               <div
@@ -1146,6 +1343,10 @@ export default function PublicRegistration({ link }: PublicRegistrationProps) {
               </div>
             </div>
 
+            </div>
+
+            <div className="reg-card-box reg-order-2">
+            <h3 className="reg-card-heading">Startup Overview &amp; Basic Details</h3>
             <div className="desktop-form-row-2col">
             {/* Field 1: Startup Project Name */}
             <div className="form-group">
@@ -1232,6 +1433,134 @@ export default function PublicRegistration({ link }: PublicRegistrationProps) {
               </div>
             </div>
 
+            </div>
+
+            <div className="reg-card-box reg-order-4">
+            <h3 className="reg-card-heading">Mentorship &amp; Project Scope</h3>
+            <div className="desktop-form-row-2col">
+            {/* Field 5: Select Mentor */}
+            <div className="form-group">
+              <label
+                className="form-label"
+                htmlFor="applyMentor"
+                style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
+              >
+                <svg
+                  width="15"
+                  height="15"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="#8B5CF6"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
+                  <path d="M6 12v5c3 3 9 3 12 0v-5" />
+                </svg>
+                <span>Select Mentor</span>
+              </label>
+              <select
+                id="applyMentor"
+                name="mentor_name"
+                className="form-select"
+                value={mentorName}
+                onChange={(e) => setMentorName(e.target.value)}
+              >
+                <option value="">No Mentor Selected</option>
+                <option value="Dr. R. K. Sen">Dr. R. K. Sen • Professor, CSE (AI &amp; Cloud Systems)</option>
+                <option value="Prof. Aishwarya Shinde">Prof. Aishwarya Shinde • Class Teacher &amp; Guide</option>
+                <option value="Prof. Meera Iyer">Prof. Meera Iyer • Industry Mentor (Product &amp; UX)</option>
+                <option value="Dr. Arvind Kumar">Dr. Arvind Kumar • Associate Dean (IoT &amp; Hardware)</option>
+                <option value="Dr. Kavita Nair">Dr. Kavita Nair • Lead Mentor (Biotech &amp; Healthcare)</option>
+                <option value="Sanjay Singhania">Sanjay Singhania • Angel Investor (Strategy &amp; GTM)</option>
+                <option value="Dr. Anand Barai">Dr. Anand Barai • Director (Incubation Head)</option>
+                <option value="Shri Sunil Rane Sir">Shri Sunil Rane Sir • Founder Sir</option>
+              </select>
+            </div>
+
+            {/* Field 6: Category / Project Type */}
+            <div className="form-group">
+              <label className="form-label" htmlFor="applyCategory">
+                Category / Project Type
+              </label>
+              <select
+                id="applyCategory"
+                name="category"
+                className="form-select"
+                value={category}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setCategory(val);
+                  if (val === 'Other') {
+                    setTimeout(() => document.getElementById('applyOtherCategory')?.focus(), 50);
+                  }
+                }}
+              >
+                <option value="AI / Productivity">AI / Productivity</option>
+                <option value="AI / Healthcare">AI / Healthcare</option>
+                <option value="Campus Tech">Campus Tech</option>
+                <option value="FinTech">FinTech</option>
+                <option value="CleanTech / IoT">CleanTech / IoT</option>
+                <option value="EdTech">EdTech</option>
+                <option value="Software">Software</option>
+                <option value="Hardware / Embedded">Hardware / Embedded</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+
+            </div>
+            {/* Custom Other Category Box */}
+            <div
+              className="form-group"
+              id="applyOtherCategoryGroup"
+              style={{
+                display: category === 'Other' ? 'block' : 'none',
+                background: '#F8FAFC',
+                border: '1px solid #E2E8F0',
+                borderRadius: '10px',
+                padding: '10px 12px',
+                marginTop: '-4px',
+                marginBottom: '12px',
+              }}
+            >
+              <label
+                className="form-label"
+                htmlFor="applyOtherCategory"
+                style={{ fontSize: '11px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}
+              >
+                Specify Other Project Type / Category *
+              </label>
+              <input
+                type="text"
+                id="applyOtherCategory"
+                name="other_category"
+                className="form-input"
+                placeholder="e.g. Agritech, CyberSecurity, Robotics, Gaming, AR/VR"
+                style={{ fontSize: '12px', borderColor: '#CBD5E1' }}
+                value={otherCategory}
+                onChange={(e) => setOtherCategory(e.target.value)}
+              />
+            </div>
+            {/* Field 7: Idea Overview & Problem Statement */}
+            <div className="form-group" style={{ marginBottom: 0 }}>
+              <label className="form-label" htmlFor="applyDescription">
+                Idea Overview &amp; Problem Statement
+              </label>
+              <textarea
+                id="applyDescription"
+                name="description"
+                className="form-textarea"
+                placeholder="Describe the problem, innovative solution, and target market..."
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+              />
+            </div>
+            </div>
+            </div>
+
+            <div className="reg-col-right">
+            <div className="reg-card-box reg-order-3">
             {/* Dynamic Team Members Details Section */}
             <div
               id="applyTeamMembersSection"
@@ -1727,125 +2056,8 @@ export default function PublicRegistration({ link }: PublicRegistrationProps) {
               </div>
             )}
 
-            {/* Field 5: Select Mentor */}
-            <div className="form-group">
-              <label
-                className="form-label"
-                htmlFor="applyMentor"
-                style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
-              >
-                <svg
-                  width="15"
-                  height="15"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="#8B5CF6"
-                  strokeWidth="2.2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
-                  <path d="M6 12v5c3 3 9 3 12 0v-5" />
-                </svg>
-                <span>Select Mentor</span>
-              </label>
-              <select
-                id="applyMentor"
-                name="mentor_name"
-                className="form-select"
-                value={mentorName}
-                onChange={(e) => setMentorName(e.target.value)}
-              >
-                <option value="">No Mentor Selected</option>
-                <option value="Dr. R. K. Sen">Dr. R. K. Sen • Professor, CSE (AI &amp; Cloud Systems)</option>
-                <option value="Prof. Aishwarya Shinde">Prof. Aishwarya Shinde • Class Teacher &amp; Guide</option>
-                <option value="Prof. Meera Iyer">Prof. Meera Iyer • Industry Mentor (Product &amp; UX)</option>
-                <option value="Dr. Arvind Kumar">Dr. Arvind Kumar • Associate Dean (IoT &amp; Hardware)</option>
-                <option value="Dr. Kavita Nair">Dr. Kavita Nair • Lead Mentor (Biotech &amp; Healthcare)</option>
-                <option value="Sanjay Singhania">Sanjay Singhania • Angel Investor (Strategy &amp; GTM)</option>
-                <option value="Dr. Anand Barai">Dr. Anand Barai • Director (Incubation Head)</option>
-                <option value="Shri Sunil Rane Sir">Shri Sunil Rane Sir • Founder Sir</option>
-              </select>
             </div>
-
-            {/* Field 6: Category / Project Type */}
-            <div className="form-group">
-              <label className="form-label" htmlFor="applyCategory">
-                Category / Project Type
-              </label>
-              <select
-                id="applyCategory"
-                name="category"
-                className="form-select"
-                value={category}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  setCategory(val);
-                  if (val === 'Other') {
-                    setTimeout(() => document.getElementById('applyOtherCategory')?.focus(), 50);
-                  }
-                }}
-              >
-                <option value="AI / Productivity">AI / Productivity</option>
-                <option value="AI / Healthcare">AI / Healthcare</option>
-                <option value="Campus Tech">Campus Tech</option>
-                <option value="FinTech">FinTech</option>
-                <option value="CleanTech / IoT">CleanTech / IoT</option>
-                <option value="EdTech">EdTech</option>
-                <option value="Software">Software</option>
-                <option value="Hardware / Embedded">Hardware / Embedded</option>
-                <option value="Other">Other</option>
-              </select>
-            </div>
-
-            {/* Custom Other Category Box */}
-            <div
-              className="form-group"
-              id="applyOtherCategoryGroup"
-              style={{
-                display: category === 'Other' ? 'block' : 'none',
-                background: '#F8FAFC',
-                border: '1px solid #E2E8F0',
-                borderRadius: '10px',
-                padding: '10px 12px',
-                marginTop: '-4px',
-                marginBottom: '12px',
-              }}
-            >
-              <label
-                className="form-label"
-                htmlFor="applyOtherCategory"
-                style={{ fontSize: '11px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}
-              >
-                Specify Other Project Type / Category *
-              </label>
-              <input
-                type="text"
-                id="applyOtherCategory"
-                name="other_category"
-                className="form-input"
-                placeholder="e.g. Agritech, CyberSecurity, Robotics, Gaming, AR/VR"
-                style={{ fontSize: '12px', borderColor: '#CBD5E1' }}
-                value={otherCategory}
-                onChange={(e) => setOtherCategory(e.target.value)}
-              />
-            </div>
-
-            {/* Field 7: Idea Overview & Problem Statement */}
-            <div className="form-group">
-              <label className="form-label" htmlFor="applyDescription">
-                Idea Overview &amp; Problem Statement
-              </label>
-              <textarea
-                id="applyDescription"
-                name="description"
-                className="form-textarea"
-                placeholder="Describe the problem, innovative solution, and target market..."
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-              />
-            </div>
-
+            <div className="reg-card-box reg-order-5">
             {/* Field 7b: Optional Live Demo & GitHub Repository Links */}
             <div className="form-group" style={{ marginBottom: '16px' }}>
               <div
@@ -1899,7 +2111,7 @@ export default function PublicRegistration({ link }: PublicRegistrationProps) {
                 </span>
               </div>
 
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              <div className="reg-links-row-desktop" style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                 {/* GitHub Repository Input */}
                 <div style={{ position: 'relative' }}>
                   <div
@@ -1975,6 +2187,8 @@ export default function PublicRegistration({ link }: PublicRegistrationProps) {
               </div>
             </div>
 
+            </div>
+            <div className="reg-order-6">
             {/* Error Banner */}
             <div
               id="submitErrorBanner"
@@ -2005,6 +2219,9 @@ export default function PublicRegistration({ link }: PublicRegistrationProps) {
                   {isSubmitting ? 'Submitting Application...' : 'Submit Application'}
                 </span>
               </button>
+            </div>
+            </div>
+            </div>
             </div>
           </form>
         </div>
