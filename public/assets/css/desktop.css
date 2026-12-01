@@ -7724,20 +7724,13 @@
 
   /* One-Click Custom Select Dropdowns (Desktop Only) */
   .dt-native-select-hidden {
-    position: absolute !important;
-    opacity: 0 !important;
-    pointer-events: none !important;
-    width: 1px !important;
-    height: 1px !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    border: 0 !important;
-    overflow: hidden !important;
+    display: none !important;
   }
 
   .dt-custom-select-wrap {
     position: relative;
     display: inline-flex;
+    flex: 1 1 auto;
     width: 100%;
     min-width: 0;
   }

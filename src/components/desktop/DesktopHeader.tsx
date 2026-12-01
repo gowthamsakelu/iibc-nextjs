@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 export interface DesktopHeaderProps {
   user?: Record<string, any> | null;
@@ -45,17 +45,27 @@ export default function DesktopHeader({
       ? `${hdrUserRole} • ${hdrUserDesignation}`
       : hdrUserRole;
 
+  const [profileOpen, setProfileOpen] = useState(false);
+  const profileWrapRef = useRef<HTMLDivElement | null>(null);
+
   useEffect(() => {
-    const handleDocClick = () => {
-      const m = document.getElementById('desktopProfileDropdown');
-      const b = document.getElementById('desktopHeaderProfileBtn');
-      if (m && m.style.display === 'block') {
-        m.style.display = 'none';
-        if (b) b.setAttribute('aria-expanded', 'false');
+    const handleDocClick = (e: MouseEvent) => {
+      if (
+        profileWrapRef.current &&
+        !profileWrapRef.current.contains(e.target as Node)
+      ) {
+        setProfileOpen(false);
       }
     };
-    document.addEventListener('click', handleDocClick);
-    return () => document.removeEventListener('click', handleDocClick);
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setProfileOpen(false);
+    };
+    document.addEventListener('mousedown', handleDocClick);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleDocClick);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
   }, []);
 
   return (
@@ -450,31 +460,25 @@ export default function DesktopHeader({
                 </button>
               )}
 
-              {/* 4. Logged-In Account Profile Photo & Dropdown (Name, Role, Sign Out) */}
+              {/* 4. Logged-In Account Profile Photo & Dropdown (Name, Role, Logout) */}
               <div
+                ref={profileWrapRef}
                 id="desktopHeaderProfileWrap"
                 style={{ position: 'relative', flexShrink: 0 }}
               >
                 <button
                   type="button"
                   id="desktopHeaderProfileBtn"
-                  title={hdrUserName}
+                  title={`${hdrUserName} (${hdrUserRole})`}
                   aria-label="Account profile"
-                  aria-expanded="false"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    const m = document.getElementById('desktopProfileDropdown');
-                    if (m) {
-                      const open = m.style.display === 'block';
-                      m.style.display = open ? 'none' : 'block';
-                      e.currentTarget.setAttribute('aria-expanded', String(!open));
-                    }
-                  }}
+                  aria-expanded={profileOpen}
+                  aria-haspopup="menu"
+                  onClick={() => setProfileOpen((prev) => !prev)}
                   style={{
                     width: '38px',
                     height: '38px',
                     borderRadius: '50%',
-                    border: '2px solid #FECDD3',
+                    border: profileOpen ? '2px solid #7B1113' : '2px solid #FECDD3',
                     background: '#FDF2F2',
                     color: '#7B1113',
                     padding: 0,
@@ -485,7 +489,8 @@ export default function DesktopHeader({
                     cursor: 'pointer',
                     fontSize: '13px',
                     fontWeight: 800,
-                    transition: 'box-shadow 0.15s ease',
+                    boxShadow: profileOpen ? '0 0 0 3px rgba(123, 17, 19, 0.14)' : 'none',
+                    transition: 'box-shadow 0.15s ease, border-color 0.15s ease',
                   }}
                 >
                   {hdrUserAvatar !== '' ? (
@@ -507,13 +512,12 @@ export default function DesktopHeader({
                 <div
                   id="desktopProfileDropdown"
                   role="menu"
-                  onClick={(e) => e.stopPropagation()}
                   style={{
-                    display: 'none',
+                    display: profileOpen ? 'block' : 'none',
                     position: 'absolute',
                     top: 'calc(100% + 8px)',
                     right: 0,
-                    width: '232px',
+                    width: '240px',
                     background: '#FFFFFF',
                     border: '1px solid #E2E8F0',
                     borderRadius: '12px',
@@ -645,7 +649,7 @@ export default function DesktopHeader({
                         <polyline points="16 17 21 12 16 7"></polyline>
                         <line x1="21" y1="12" x2="9" y2="12"></line>
                       </svg>
-                      <span>Sign Out</span>
+                      <span>Logout</span>
                     </a>
                   </div>
                 </div>

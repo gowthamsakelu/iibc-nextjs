@@ -430,9 +430,9 @@ export default function PublicRegistration({ link }: PublicRegistrationProps) {
             flex-direction: column;
         }
 
-        /* Top Mobile Handle Bar */
+        /* Top Header Strip */
         .sheet-top-strip {
-            padding: 12px 18px 4px 18px;
+            padding: 4px 18px 0 18px;
             text-align: center;
         }
 
@@ -450,8 +450,8 @@ export default function PublicRegistration({ link }: PublicRegistrationProps) {
             align-items: center;
             justify-content: center;
             text-align: center;
-            margin-bottom: 10px;
-            padding: 8px 0 12px 0;
+            margin-bottom: 8px;
+            padding: 0 0 10px 0;
             border-bottom: 1px solid #F1F5F9;
         }
 
@@ -547,7 +547,7 @@ export default function PublicRegistration({ link }: PublicRegistrationProps) {
             }
 
             .sheet-top-strip {
-                padding: 22px 32px 4px 32px;
+                padding: 12px 32px 0 32px;
             }
 
             .sheet-brand-title {
@@ -764,9 +764,8 @@ export default function PublicRegistration({ link }: PublicRegistrationProps) {
 
       <div className="portal-container">
         <div className="reg-top-header-bar">
-        {/* Top Handle & Branding Strip */}
+        {/* Top Branding Strip */}
         <div className="sheet-top-strip">
-          <div className="sheet-handle-pill" />
           <div className="sheet-branding-row">
             <div className="sheet-brand-badge">
               <div className="sheet-brand-logo-box">

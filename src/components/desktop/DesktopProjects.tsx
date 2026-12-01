@@ -2881,16 +2881,46 @@ export default function DesktopProjects({
                           }}
                         >
                           <option value="" disabled>
-                            ⚡ Quick remark templates...
+                            Quick remark templates...
                           </option>
                           <option value="Strong market potential and solid technical feasibility. Approved for next incubation phase.">
-                            Strong market fit &amp; approved
+                            Approval: Strong market fit &amp; approved
+                          </option>
+                          <option value="Meets all incubation criteria with strong market feasibility.">
+                            Approval: Meets all incubation criteria
+                          </option>
+                          <option value="Approved for workspace onboarding and seed fund grant allocation.">
+                            Approval: Approved for onboarding &amp; seed grant
+                          </option>
+                          <option value="Solid technical implementation, highly innovative and scalable.">
+                            Approval: Solid &amp; scalable implementation
+                          </option>
+                          <option value="Excellent team coordination and clear product roadmap.">
+                            Approval: Strong team &amp; clear roadmap
                           </option>
                           <option value="Prototype shows promise; please refine financial projections and GTM slides before final review.">
-                            Needs refinement in GTM / financials
+                            Revision: Refine GTM &amp; financial projections
+                          </option>
+                          <option value="Methodology and system design require further clarification.">
+                            Revision: Clarify methodology &amp; system design
+                          </option>
+                          <option value="Budget and milestone breakdown need justification before approval.">
+                            Revision: Justify budget &amp; milestones
+                          </option>
+                          <option value="Literature survey and market gap analysis must be expanded.">
+                            Revision: Expand market gap analysis
                           </option>
                           <option value="Core technical architecture requires validation and mentor review prior to funding approval.">
-                            Needs technical validation
+                            Revision: Technical validation &amp; mentor review needed
+                          </option>
+                          <option value="Proposal does not align with university incubation domain criteria.">
+                            Not Approved: Outside incubation domain criteria
+                          </option>
+                          <option value="Insufficient technical depth and unclear feasibility.">
+                            Not Approved: Insufficient depth &amp; feasibility
+                          </option>
+                          <option value="High risk profile without adequate mitigation plan.">
+                            Not Approved: High risk without mitigation plan
                           </option>
                         </select>
                         <button

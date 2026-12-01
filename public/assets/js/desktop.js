@@ -5124,8 +5124,12 @@
             const wrap = document.createElement('div');
             wrap.className = 'dt-custom-select-wrap';
             if (wasCompact) {
+                wrap.style.flex = '0 0 auto';
                 wrap.style.width = 'auto';
                 wrap.style.minWidth = '128px';
+            } else if (selectEl.style.flex) {
+                wrap.style.flex = selectEl.style.flex;
+                wrap.style.width = 'auto';
             }
 
             const trigger = document.createElement('button');
@@ -5184,6 +5188,7 @@
                         nativeSetter.call(selectEl, opt.value);
                         selectEl.dispatchEvent(new Event('change', { bubbles: true }));
                         this.syncDesktopSelectLabel(selectEl);
+                        setTimeout(() => this.syncDesktopSelectLabel(selectEl), 0);
                         this.closeAllDesktopSelects();
                     });
                     menu.appendChild(item);
