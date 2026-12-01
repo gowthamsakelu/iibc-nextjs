@@ -30,6 +30,7 @@
             if (window.innerWidth < 1024) return; // Desktop only
             try { this.bindGlobalEvents(); } catch (e) { console.error('DesktopApp bindGlobalEvents error:', e); }
             try { this.initDesktopSelectDropdowns(); } catch (e) { console.error('DesktopApp select init error:', e); }
+            try { this.refreshMentorDropdowns(); } catch (e) { console.error('DesktopApp mentor refresh error:', e); }
             // Default filter to New
             try { this.filterProjects(); } catch (e) { console.error('DesktopApp filterProjects error:', e); }
             // Initial load of first visible project into Right Panel
@@ -2629,6 +2630,7 @@
                 overlay.classList.add('open');
                 if (mentorSelect) mentorSelect.focus();
             }, 10);
+            this.refreshMentorDropdowns(info.mentor || '');
         },
 
         closeAssignMentorPopup() {
@@ -3125,6 +3127,7 @@
                 overlay.classList.add('open');
                 document.getElementById('desktopMentorSelect')?.focus();
             }, 10);
+            this.refreshMentorDropdowns();
         },
 
         // Batch 2: Schedule Meeting
@@ -4135,6 +4138,7 @@
             if (titleInput && mode === 'manual') {
                 setTimeout(() => titleInput.focus(), 250);
             }
+            this.refreshMentorDropdowns();
         },
 
         closeApplyPopup() {
@@ -5290,6 +5294,70 @@
                     }
                 });
                 this._selectObserver.observe(slot, { childList: true, subtree: true });
+            }
+        },
+
+        async refreshMentorDropdowns(preferredAssignMentor = '') {
+            try {
+                const res = await fetch('/api/mentors', { cache: 'no-store' });
+                const data = await res.json();
+                if (!data?.success || !Array.isArray(data.mentors)) return;
+                const mentors = data.mentors;
+
+                const assignSel = document.getElementById('desktopMentorSelect');
+                if (assignSel) {
+                    const desired = preferredAssignMentor || assignSel.value || '';
+                    assignSel.innerHTML = '';
+                    if (mentors.length === 0) {
+                        const emptyOpt = document.createElement('option');
+                        emptyOpt.value = '';
+                        emptyOpt.textContent = 'No faculty registered yet';
+                        assignSel.appendChild(emptyOpt);
+                    } else {
+                        mentors.forEach((m) => {
+                            const opt = document.createElement('option');
+                            opt.value = m.name;
+                            opt.textContent = m.label || m.name;
+                            assignSel.appendChild(opt);
+                        });
+                    }
+                    if (desired) {
+                        let matched = Array.from(assignSel.options).find(
+                            (o) => o.value.toLowerCase() === desired.toLowerCase() || o.value.toLowerCase().includes(desired.toLowerCase())
+                        );
+                        if (!matched) {
+                            const customOpt = document.createElement('option');
+                            customOpt.value = desired;
+                            customOpt.textContent = desired;
+                            assignSel.insertBefore(customOpt, assignSel.firstChild);
+                            matched = customOpt;
+                        }
+                        assignSel.value = matched.value;
+                    }
+                    this.syncDesktopSelectLabel(assignSel);
+                }
+
+                const applySel = document.getElementById('popupApplyMentor');
+                if (applySel) {
+                    const currentVal = applySel.value || '';
+                    applySel.innerHTML = '';
+                    const noneOpt = document.createElement('option');
+                    noneOpt.value = '';
+                    noneOpt.textContent = 'No Mentor Selected';
+                    applySel.appendChild(noneOpt);
+                    mentors.forEach((m) => {
+                        const opt = document.createElement('option');
+                        opt.value = m.name;
+                        opt.textContent = m.label || m.name;
+                        applySel.appendChild(opt);
+                    });
+                    if (currentVal && Array.from(applySel.options).some((o) => o.value === currentVal)) {
+                        applySel.value = currentVal;
+                    }
+                    this.syncDesktopSelectLabel(applySel);
+                }
+            } catch (err) {
+                console.error('Failed to refresh desktop mentors:', err);
             }
         }
     };

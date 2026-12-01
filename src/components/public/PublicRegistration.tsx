@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import type { RegistrationLinkRecord } from '@/lib/services/registration';
+import type { MentorOption } from '@/lib/services/mentors';
 
 interface TeamMemberDraft {
   name: string;
@@ -105,10 +106,27 @@ function formatDeadline(deadline: string): string {
 
 export interface PublicRegistrationProps {
   link: Pick<RegistrationLinkRecord, 'secure_token' | 'title' | 'instructions' | 'deadline'>;
+  mentors?: MentorOption[];
 }
 
-export default function PublicRegistration({ link }: PublicRegistrationProps) {
+export default function PublicRegistration({ link, mentors = [] }: PublicRegistrationProps) {
   const token = link.secure_token;
+  const [mentorOptions, setMentorOptions] = useState<MentorOption[]>(mentors);
+
+  useEffect(() => {
+    let active = true;
+    fetch('/api/mentors', { cache: 'no-store' })
+      .then((res) => res.json())
+      .then((data) => {
+        if (active && data?.success && Array.isArray(data.mentors)) {
+          setMentorOptions(data.mentors);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const [title, setTitle] = useState('');
   const [tagline, setTagline] = useState('');
@@ -1359,14 +1377,11 @@ export default function PublicRegistration({ link }: PublicRegistrationProps) {
                 onChange={(e) => setMentorName(e.target.value)}
               >
                 <option value="">No Mentor Selected</option>
-                <option value="Dr. R. K. Sen">Dr. R. K. Sen • Professor, CSE (AI &amp; Cloud Systems)</option>
-                <option value="Prof. Aishwarya Shinde">Prof. Aishwarya Shinde • Class Teacher &amp; Guide</option>
-                <option value="Prof. Meera Iyer">Prof. Meera Iyer • Industry Mentor (Product &amp; UX)</option>
-                <option value="Dr. Arvind Kumar">Dr. Arvind Kumar • Associate Dean (IoT &amp; Hardware)</option>
-                <option value="Dr. Kavita Nair">Dr. Kavita Nair • Lead Mentor (Biotech &amp; Healthcare)</option>
-                <option value="Sanjay Singhania">Sanjay Singhania • Angel Investor (Strategy &amp; GTM)</option>
-                <option value="Dr. Anand Barai">Dr. Anand Barai • Director (Incubation Head)</option>
-                <option value="Shri Sunil Rane Sir">Shri Sunil Rane Sir • Founder Sir</option>
+                {mentorOptions.map((m) => (
+                  <option key={m.name} value={m.name}>
+                    {m.label}
+                  </option>
+                ))}
               </select>
             </div>
 

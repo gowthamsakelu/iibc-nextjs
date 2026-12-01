@@ -180,7 +180,87 @@ document.addEventListener('DOMContentLoaded', () => {
     initProjectCardClicks();
     initModalTabs();
     initForms();
+    refreshMobileMentorDropdowns();
 });
+
+async function refreshMobileMentorDropdowns(preferredAssignMentor = null, preferredEditMentor = null) {
+    try {
+        const res = await fetch('/api/mentors', { cache: 'no-store' });
+        const data = await res.json();
+        if (!data?.success || !Array.isArray(data.mentors)) return;
+        const mentors = data.mentors;
+
+        const assignSel = document.getElementById('assignMentorSelect');
+        if (assignSel) {
+            const desired = preferredAssignMentor !== null ? preferredAssignMentor : (assignSel.value || '');
+            assignSel.innerHTML = '';
+            mentors.forEach((m) => {
+                const opt = document.createElement('option');
+                opt.value = m.name;
+                opt.textContent = m.label || m.name;
+                if (m.designation) opt.setAttribute('data-role', m.designation);
+                if (m.department || m.specialization) opt.setAttribute('data-domain', m.department || m.specialization);
+                assignSel.appendChild(opt);
+            });
+            const customOpt = document.createElement('option');
+            customOpt.value = '__custom__';
+            customOpt.textContent = '+ Add Custom Mentor...';
+            assignSel.appendChild(customOpt);
+
+            if (desired && desired !== '__custom__') {
+                const match = Array.from(assignSel.options).find((o) => o.value === desired);
+                if (match) {
+                    assignSel.value = match.value;
+                } else {
+                    assignSel.value = '__custom__';
+                    const customContainer = document.getElementById('customMentorContainer');
+                    if (customContainer) customContainer.style.display = 'block';
+                    const customNameInput = document.getElementById('customMentorName');
+                    if (customNameInput) customNameInput.value = desired;
+                }
+            } else if (assignSel.options.length > 0) {
+                assignSel.selectedIndex = 0;
+            }
+        }
+
+        const applyMentorSel = document.querySelector('#applySheet #applyMentor');
+        if (applyMentorSel) {
+            const prev = applyMentorSel.value || '';
+            applyMentorSel.innerHTML = '<option value="">No Mentor Selected</option>';
+            mentors.forEach((m) => {
+                const opt = document.createElement('option');
+                opt.value = m.name;
+                opt.textContent = m.label || m.name;
+                applyMentorSel.appendChild(opt);
+            });
+            if (prev) applyMentorSel.value = prev;
+        }
+
+        const editMentorSel = document.getElementById('editOverviewMentor');
+        if (editMentorSel) {
+            const desiredEdit = preferredEditMentor !== null ? preferredEditMentor : (editMentorSel.value || '');
+            editMentorSel.innerHTML = '<option value="">-- No Mentor Assigned --</option>';
+            mentors.forEach((m) => {
+                const opt = document.createElement('option');
+                opt.value = m.name;
+                opt.textContent = m.label || m.name;
+                editMentorSel.appendChild(opt);
+            });
+            if (desiredEdit) {
+                if (!Array.from(editMentorSel.options).some((o) => o.value === desiredEdit)) {
+                    const extra = document.createElement('option');
+                    extra.value = desiredEdit;
+                    extra.textContent = desiredEdit;
+                    editMentorSel.appendChild(extra);
+                }
+                editMentorSel.value = desiredEdit;
+            }
+        }
+    } catch (err) {
+        console.error('Failed to refresh mobile mentors:', err);
+    }
+}
+window.refreshMobileMentorDropdowns = refreshMobileMentorDropdowns;
 
 let currentSearchQuery = '';
 let currentActiveStage = 'All';
@@ -1212,6 +1292,10 @@ function openAssignMentorModalForCurrentProject() {
         }
     }
     SheetManager.open('assignMentorSheet');
+    refreshMobileMentorDropdowns(
+        currentProject?.mentor_name ||
+        (currentProjectTeam?.find(m => (m.role || '').toLowerCase().includes('mentor'))?.name || '')
+    );
 }
 window.openAssignMentorModalForCurrentProject = openAssignMentorModalForCurrentProject;
 
@@ -3752,6 +3836,10 @@ function batchAssignMentorSelected() {
     if (select) select.selectedIndex = 0;
 
     SheetManager.open('assignMentorSheet');
+    refreshMobileMentorDropdowns(
+        currentProject?.mentor_name ||
+        (currentProjectTeam?.find(m => (m.role || '').toLowerCase().includes('mentor'))?.name || '')
+    );
 }
 
 function toggleCustomMentorFields(val) {
@@ -4686,6 +4774,11 @@ function openEditOverviewSheet() {
     if (demoInput) demoInput.value = currentProject.demo_url || '';
 
     SheetManager.open('editOverviewSheet');
+    refreshMobileMentorDropdowns(
+        null,
+        currentProject.mentor_name ||
+        (currentProjectTeam?.find(m => (m.role || '').toLowerCase().includes('mentor'))?.name || '')
+    );
 }
 
 /**
@@ -5702,6 +5795,7 @@ function selectAddProjectChoice(choice) {
     setTimeout(() => {
         if (choice === 'manual') {
             SheetManager.open('applySheet');
+            refreshMobileMentorDropdowns();
         } else if (choice === 'link') {
             openRegistrationLinkSheet();
         }

@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
 import { getRegistrationLinkByTokenOrId } from '@/lib/services/registration';
+import { getActiveMentors } from '@/lib/services/mentors';
 import PublicRegistration from '@/components/public/PublicRegistration';
 import PublicRegistrationClosed from '@/components/public/PublicRegistrationClosed';
 
@@ -48,5 +49,6 @@ export default async function PublicRegisterPage({
     }
   }
 
-  return <PublicRegistration link={link} />;
+  const mentors = await getActiveMentors().catch(() => []);
+  return <PublicRegistration link={link} mentors={mentors} />;
 }
