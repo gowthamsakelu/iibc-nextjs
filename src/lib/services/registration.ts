@@ -24,13 +24,23 @@ export interface RegistrationLinkRecord {
 
 function formatLink(row: Record<string, unknown>, origin?: string): RegistrationLinkRecord {
   const token = String(row.secure_token || '');
-  const deadline = row.deadline ? String(row.deadline) : null;
+  const deadline =
+    row.deadline instanceof Date
+      ? row.deadline.toISOString()
+      : row.deadline
+        ? String(row.deadline)
+        : null;
   const maxSub = row.maximum_submissions ? Number(row.maximum_submissions) : null;
   const subCount = Number(row.submission_count || 0);
   const actualSub = Number(row.actual_submissions ?? subCount);
-  const isExpired = deadline ? new Date(deadline).getTime() < Date.now() : false;
+  const parsedDeadline = deadline ? new Date(deadline).getTime() : NaN;
+  const isExpired = !Number.isNaN(parsedDeadline) ? parsedDeadline < Date.now() : false;
   const isFull = maxSub !== null && maxSub > 0 ? actualSub >= maxSub : false;
   const baseUrl = origin || APP_CONFIG.publicDomain;
+  const createdAt =
+    row.created_at instanceof Date
+      ? row.created_at.toISOString()
+      : String(row.created_at || '');
 
   return {
     id: Number(row.id),
@@ -49,7 +59,7 @@ function formatLink(row: Record<string, unknown>, origin?: string): Registration
     public_url: `${baseUrl.replace(/\/$/, '')}/register/${token}`,
     is_expired: isExpired,
     is_full: isFull,
-    created_at: String(row.created_at || ''),
+    created_at: createdAt,
   };
 }
 

@@ -4,13 +4,13 @@ import { getRegistrationLinkByTokenOrId } from '@/lib/services/registration';
 
 export async function GET(
   req: NextRequest,
-  context: { params: Promise<{ token: string }> }
+  context: { params: Promise<{ id: string }> }
 ) {
   const auth = await requireAuth();
   if ('response' in auth) return auth.response;
 
-  const { token } = await context.params;
-  const link = await getRegistrationLinkByTokenOrId(token, req.nextUrl.origin);
+  const { id } = await context.params;
+  const link = await getRegistrationLinkByTokenOrId(id, req.nextUrl.origin);
   if (!link) {
     return NextResponse.json({ success: false, error: 'Registration link not found' }, { status: 404 });
   }
