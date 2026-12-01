@@ -5106,8 +5106,9 @@
             if (!trigger) return;
             const labelEl = trigger.querySelector('.dt-custom-select-label');
             const selectedOpt = selectEl.options[selectEl.selectedIndex];
-            if (labelEl) {
-                labelEl.textContent = selectedOpt ? selectedOpt.textContent.trim() : 'Select...';
+            const nextText = selectedOpt ? selectedOpt.textContent.trim() : 'Select...';
+            if (labelEl && labelEl.textContent !== nextText) {
+                labelEl.textContent = nextText;
             }
         },
 
@@ -5241,22 +5242,47 @@
                 }
             });
 
-            slot.querySelectorAll('select').forEach((sel) => this.enhanceDesktopSelect(sel));
+            this._isEnhancingSelects = true;
+            try {
+                slot.querySelectorAll('select:not([data-dt-enhanced="true"])').forEach((sel) => this.enhanceDesktopSelect(sel));
+            } finally {
+                this._isEnhancingSelects = false;
+            }
 
             if (this._selectObservedSlot !== slot) {
                 if (this._selectObserver) {
                     this._selectObserver.disconnect();
                 }
                 this._selectObservedSlot = slot;
-                this._selectObserver = new MutationObserver(() => {
-                    const currentSlot = document.getElementById('desktop-view-slot');
-                    if (!currentSlot) return;
-                    currentSlot.querySelectorAll('select:not([data-dt-enhanced="true"])').forEach((sel) => {
-                        this.enhanceDesktopSelect(sel);
-                    });
-                    currentSlot.querySelectorAll('select[data-dt-enhanced="true"]').forEach((sel) => {
-                        this.syncDesktopSelectLabel(sel);
-                    });
+                this._selectObserver = new MutationObserver((mutations) => {
+                    if (this._isEnhancingSelects) return;
+                    let hasNewSelect = false;
+                    for (const mut of mutations) {
+                        for (const node of mut.addedNodes) {
+                            if (
+                                node.nodeType === 1 &&
+                                (node.tagName === 'SELECT' ||
+                                    (typeof node.querySelector === 'function' &&
+                                        node.querySelector('select:not([data-dt-enhanced="true"])')))
+                            ) {
+                                hasNewSelect = true;
+                                break;
+                            }
+                        }
+                        if (hasNewSelect) break;
+                    }
+                    if (!hasNewSelect) return;
+
+                    this._isEnhancingSelects = true;
+                    try {
+                        const currentSlot = document.getElementById('desktop-view-slot');
+                        if (!currentSlot) return;
+                        currentSlot.querySelectorAll('select:not([data-dt-enhanced="true"])').forEach((sel) => {
+                            this.enhanceDesktopSelect(sel);
+                        });
+                    } finally {
+                        this._isEnhancingSelects = false;
+                    }
                 });
                 this._selectObserver.observe(slot, { childList: true, subtree: true });
             }
