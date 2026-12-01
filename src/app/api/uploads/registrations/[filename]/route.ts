@@ -20,13 +20,20 @@ export async function GET(
     return NextResponse.json({ error: 'Document not found' }, { status: 404 });
   }
 
+  const isPdf =
+    safeName.toLowerCase().endsWith('.pdf') ||
+    row.original_name.toLowerCase().endsWith('.pdf') ||
+    (row.mime_type || '').toLowerCase().includes('pdf');
+  const contentType = isPdf ? 'application/pdf' : row.mime_type || 'application/octet-stream';
+
   const buf = Buffer.from(row.file_data, 'base64');
   return new NextResponse(buf, {
     status: 200,
     headers: {
-      'Content-Type': row.mime_type || 'application/octet-stream',
+      'Content-Type': contentType,
       'Content-Disposition': `inline; filename="${row.original_name.replace(/"/g, '')}"`,
       'Content-Length': String(buf.length),
+      'Accept-Ranges': 'bytes',
       'Cache-Control': 'public, max-age=86400',
     },
   });

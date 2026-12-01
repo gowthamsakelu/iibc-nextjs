@@ -6505,10 +6505,19 @@ async function renderProjectSlideDeck(project) {
     const counterEl = document.getElementById('featuredSlideCounter');
 
     // Extract file info
-    const fileName = project.pitch_deck_file || (project.title ? `${project.title.replace(/\s+/g, '_')}_Pitch_Deck.pptx` : 'Pitch_Deck.pptx');
-    const fileUrl = project.pitch_deck_url || '';
-    const fileExt = (project.pitch_deck_type || fileName.split('.').pop() || 'pptx').toLowerCase();
-    const fileSize = project.pitch_deck_size || 0;
+    const docs = Array.isArray(project.documents) ? project.documents : [];
+    const pitchDoc = docs.find((d) => String(d.document_type || '') === 'pitch_deck')
+        || docs.find((d) => String(d.original_name || '').toLowerCase().endsWith('.pdf'))
+        || docs[0]
+        || null;
+    const fileName = project.pitch_deck_file || pitchDoc?.original_name || (project.title ? `${project.title.replace(/\s+/g, '_')}_Pitch_Deck.pptx` : 'Pitch_Deck.pptx');
+    let fileUrl = project.pitch_deck_url || (pitchDoc?.stored_filename ? `/api/uploads/registrations/${pitchDoc.stored_filename}` : '');
+    if (fileUrl.startsWith('/storage/uploads/registrations/')) {
+        fileUrl = fileUrl.replace('/storage/uploads/registrations/', '/api/uploads/registrations/');
+    }
+    const fileExt = (project.pitch_deck_type || fileName.split('.').pop() || (fileUrl ? fileUrl.split('.').pop() : '') || 'pptx').toLowerCase();
+    const fileSize = project.pitch_deck_size || pitchDoc?.file_size || 0;
+    const isPdf = fileExt === 'pdf' || fileName.toLowerCase().endsWith('.pdf') || fileUrl.toLowerCase().endsWith('.pdf') || String(pitchDoc?.mime_type || '').toLowerCase().includes('pdf');
 
     if (fileNameEl) fileNameEl.textContent = fileName;
     if (fileSizeEl) fileSizeEl.textContent = formatFileSize(fileSize);
@@ -6548,9 +6557,17 @@ async function renderProjectSlideDeck(project) {
     }
 
     // If PDF file exists and PDF.js is available:
-    if (fileExt === 'pdf' && fileUrl && window.pdfjsLib) {
+    if (isPdf && fileUrl) {
+        if (!window.pdfjsLib) {
+            for (let w = 0; w < 30; w++) {
+                await new Promise((r) => setTimeout(r, 100));
+                if (window.pdfjsLib) break;
+            }
+        }
+    }
+    if (isPdf && fileUrl && window.pdfjsLib) {
         if (!pdfjsLib.GlobalWorkerOptions.workerSrc) {
-            pdfjsLib.GlobalWorkerOptions.workerSrc = '/assets/vendor/pdfjs/pdf.worker.js';
+            pdfjsLib.GlobalWorkerOptions.workerSrc = '/assets/vendor/pdfjs/pdf.worker.min.js';
         }
         if (badge) {
             badge.textContent = 'PDF • Loading...';
@@ -6934,14 +6951,29 @@ async function openProjectSlideViewer(initialSlide = 1) {
     const loadingBox = document.getElementById('slideViewerLoadingBox');
     const verticalList = document.getElementById('slideViewerVerticalList');
 
-    const fileUrl = project.pitch_deck_url || '';
-    const fileName = project.pitch_deck_file || `${(project.title || 'Presentation').replace(/\s+/g, '_')}_Pitch_Deck.pptx`;
+    const docs = Array.isArray(project.documents) ? project.documents : [];
+    const pitchDoc = docs.find((d) => String(d.document_type || '') === 'pitch_deck')
+        || docs.find((d) => String(d.original_name || '').toLowerCase().endsWith('.pdf'))
+        || docs[0]
+        || null;
+    let fileUrl = project.pitch_deck_url || (pitchDoc?.stored_filename ? `/api/uploads/registrations/${pitchDoc.stored_filename}` : '');
+    if (fileUrl.startsWith('/storage/uploads/registrations/')) {
+        fileUrl = fileUrl.replace('/storage/uploads/registrations/', '/api/uploads/registrations/');
+    }
+    const fileName = project.pitch_deck_file || pitchDoc?.original_name || `${(project.title || 'Presentation').replace(/\s+/g, '_')}_Pitch_Deck.pptx`;
 
-    const isPdf = (project.pitch_deck_type === 'pdf') || (fileUrl && fileUrl.toLowerCase().endsWith('.pdf')) || (fileName && fileName.toLowerCase().endsWith('.pdf'));
+    const isPdf = (project.pitch_deck_type === 'pdf') || (fileUrl && fileUrl.toLowerCase().endsWith('.pdf')) || (fileName && fileName.toLowerCase().endsWith('.pdf')) || String(pitchDoc?.mime_type || '').toLowerCase().includes('pdf');
+
+    if (isPdf && fileUrl && !window.pdfjsLib) {
+        for (let w = 0; w < 30; w++) {
+            await new Promise((r) => setTimeout(r, 100));
+            if (window.pdfjsLib) break;
+        }
+    }
 
     if (isPdf && fileUrl && window.pdfjsLib) {
         if (!pdfjsLib.GlobalWorkerOptions.workerSrc) {
-            pdfjsLib.GlobalWorkerOptions.workerSrc = '/assets/vendor/pdfjs/pdf.worker.js';
+            pdfjsLib.GlobalWorkerOptions.workerSrc = '/assets/vendor/pdfjs/pdf.worker.min.js';
         }
 
         if (loadingBox) loadingBox.style.display = 'block';

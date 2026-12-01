@@ -20,7 +20,7 @@ export default function PitchDeckGuidelinesSheet() {
               </span>
               <h3 style={{ fontSize: '16.5px', fontWeight: 800, color: '#0F172A', margin: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Pitch Deck Presentation Rules</h3>
             </div>
-            <p className="sheet-meta-desc" style={{ marginTop: '3px', fontSize: '11.5px', color: '#64748B' }}>Mandatory guidelines for IIBC Incubation Review Committee</p>
+            <p className="sheet-meta-desc" style={{ marginTop: '3px', fontSize: '11.5px', color: '#64748B' }}>Atharva University Mumbai • Student Project / Project Friday 12-Slide Format</p>
           </div>
           <button type="button" className="sheet-close-btn" data-close-sheet="pitchDeckGuidelineSheet" title="Close guidelines" aria-label="Close" style={{ flexShrink: 0 }}>
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -43,18 +43,18 @@ export default function PitchDeckGuidelinesSheet() {
             </div>
             <div style={{ minWidth: 0, lineHeight: 1.25 }}>
               <div style={{ fontSize: '12px', fontWeight: 800, color: '#0F172A' }}>Max 12 Slides</div>
-              <div style={{ fontSize: '10px', color: '#64748B', fontWeight: 500 }}>Strict pitch limit</div>
+              <div style={{ fontSize: '10px', color: '#64748B', fontWeight: 500 }}>University PPT standard</div>
             </div>
           </div>
 
           {/* Card 2: 25 MB Maximum Size */}
           <div style={{ background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: '12px', padding: '9px 10px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <div style={{ width: '30px', height: '30px', borderRadius: '8px', background: '#F5F3FF', border: '1px solid #DDD6FE', color: '#7C3AED', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '11px', fontWeight: 800, flexShrink: 0 }}>
+            <div style={{ width: '30px', height: '30px', borderRadius: '8px', background: '#FFFBEB', border: '1px solid #FDE68A', color: '#B45309', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '11px', fontWeight: 800, flexShrink: 0 }}>
               25M
             </div>
             <div style={{ minWidth: 0, lineHeight: 1.25 }}>
               <div style={{ fontSize: '12px', fontWeight: 800, color: '#0F172A' }}>Max 25 MB</div>
-              <div style={{ fontSize: '10px', color: '#64748B', fontWeight: 500 }}>.pptx • .ppt • .pdf</div>
+              <div style={{ fontSize: '10px', color: '#64748B', fontWeight: 500 }}>.pdf (recommended) • .pptx • .ppt</div>
             </div>
           </div>
         </div>
@@ -63,10 +63,10 @@ export default function PitchDeckGuidelinesSheet() {
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px' }}>
           <span style={{ fontSize: '12px', fontWeight: 800, color: '#0F172A', textTransform: 'uppercase', letterSpacing: '0.03em', display: 'flex', alignItems: 'center', gap: '6px' }}>
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7B1113" strokeWidth="2.5"><polyline points="9 11 12 14 22 4"></polyline><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>
-            <span>Recommended 12-Slide Outline</span>
+            <span>Mandatory 12-Slide College Format</span>
           </span>
-          <span style={{ fontSize: '10.5px', fontWeight: 700, color: '#16A34A', background: '#DCFCE7', padding: '2px 7px', borderRadius: '6px' }}>
-            Panel Standard
+          <span style={{ fontSize: '10.5px', fontWeight: 700, color: '#7B1113', background: '#FDF2F2', border: '1px solid #FECDD3', padding: '2px 7px', borderRadius: '6px' }}>
+            AUM Standard
           </span>
         </div>
 
@@ -76,8 +76,8 @@ export default function PitchDeckGuidelinesSheet() {
           <div className="pitch-guideline-slide-row">
             <span className="pitch-slide-num">01</span>
             <div className="pitch-slide-info">
-              <div className="pitch-slide-title">Startup Cover &amp; Introduction</div>
-              <div className="pitch-slide-sub">Project title, tagline, logo, student lead &amp; department</div>
+              <div className="pitch-slide-title">Project Idea Presentation (Cover Slide)</div>
+              <div className="pitch-slide-sub">From Idea &rarr; Problem &rarr; Solution &rarr; Impact &bull; Name, Programme/School, Division/Roll No. &amp; Faculty Mentor</div>
             </div>
           </div>
 
@@ -85,8 +85,8 @@ export default function PitchDeckGuidelinesSheet() {
           <div className="pitch-guideline-slide-row">
             <span className="pitch-slide-num">02</span>
             <div className="pitch-slide-info">
-              <div className="pitch-slide-title">Problem Statement &amp; User Pain</div>
-              <div className="pitch-slide-sub">Core real-world challenge, affected users &amp; severity</div>
+              <div className="pitch-slide-title">1. Project Snapshot</div>
+              <div className="pitch-slide-sub">Short meaningful Project Title, Team Members (Name, Roll No., Program, Division), School/Dept &amp; Mentor</div>
             </div>
           </div>
 
@@ -94,8 +94,8 @@ export default function PitchDeckGuidelinesSheet() {
           <div className="pitch-guideline-slide-row">
             <span className="pitch-slide-num">03</span>
             <div className="pitch-slide-info">
-              <div className="pitch-slide-title">Target Market &amp; Beneficiaries</div>
-              <div className="pitch-slide-sub">Target audience persona, student/industry niche</div>
+              <div className="pitch-slide-title">2. Problem Statement</div>
+              <div className="pitch-slide-sub">Core problem, why it needs solving, Target Users / Beneficiaries &amp; supporting evidence / observation</div>
             </div>
           </div>
 
@@ -103,8 +103,8 @@ export default function PitchDeckGuidelinesSheet() {
           <div className="pitch-guideline-slide-row">
             <span className="pitch-slide-num">04</span>
             <div className="pitch-slide-info">
-              <div className="pitch-slide-title">Proposed Solution &amp; Value Proposition</div>
-              <div className="pitch-slide-sub">Core innovation, how it works &amp; why it&apos;s 10x better</div>
+              <div className="pitch-slide-title">3. Research Analysis</div>
+              <div className="pitch-slide-sub">Research objective, methods/sources (data, patents, field study), key findings &amp; research gap / opportunity</div>
             </div>
           </div>
 
@@ -112,8 +112,8 @@ export default function PitchDeckGuidelinesSheet() {
           <div className="pitch-guideline-slide-row">
             <span className="pitch-slide-num">05</span>
             <div className="pitch-slide-info">
-              <div className="pitch-slide-title">Product Architecture &amp; Wireframes</div>
-              <div className="pitch-slide-sub">System block diagram, UI flow or prototype screenshots</div>
+              <div className="pitch-slide-title">4. Comparative Analysis</div>
+              <div className="pitch-slide-sub">Feature-by-feature comparison vs. existing solutions, Why It Matters &amp; End-to-End solution advantage</div>
             </div>
           </div>
 
@@ -121,8 +121,8 @@ export default function PitchDeckGuidelinesSheet() {
           <div className="pitch-guideline-slide-row">
             <span className="pitch-slide-num">06</span>
             <div className="pitch-slide-info">
-              <div className="pitch-slide-title">Technology Stack &amp; Novelty</div>
-              <div className="pitch-slide-sub">Underlying tech, unique algorithms &amp; IP/patent feasibility</div>
+              <div className="pitch-slide-title">5. Proposed Solution</div>
+              <div className="pitch-slide-sub">Solution overview, how it works, main features, differentiator, one-line pitch &amp; key innovation</div>
             </div>
           </div>
 
@@ -130,8 +130,8 @@ export default function PitchDeckGuidelinesSheet() {
           <div className="pitch-guideline-slide-row">
             <span className="pitch-slide-num">07</span>
             <div className="pitch-slide-info">
-              <div className="pitch-slide-title">Market Opportunity (TAM / SAM / SOM)</div>
-              <div className="pitch-slide-sub">Total addressable market size &amp; industry growth trends</div>
+              <div className="pitch-slide-title">6. Technology &amp; Resources</div>
+              <div className="pitch-slide-sub">Hardware (sensors/devices with quantities), Software / Platforms (apps, cloud, AI/ML, DB) &amp; Skills / Support</div>
             </div>
           </div>
 
@@ -139,8 +139,8 @@ export default function PitchDeckGuidelinesSheet() {
           <div className="pitch-guideline-slide-row">
             <span className="pitch-slide-num">08</span>
             <div className="pitch-slide-info">
-              <div className="pitch-slide-title">Business &amp; Monetization Model</div>
-              <div className="pitch-slide-sub">Revenue streams, pricing structure &amp; customer acquisition</div>
+              <div className="pitch-slide-title">7. Methodology / Workflow</div>
+              <div className="pitch-slide-sub">5-step journey (01 Research &rarr; 02 Design &rarr; 03 Build &rarr; 04 Test &rarr; 05 Deploy) &amp; Week / Month timeline</div>
             </div>
           </div>
 
@@ -148,8 +148,8 @@ export default function PitchDeckGuidelinesSheet() {
           <div className="pitch-guideline-slide-row">
             <span className="pitch-slide-num">09</span>
             <div className="pitch-slide-info">
-              <div className="pitch-slide-title">Competitive Landscape &amp; Advantage</div>
-              <div className="pitch-slide-sub">Direct &amp; indirect rivals, and your defensible moat</div>
+              <div className="pitch-slide-title">8. Expected Outcomes &amp; Impact</div>
+              <div className="pitch-slide-sub">Concrete deliverables (prototype/app/device/model) &amp; measurable social, educational, user &amp; business impact</div>
             </div>
           </div>
 
@@ -157,8 +157,8 @@ export default function PitchDeckGuidelinesSheet() {
           <div className="pitch-guideline-slide-row">
             <span className="pitch-slide-num">10</span>
             <div className="pitch-slide-info">
-              <div className="pitch-slide-title">Current Traction &amp; Milestones</div>
-              <div className="pitch-slide-sub">Prototype stage, pilot results &amp; 6-month roadmap</div>
+              <div className="pitch-slide-title">9. Budget &amp; Funding Requirement</div>
+              <div className="pitch-slide-sub">Itemized estimate in &rupee; (Hardware, Software, Materials, Travel/Testing, Total) &amp; funding justification</div>
             </div>
           </div>
 
@@ -166,8 +166,8 @@ export default function PitchDeckGuidelinesSheet() {
           <div className="pitch-guideline-slide-row">
             <span className="pitch-slide-num">11</span>
             <div className="pitch-slide-info">
-              <div className="pitch-slide-title">Team Roster &amp; Faculty Guide</div>
-              <div className="pitch-slide-sub">Student roles, assigned mentor &amp; faculty credentials</div>
+              <div className="pitch-slide-title">10. Challenges, Risks &amp; Mitigation</div>
+              <div className="pitch-slide-sub">Key risks (Technical, Financial, Time, Safety, Adoption), possible impact &amp; practical mitigation plan</div>
             </div>
           </div>
 
@@ -175,8 +175,8 @@ export default function PitchDeckGuidelinesSheet() {
           <div className="pitch-guideline-slide-row">
             <span className="pitch-slide-num">12</span>
             <div className="pitch-slide-info">
-              <div className="pitch-slide-title">The Ask &amp; Incubation Requirements</div>
-              <div className="pitch-slide-sub">Seed grant funding ask, lab hardware &amp; incubation support</div>
+              <div className="pitch-slide-title">Project in One Minute (Closing &amp; Q&amp;A)</div>
+              <div className="pitch-slide-sub">Problem &rarr; Solution &rarr; Innovation &rarr; Impact summary, why it should be supported &amp; Questions / Discussion</div>
             </div>
           </div>
         </div>

@@ -1120,6 +1120,10 @@ export default function DesktopProjects({
                   data-stage={p?.stage ?? ''}
                   data-stage-group={computedStageGroup}
                   data-archived={p?.archived ? '1' : '0'}
+                  data-pitch-file={p?.pitch_deck_file ?? ''}
+                  data-pitch-url={p?.pitch_deck_url ?? ''}
+                  data-pitch-type={p?.pitch_deck_type ?? ''}
+                  data-pitch-size={p?.pitch_deck_size ?? 0}
                   onClick={(e) =>
                     (window as any).DesktopApp?.selectProjectCard(
                       p,
@@ -2087,7 +2091,10 @@ export default function DesktopProjects({
                             whiteSpace: 'nowrap',
                           }}
                         >
-                          PPTX • 5
+                          {firstProj.pitch_deck_type === 'pdf' ||
+                          (firstProj.pitch_deck_file || '').toLowerCase().endsWith('.pdf')
+                            ? 'PDF • Loading...'
+                            : 'PPTX • 5'}
                         </span>
                       </div>
                     </div>

@@ -6,20 +6,20 @@ import type { MentorOption } from '@/lib/services/mentors';
 
 interface TeamMemberDraft {
   name: string;
-  className: string;
+  phone: string;
   roll: string;
   dept: string;
-  batch: string;
+  email: string;
   year: string;
   photo: string;
 }
 
 interface ConfirmationMember {
   name: string;
-  className: string;
+  phone: string;
   rollNumber: string;
   department: string;
-  batch: string;
+  email: string;
   academicYear: string;
   photo: string;
   isLead: boolean;
@@ -79,27 +79,27 @@ const ACADEMIC_YEARS = [
 ];
 
 const GUIDELINES_SLIDES = [
-  { num: '01', title: 'Startup Cover & Introduction', sub: 'Project title, tagline, logo, student lead & department' },
-  { num: '02', title: 'Problem Statement & User Pain', sub: 'Core real-world challenge, affected users & severity' },
-  { num: '03', title: 'Target Market & Beneficiaries', sub: 'Target audience persona, student/industry niche' },
-  { num: '04', title: 'Proposed Solution & Value Proposition', sub: 'Core innovation, how it works & why it’s 10× better' },
-  { num: '05', title: 'Product Architecture & Wireframes', sub: 'System block diagram, UI flow or prototype screenshots' },
-  { num: '06', title: 'Technology Stack & Novelty', sub: 'Underlying tech, unique algorithms & IP/patent feasibility' },
-  { num: '07', title: 'Market Opportunity (TAM / SAM / SOM)', sub: 'Total addressable market size & industry growth trends' },
-  { num: '08', title: 'Business & Monetization Model', sub: 'Revenue streams, pricing structure & customer acquisition' },
-  { num: '09', title: 'Competitive Landscape & Advantage', sub: 'Direct & indirect rivals, and your defensible moat' },
-  { num: '10', title: 'Current Traction & Milestones', sub: 'Prototype stage, pilot results & 6-month roadmap' },
-  { num: '11', title: 'Team Roster & Faculty Guide', sub: 'Student roles, assigned mentor & faculty credentials' },
-  { num: '12', title: 'The Ask & Incubation Requirements', sub: 'Seed grant funding ask, lab hardware & incubation support' },
+  { num: '01', title: 'Project Idea Presentation (Cover Slide)', sub: 'From Idea → Problem → Solution → Impact • Name, Programme/School, Division/Roll No. & Faculty Mentor' },
+  { num: '02', title: '1. Project Snapshot', sub: 'Short meaningful Project Title, Team Members (Name, Roll No., Program, Division), School/Dept & Mentor' },
+  { num: '03', title: '2. Problem Statement', sub: 'Core problem, why it needs solving, Target Users / Beneficiaries & supporting evidence / observation' },
+  { num: '04', title: '3. Research Analysis', sub: 'Research objective, methods/sources (data, patents, field study), key findings & research gap / opportunity' },
+  { num: '05', title: '4. Comparative Analysis', sub: 'Feature-by-feature comparison vs. existing solutions, Why It Matters & End-to-End solution advantage' },
+  { num: '06', title: '5. Proposed Solution', sub: 'Solution overview, how it works, main features, differentiator, one-line pitch & key innovation' },
+  { num: '07', title: '6. Technology & Resources', sub: 'Hardware (sensors/devices with quantities), Software / Platforms (apps, cloud, AI/ML, DB) & Skills / Support' },
+  { num: '08', title: '7. Methodology / Workflow', sub: '5-step journey (01 Research → 02 Design → 03 Build → 04 Test → 05 Deploy) & Week / Month timeline' },
+  { num: '09', title: '8. Expected Outcomes & Impact', sub: 'Concrete deliverables (prototype/app/device/model) & measurable social, educational, user & business impact' },
+  { num: '10', title: '9. Budget & Funding Requirement', sub: 'Itemized estimate in ₹ (Hardware, Software, Materials, Travel/Testing, Total) & funding justification' },
+  { num: '11', title: '10. Challenges, Risks & Mitigation', sub: 'Key risks (Technical, Financial, Time, Safety, Adoption), possible impact & practical mitigation plan' },
+  { num: '12', title: 'Project in One Minute (Closing & Q&A)', sub: 'Problem → Solution → Innovation → Impact summary, why it should be supported & Questions / Discussion' },
 ];
 
 function createEmptyMember(dept: string): TeamMemberDraft {
   return {
     name: '',
-    className: '',
+    phone: '',
     roll: '',
     dept,
-    batch: '',
+    email: '',
     year: '',
     photo: '',
   };
@@ -149,6 +149,42 @@ export default function PublicRegistration({ link, mentors = [] }: PublicRegistr
   const [teamSize, setTeamSize] = useState(1);
   const [members, setMembers] = useState<TeamMemberDraft[]>(() => [createEmptyMember('')]);
   const [mentorName, setMentorName] = useState('');
+  const [mentorDropdownOpen, setMentorDropdownOpen] = useState(false);
+  const [mentorSearchQuery, setMentorSearchQuery] = useState('');
+  const mentorDropdownRef = useRef<HTMLDivElement | null>(null);
+  const mentorSearchInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    function handleOutsideClick(e: MouseEvent) {
+      if (mentorDropdownRef.current && !mentorDropdownRef.current.contains(e.target as Node)) {
+        setMentorDropdownOpen(false);
+      }
+    }
+    function handleEscape(e: KeyboardEvent) {
+      if (e.key === 'Escape') setMentorDropdownOpen(false);
+    }
+    if (mentorDropdownOpen) {
+      document.addEventListener('mousedown', handleOutsideClick);
+      document.addEventListener('keydown', handleEscape);
+      setTimeout(() => mentorSearchInputRef.current?.focus(), 0);
+    }
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideClick);
+      document.removeEventListener('keydown', handleEscape);
+    };
+  }, [mentorDropdownOpen]);
+
+  const selectedMentorOption = mentorOptions.find((m) => m.name === mentorName);
+  const filteredMentorOptions = mentorOptions.filter((m) => {
+    const q = mentorSearchQuery.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      m.name.toLowerCase().includes(q) ||
+      (m.label || '').toLowerCase().includes(q) ||
+      (m.department || '').toLowerCase().includes(q) ||
+      (m.designation || '').toLowerCase().includes(q)
+    );
+  });
   const [category, setCategory] = useState('AI / Productivity');
   const [otherCategory, setOtherCategory] = useState('');
   const [description, setDescription] = useState('');
@@ -292,11 +328,11 @@ export default function PublicRegistration({ link, mentors = [] }: PublicRegistr
 
     const teamMembers: Array<{
       name: string;
-      class: string;
+      phone: string;
+      email: string;
       student_id: string;
       roll_number: string;
       department: string;
-      batch: string;
       academic_year: string;
       avatar_img: string;
       role: string;
@@ -307,10 +343,10 @@ export default function PublicRegistration({ link, mentors = [] }: PublicRegistr
 
     visibleMembers.forEach((m, idx) => {
       const mName = m.name.trim();
-      const mClass = m.className.trim();
+      const mPhone = m.phone.trim();
       const mRoll = m.roll.trim();
       const mDept = m.dept || department;
-      const mBatch = m.batch.trim();
+      const mEmail = m.email.trim();
       const mYear = m.year.trim();
       const isLead = idx === 0;
 
@@ -318,18 +354,18 @@ export default function PublicRegistration({ link, mentors = [] }: PublicRegistr
         missingPhotoMember = idx + 1;
       }
 
-      if (isLead && (!mName || !mClass || !mRoll || !mDept || !mYear)) {
+      if (isLead && (!mName || !mPhone || !mRoll || !mDept || !mEmail || !mYear)) {
         hasEmptyRequired = true;
       }
 
       if (mName) {
         teamMembers.push({
           name: mName,
-          class: mClass,
+          phone: mPhone,
+          email: mEmail,
           student_id: mRoll || `2021-IT-00${idx + 1}`,
           roll_number: mRoll || `2021-IT-00${idx + 1}`,
           department: mDept,
-          batch: mBatch,
           academic_year: mYear,
           avatar_img: m.photo || '',
           role: isLead ? 'Project Lead & System Architect' : 'Contributor',
@@ -355,7 +391,7 @@ export default function PublicRegistration({ link, mentors = [] }: PublicRegistr
     }
 
     if (hasEmptyRequired || teamMembers.length === 0) {
-      alert('Please complete all required Project Lead details (Name, Class, Roll No., Department, and Academic Year).');
+      alert('Please complete all required Project Lead details (Name, Contact Number, Roll No., Department, Email Id, and Academic Year).');
       return;
     }
 
@@ -367,10 +403,11 @@ export default function PublicRegistration({ link, mentors = [] }: PublicRegistr
     formData.append('title', trimmedTitle);
     formData.append('tagline', trimmedTagline);
     formData.append('lead_name', resolvedLead.name);
+    formData.append('lead_phone', resolvedLead.phone);
+    formData.append('lead_email', resolvedLead.email);
     formData.append('lead_roll_number', resolvedLead.roll_number);
     formData.append('lead_student_id', resolvedLead.roll_number);
     formData.append('lead_department', resolvedLead.department);
-    formData.append('lead_class', resolvedLead.class);
     formData.append('department', resolvedLead.department);
     formData.append('team_size', String(teamSize));
     formData.append('mentor_name', mentorName);
@@ -409,10 +446,10 @@ export default function PublicRegistration({ link, mentors = [] }: PublicRegistr
           submissionTime: data.submission_time || new Date().toLocaleString(),
           members: teamMembers.map((tm) => ({
             name: tm.name,
-            className: tm.class,
+            phone: tm.phone,
             rollNumber: tm.roll_number,
             department: tm.department,
-            batch: tm.batch,
+            email: tm.email,
             academicYear: tm.academic_year,
             photo: tm.avatar_img,
             isLead: tm.is_lead === 1,
@@ -1161,7 +1198,7 @@ export default function PublicRegistration({ link, mentors = [] }: PublicRegistr
                 }`}
               >
                 {confirmation.members.map((member, idx) => {
-                  const metaLine = [member.rollNumber, member.className, member.batch]
+                  const metaLine = [member.rollNumber, member.phone, member.email]
                     .filter(Boolean)
                     .join(' • ');
                   const academicLine = [member.department, member.academicYear]
@@ -1439,10 +1476,10 @@ export default function PublicRegistration({ link, mentors = [] }: PublicRegistr
                   </div>
                   <div style={{ minWidth: 0, flex: 1 }}>
                     <div style={{ fontSize: '13px', fontWeight: 700, color: '#0F172A', lineHeight: 1.2 }}>
-                      Upload Pitch Deck PPT
+                      Upload Pitch Deck PPT / PDF
                     </div>
                     <div style={{ fontSize: '11px', color: '#64748B', marginTop: '2px' }}>
-                      Tap to browse (.pptx, .pdf) • Max 25 MB / 12 Slides
+                      Tap to browse (.pdf recommended, .pptx, .ppt) • Max 25 MB / 12 Slides
                     </div>
                   </div>
                 </div>
@@ -1640,7 +1677,7 @@ export default function PublicRegistration({ link, mentors = [] }: PublicRegistr
             <div className="form-group">
               <label
                 className="form-label"
-                htmlFor="applyMentor"
+                htmlFor="applyMentorTrigger"
                 style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
               >
                 <svg
@@ -1658,20 +1695,189 @@ export default function PublicRegistration({ link, mentors = [] }: PublicRegistr
                 </svg>
                 <span>Select Mentor</span>
               </label>
-              <select
-                id="applyMentor"
-                name="mentor_name"
-                className="form-select"
-                value={mentorName}
-                onChange={(e) => setMentorName(e.target.value)}
-              >
-                <option value="">No Mentor Selected</option>
-                {mentorOptions.map((m) => (
-                  <option key={m.name} value={m.name}>
-                    {m.label}
-                  </option>
-                ))}
-              </select>
+              <div ref={mentorDropdownRef} style={{ position: 'relative' }}>
+                <input type="hidden" id="applyMentor" name="mentor_name" value={mentorName} />
+                <button
+                  type="button"
+                  id="applyMentorTrigger"
+                  className="form-select"
+                  aria-haspopup="listbox"
+                  aria-expanded={mentorDropdownOpen}
+                  onClick={() => setMentorDropdownOpen((open) => !open)}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: '8px',
+                    textAlign: 'left',
+                    cursor: 'pointer',
+                    borderColor: mentorDropdownOpen ? '#7B1113' : undefined,
+                    boxShadow: mentorDropdownOpen ? '0 0 0 3px rgba(123, 17, 19, 0.12)' : undefined,
+                  }}
+                >
+                  <span
+                    style={{
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                      whiteSpace: 'nowrap',
+                      color: mentorName ? '#0F172A' : '#475569',
+                      fontWeight: mentorName ? 600 : 500,
+                    }}
+                  >
+                    {selectedMentorOption?.label || mentorName || 'No Mentor Selected'}
+                  </span>
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="#64748B"
+                    strokeWidth="2.4"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    style={{
+                      flexShrink: 0,
+                      transform: mentorDropdownOpen ? 'rotate(180deg)' : 'rotate(0deg)',
+                      transition: 'transform 0.15s ease',
+                    }}
+                  >
+                    <polyline points="6 9 12 15 18 9" />
+                  </svg>
+                </button>
+
+                {mentorDropdownOpen && (
+                  <div
+                    role="listbox"
+                    style={{
+                      position: 'absolute',
+                      top: 'calc(100% + 5px)',
+                      left: 0,
+                      right: 0,
+                      zIndex: 60,
+                      background: '#FFFFFF',
+                      border: '1.5px solid #E2E8F0',
+                      borderRadius: '12px',
+                      boxShadow: '0 14px 32px -6px rgba(15, 23, 42, 0.18)',
+                      overflow: 'hidden',
+                    }}
+                  >
+                    <div
+                      style={{
+                        padding: '8px',
+                        borderBottom: '1px solid #F1F5F9',
+                        background: '#FFFDFB',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '7px',
+                      }}
+                    >
+                      <svg
+                        width="14"
+                        height="14"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="#7B1113"
+                        strokeWidth="2.2"
+                        style={{ flexShrink: 0 }}
+                      >
+                        <circle cx="11" cy="11" r="8" />
+                        <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                      </svg>
+                      <input
+                        ref={mentorSearchInputRef}
+                        type="search"
+                        value={mentorSearchQuery}
+                        onChange={(e) => setMentorSearchQuery(e.target.value)}
+                        placeholder="Search faculty mentor by name or dept..."
+                        style={{
+                          width: '100%',
+                          border: '1px solid #E2E8F0',
+                          borderRadius: '8px',
+                          padding: '6px 9px',
+                          fontSize: '12.5px',
+                          color: '#0F172A',
+                          outline: 'none',
+                          background: '#FFFFFF',
+                          fontFamily: 'inherit',
+                        }}
+                      />
+                    </div>
+                    <div style={{ maxHeight: '210px', overflowY: 'auto', padding: '5px' }}>
+                      <button
+                        type="button"
+                        role="option"
+                        aria-selected={mentorName === ''}
+                        onClick={() => {
+                          setMentorName('');
+                          setMentorDropdownOpen(false);
+                          setMentorSearchQuery('');
+                        }}
+                        style={{
+                          width: '100%',
+                          textAlign: 'left',
+                          padding: '8px 10px',
+                          border: 'none',
+                          borderRadius: '8px',
+                          fontSize: '12.5px',
+                          fontWeight: mentorName === '' ? 700 : 500,
+                          color: mentorName === '' ? '#7B1113' : '#475569',
+                          background: mentorName === '' ? '#FEF2F2' : 'transparent',
+                          cursor: 'pointer',
+                          fontFamily: 'inherit',
+                        }}
+                      >
+                        No Mentor Selected
+                      </button>
+
+                      {filteredMentorOptions.length === 0 ? (
+                        <div
+                          style={{
+                            padding: '12px 10px',
+                            fontSize: '12px',
+                            color: '#64748B',
+                            textAlign: 'center',
+                          }}
+                        >
+                          No matching faculty mentor found
+                        </div>
+                      ) : (
+                        filteredMentorOptions.map((m) => {
+                          const isSelected = mentorName === m.name;
+                          return (
+                            <button
+                              key={m.name}
+                              type="button"
+                              role="option"
+                              aria-selected={isSelected}
+                              onClick={() => {
+                                setMentorName(m.name);
+                                setMentorDropdownOpen(false);
+                                setMentorSearchQuery('');
+                              }}
+                              style={{
+                                width: '100%',
+                                textAlign: 'left',
+                                padding: '8px 10px',
+                                border: 'none',
+                                borderRadius: '8px',
+                                fontSize: '12.5px',
+                                fontWeight: isSelected ? 700 : 500,
+                                color: isSelected ? '#7B1113' : '#0F172A',
+                                background: isSelected ? '#FEF2F2' : 'transparent',
+                                cursor: 'pointer',
+                                fontFamily: 'inherit',
+                                lineHeight: 1.35,
+                              }}
+                            >
+                              {m.label}
+                            </button>
+                          );
+                        })
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
 
             {/* Field 6: Category / Project Type */}
@@ -2093,14 +2299,15 @@ export default function PublicRegistration({ link, mentors = [] }: PublicRegistr
                             className="form-label"
                             style={{ fontSize: '10.5px', marginBottom: '2px', fontWeight: 700, color: '#334155' }}
                           >
-                            Class *
+                            Contact Number *
                           </label>
                           <input
-                            type="text"
-                            className="form-input apply-member-class"
-                            placeholder="e.g. Second Year"
-                            value={m.className}
-                            onChange={(e) => updateMemberField(idx, 'className', e.target.value)}
+                            type="tel"
+                            inputMode="tel"
+                            className="form-input apply-member-phone"
+                            placeholder="e.g. 9876543210"
+                            value={m.phone}
+                            onChange={(e) => updateMemberField(idx, 'phone', e.target.value)}
                             required
                             style={{
                               padding: '5px 8px',
@@ -2172,21 +2379,22 @@ export default function PublicRegistration({ link, mentors = [] }: PublicRegistr
                         </div>
                       </div>
 
-                      {/* Row 3: Batch and Academic Year */}
+                      {/* Row 3: Email Id and Academic Year */}
                       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
                         <div>
                           <label
                             className="form-label"
                             style={{ fontSize: '10.5px', marginBottom: '2px', fontWeight: 700, color: '#334155' }}
                           >
-                            Batch <span style={{ fontWeight: 500, color: '#94A3B8' }}>(Optional)</span>
+                            Email Id *
                           </label>
                           <input
-                            type="text"
-                            className="form-input apply-member-batch"
-                            placeholder="e.g. Batch B"
-                            value={m.batch}
-                            onChange={(e) => updateMemberField(idx, 'batch', e.target.value)}
+                            type="email"
+                            className="form-input apply-member-email"
+                            placeholder="e.g. gautam@gmail.com"
+                            value={m.email}
+                            onChange={(e) => updateMemberField(idx, 'email', e.target.value)}
+                            required
                             style={{
                               padding: '5px 8px',
                               fontSize: '11.5px',
@@ -2456,12 +2664,12 @@ export default function PublicRegistration({ link, mentors = [] }: PublicRegistr
                     width: '28px',
                     height: '28px',
                     borderRadius: '8px',
-                    background: '#EFF6FF',
-                    color: '#2563EB',
+                    background: '#FDF2F2',
+                    color: '#7B1113',
                     display: 'inline-flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    border: '1px solid #BFDBFE',
+                    border: '1px solid #FECDD3',
                   }}
                 >
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3">
@@ -2475,7 +2683,7 @@ export default function PublicRegistration({ link, mentors = [] }: PublicRegistr
                 </h3>
               </div>
               <p style={{ margin: '3px 0 0 0', fontSize: '11.5px', color: '#64748B' }}>
-                Mandatory guidelines for IIBC Incubation Review Committee
+                Atharva University Mumbai • Student Project / Project Friday 12-Slide Format
               </p>
             </div>
             <button
@@ -2519,9 +2727,9 @@ export default function PublicRegistration({ link, mentors = [] }: PublicRegistr
                     width: '30px',
                     height: '30px',
                     borderRadius: '8px',
-                    background: '#EFF6FF',
-                    border: '1px solid #BFDBFE',
-                    color: '#2563EB',
+                    background: '#FDF2F2',
+                    border: '1px solid #FECDD3',
+                    color: '#7B1113',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -2537,7 +2745,7 @@ export default function PublicRegistration({ link, mentors = [] }: PublicRegistr
                     Max 12 Slides
                   </div>
                   <div style={{ fontSize: '10px', color: '#64748B', fontWeight: 500 }}>
-                    Strict pitch limit
+                    University PPT standard
                   </div>
                 </div>
               </div>
@@ -2558,9 +2766,9 @@ export default function PublicRegistration({ link, mentors = [] }: PublicRegistr
                     width: '30px',
                     height: '30px',
                     borderRadius: '8px',
-                    background: '#F5F3FF',
-                    border: '1px solid #DDD6FE',
-                    color: '#7C3AED',
+                    background: '#FFFBEB',
+                    border: '1px solid #FDE68A',
+                    color: '#B45309',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -2576,7 +2784,7 @@ export default function PublicRegistration({ link, mentors = [] }: PublicRegistr
                     Max 25 MB
                   </div>
                   <div style={{ fontSize: '10px', color: '#64748B', fontWeight: 500 }}>
-                    .pptx • .ppt • .pdf
+                    .pdf (recommended) • .pptx • .ppt
                   </div>
                 </div>
               </div>
@@ -2587,13 +2795,13 @@ export default function PublicRegistration({ link, mentors = [] }: PublicRegistr
               style={{
                 fontSize: '11px',
                 fontWeight: 800,
-                color: '#64748B',
+                color: '#7B1113',
                 textTransform: 'uppercase',
                 letterSpacing: '0.05em',
                 marginBottom: '8px',
               }}
             >
-              Recommended 12-Slide Flow
+              Mandatory 12-Slide College Format
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>

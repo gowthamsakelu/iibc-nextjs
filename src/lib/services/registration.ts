@@ -375,13 +375,14 @@ export async function submitPublicRegistration(
     for (const mem of teamMembers.slice(0, 3)) {
       if (mem && String(mem.name || '').trim()) {
         await client.query(
-          `INSERT INTO team_members (project_id, name, role, email, department, is_lead, avatar_img, avatar_color, student_id, roll_number, class, batch, academic_year)
-           VALUES ($1, $2, $3, $4, $5, FALSE, $6, 'blue', $7, $8, $9, $10, $11)`,
+          `INSERT INTO team_members (project_id, name, role, email, phone, department, is_lead, avatar_img, avatar_color, student_id, roll_number, class, batch, academic_year)
+           VALUES ($1, $2, $3, $4, $5, $6, FALSE, $7, 'blue', $8, $9, $10, $11, $12)`,
           [
             projectId,
             String(mem.name).trim(),
             String(mem.role || 'Team Member'),
             mem.email ? String(mem.email) : null,
+            mem.phone ? String(mem.phone) : null,
             String(mem.department || department),
             mem.avatar_img ? String(mem.avatar_img) : null,
             mem.student_id ? String(mem.student_id) : null,

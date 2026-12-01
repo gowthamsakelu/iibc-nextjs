@@ -6,16 +6,13 @@ import { useSearchParams } from 'next/navigation';
 function LoginFormInner() {
   const searchParams = useSearchParams();
   const redirectParam = searchParams.get('redirect') || '/projects';
-  const loggedOut = searchParams.get('logged_out') === '1';
 
   const [userId, setUserId] = useState('');
   const [password, setPassword] = useState('');
   const [showPwd, setShowPwd] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const [success, setSuccess] = useState(
-    loggedOut ? 'You have been signed out securely.' : ''
-  );
+  const [success, setSuccess] = useState('');
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -38,8 +35,10 @@ function LoginFormInner() {
         setLoading(false);
         return;
       }
-      setSuccess(data.message || 'Login successful. Redirecting...');
-      window.location.href = data.redirect || '/projects';
+      setSuccess(data.message || 'Login details matched! Signing you in...');
+      setTimeout(() => {
+        window.location.href = data.redirect || '/projects';
+      }, 450);
     } catch {
       setError('Network error. Please try again.');
       setLoading(false);
@@ -52,24 +51,49 @@ function LoginFormInner() {
       style={{
         margin: 0,
         minHeight: '100vh',
-        background: 'linear-gradient(180deg, #FBF8F6 0%, #FFFFFF 100%)',
+        background: 'linear-gradient(135deg, #FBF6F3 0%, #F4ECE7 50%, #FFFFFF 100%)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
         fontFamily: "'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
         color: '#0F172A',
         boxSizing: 'border-box',
-        padding: '20px 16px',
+        padding: '24px 16px',
       }}
     >
       <style>{`
-        .login-card { width: 100%; max-width: 420px; background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 24px; box-shadow: 0 20px 40px -15px rgba(123, 17, 19, 0.1), 0 4px 12px rgba(15, 23, 42, 0.03); padding: 32px 28px; box-sizing: border-box; position: relative; overflow: hidden; }
-        .login-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 4px; background: linear-gradient(90deg, #7B1113 0%, #A8181D 45%, #EBA73C 100%); }
+        .login-card {
+          width: 100%;
+          max-width: 420px;
+          background: #FFFFFF;
+          border: 1px solid #E2E8F0;
+          border-radius: 24px;
+          box-shadow: 0 20px 45px -15px rgba(123, 17, 19, 0.14), 0 4px 14px rgba(15, 23, 42, 0.04);
+          padding: 32px 28px;
+          box-sizing: border-box;
+          position: relative;
+          overflow: hidden;
+          display: flex;
+          flex-direction: column;
+        }
+        .login-card::before {
+          content: '';
+          position: absolute;
+          top: 0;
+          left: 0;
+          right: 0;
+          height: 4px;
+          background: linear-gradient(90deg, #7B1113 0%, #A8181D 45%, #EBA73C 100%);
+          z-index: 2;
+        }
+        .login-desktop-hero { display: none; }
+        .login-form-header { display: none; }
+        .login-form-pane { width: 100%; box-sizing: border-box; }
         .login-brand { text-align: center; margin-bottom: 24px; }
         .login-brand-logo-box { max-width: 150px; margin: 0 auto 8px auto; }
         .login-title { font-size: 20px; font-weight: 800; color: #7B1113; margin: 0 0 4px 0; letter-spacing: -0.02em; }
         .login-subtitle { font-size: 12.5px; color: #64748B; margin: 0; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
-        .login-alert { padding: 12px 14px; border-radius: 12px; font-size: 13px; margin-bottom: 20px; display: flex; align-items: center; gap: 10px; line-height: 1.4; }
+        .login-alert { padding: 12px 14px; border-radius: 12px; font-size: 13px; margin-bottom: 20px; display: flex; align-items: center; gap: 10px; line-height: 1.4; font-weight: 600; }
         .login-alert.error { background-color: #FEF2F2; border: 1px solid #FECACA; color: #B91C1C; }
         .login-alert.success { background-color: #F0FDF4; border: 1px solid #BBF7D0; color: #15803D; }
         .form-group-login { margin-bottom: 18px; }
@@ -82,21 +106,197 @@ function LoginFormInner() {
         .btn-login-submit { width: 100%; height: 48px; background: linear-gradient(135deg, #7B1113 0%, #5A0005 100%); color: #FFFFFF; border: 1px solid #EBA73C; border-radius: 14px; font-size: 15px; font-weight: 700; font-family: inherit; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; box-shadow: 0 4px 14px rgba(123, 17, 19, 0.35); transition: all 0.2s ease; margin-top: 24px; }
         .btn-login-submit:hover { background: #5A0005; transform: translateY(-1px); }
         .btn-login-submit:disabled { opacity: 0.7; cursor: not-allowed; transform: none; }
-        .login-footer-meta { text-align: center; margin-top: 24px; padding-top: 18px; border-top: 1px solid #F1F5F9; font-size: 11.5px; color: #94A3B8; font-weight: 500; }
+        .login-footer-meta { text-align: center; margin-top: 24px; padding-top: 18px; border-top: 1px solid #F1F5F9; font-size: 11.5px; color: #94A3B8; font-weight: 600; }
+
+        @media (min-width: 860px) {
+          .login-body {
+            padding: 36px 24px !important;
+          }
+          .login-card {
+            max-width: 920px;
+            flex-direction: row;
+            padding: 0;
+            min-height: 540px;
+            border-radius: 26px;
+            box-shadow: 0 28px 60px -18px rgba(123, 17, 19, 0.2), 0 8px 20px rgba(15, 23, 42, 0.05);
+          }
+          .login-desktop-hero {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            width: 45%;
+            background: linear-gradient(145deg, #7B1113 0%, #58090B 55%, #3B0406 100%);
+            color: #FFFFFF;
+            padding: 44px 36px;
+            position: relative;
+            overflow: hidden;
+            box-sizing: border-box;
+          }
+          .login-desktop-hero::after {
+            content: '';
+            position: absolute;
+            width: 280px;
+            height: 280px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(235, 167, 60, 0.2) 0%, rgba(235, 167, 60, 0) 70%);
+            bottom: -90px;
+            right: -70px;
+            pointer-events: none;
+          }
+          .login-hero-logo-card {
+            width: 148px;
+            background: #FFFFFF;
+            border-radius: 20px;
+            padding: 12px 14px;
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.22);
+            border: 1.5px solid rgba(235, 167, 60, 0.55);
+            margin-bottom: 22px;
+          }
+          .login-hero-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(235, 167, 60, 0.16);
+            border: 1px solid rgba(235, 167, 60, 0.45);
+            color: #FDE68A;
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            padding: 5px 12px;
+            border-radius: 9999px;
+            margin-bottom: 14px;
+          }
+          .login-hero-title {
+            font-size: 25px;
+            font-weight: 800;
+            color: #FFFFFF;
+            margin: 0 0 8px 0;
+            line-height: 1.2;
+            letter-spacing: -0.02em;
+          }
+          .login-hero-desc {
+            font-size: 13.5px;
+            color: rgba(255, 255, 255, 0.8);
+            margin: 0;
+            line-height: 1.55;
+          }
+          .login-hero-points {
+            margin-top: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+          }
+          .login-hero-point {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 12.5px;
+            font-weight: 600;
+            color: rgba(255, 255, 255, 0.9);
+          }
+          .login-hero-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #EBA73C;
+            flex-shrink: 0;
+          }
+          .login-hero-footer {
+            font-size: 12px;
+            font-weight: 700;
+            color: rgba(253, 230, 138, 0.9);
+            letter-spacing: 0.03em;
+            padding-top: 18px;
+            border-top: 1px solid rgba(255, 255, 255, 0.14);
+          }
+          .login-form-pane {
+            width: 55%;
+            padding: 46px 44px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+          }
+          .login-brand {
+            display: none;
+          }
+          .login-form-header {
+            display: block;
+            margin-bottom: 26px;
+          }
+          .login-form-header h2 {
+            font-size: 22px;
+            font-weight: 800;
+            color: #0F172A;
+            margin: 0 0 6px 0;
+            letter-spacing: -0.02em;
+          }
+          .login-form-header p {
+            font-size: 13.5px;
+            color: #64748B;
+            margin: 0;
+            font-weight: 500;
+          }
+          .login-footer-meta {
+            display: none;
+          }
+        }
       `}</style>
 
       <div className="login-card">
-        <div className="login-brand">
-          <div className="login-brand-logo-box">
-            <img
-              src="/assets/images/atharva_university_logo.jpg"
-              alt="Atharva University Mumbai"
-              style={{ width: '100%', display: 'block', margin: '0 auto' }}
-            />
+        {/* Desktop Left Brand Panel */}
+        <div className="login-desktop-hero">
+          <div style={{ position: 'relative', zIndex: 1 }}>
+            <div className="login-hero-logo-card">
+              <img
+                src="/assets/images/atharva_university_logo.jpg"
+                alt="Atharva University Mumbai"
+                style={{ width: '100%', display: 'block', margin: '0 auto' }}
+              />
+            </div>
+            <div className="login-hero-pill">CRM PANEL</div>
+            <h1 className="login-hero-title">Atharva University Mumbai</h1>
+            <p className="login-hero-desc">
+              Centralized incubation workspace for student venture portfolios, faculty mentorship, and proposal reviews.
+            </p>
+            <div className="login-hero-points">
+              <div className="login-hero-point">
+                <span className="login-hero-dot" />
+                <span>Startup Pipeline &amp; Stage Evaluation</span>
+              </div>
+              <div className="login-hero-point">
+                <span className="login-hero-dot" />
+                <span>Live Faculty Mentor Directory</span>
+              </div>
+              <div className="login-hero-point">
+                <span className="login-hero-dot" />
+                <span>Pitch Decks, Seed Grants &amp; Assets</span>
+              </div>
+            </div>
           </div>
-          <h1 className="login-title">Atharva University Mumbai</h1>
-          <p className="login-subtitle">CRM PANEL</p>
+          <div className="login-hero-footer" style={{ position: 'relative', zIndex: 1 }}>
+            Powered by IIBC
+          </div>
         </div>
+
+        {/* Right / Mobile Form Pane */}
+        <div className="login-form-pane">
+          <div className="login-brand">
+            <div className="login-brand-logo-box">
+              <img
+                src="/assets/images/atharva_university_logo.jpg"
+                alt="Atharva University Mumbai"
+                style={{ width: '100%', display: 'block', margin: '0 auto' }}
+              />
+            </div>
+            <h1 className="login-title">Atharva University Mumbai</h1>
+            <p className="login-subtitle">CRM PANEL</p>
+          </div>
+
+          <div className="login-form-header">
+            <h2>Sign In</h2>
+            <p>Enter your User ID and password to access the CRM panel.</p>
+          </div>
 
         {error && (
           <div className="login-alert error" role="alert">
@@ -205,8 +405,9 @@ function LoginFormInner() {
           </button>
         </form>
 
-        <div className="login-footer-meta">
-          <div>Powered by IIBC</div>
+          <div className="login-footer-meta">
+            <div>Powered by IIBC</div>
+          </div>
         </div>
       </div>
     </div>

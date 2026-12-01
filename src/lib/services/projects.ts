@@ -38,6 +38,8 @@ export interface ProjectRecord {
   funding_amount: string;
   pitch_deck_file: string;
   pitch_deck_url?: string;
+  pitch_deck_type?: string;
+  pitch_deck_size?: number;
   evaluation_remarks: string;
   project_note: string;
   abstract: string | null;
@@ -174,6 +176,42 @@ export async function getProjectCounts() {
   return counts;
 }
 
+function applyPitchDeckDoc(
+  project: ProjectRecord,
+  docs: Array<Record<string, unknown>>
+) {
+  if (docs.length > 0) {
+    const pitchDoc =
+      docs.find((d) => String(d.document_type || '') === 'pitch_deck') ||
+      docs.find((d) => String(d.original_name || '').toLowerCase().endsWith('.pdf')) ||
+      docs[0];
+    if (pitchDoc) {
+      const origName = String(pitchDoc.original_name || project.pitch_deck_file || 'Pitch_Deck.pdf');
+      const storedName = String(pitchDoc.stored_filename || '').trim();
+      const mime = String(pitchDoc.mime_type || '').toLowerCase();
+      const extFromName = (origName.split('.').pop() || '').toLowerCase();
+      const extFromStored = (storedName.split('.').pop() || '').toLowerCase();
+      const resolvedExt =
+        mime.includes('pdf') || extFromName === 'pdf' || extFromStored === 'pdf'
+          ? 'pdf'
+          : extFromName || extFromStored || 'pptx';
+
+      project.pitch_deck_file = origName;
+      if (storedName) {
+        project.pitch_deck_url = `/api/uploads/registrations/${storedName}`;
+      }
+      project.pitch_deck_type = resolvedExt;
+      project.pitch_deck_size = Number(pitchDoc.file_size || 0);
+      return;
+    }
+  }
+
+  if (project.pitch_deck_file.toLowerCase().endsWith('.pdf')) {
+    project.pitch_deck_url = '/assets/samples/reg_sample_presentation.pdf';
+    project.pitch_deck_type = 'pdf';
+  }
+}
+
 export async function listProjects(filters: {
   stage?: string;
   search?: string;
@@ -183,6 +221,26 @@ export async function listProjects(filters: {
 } = {}): Promise<ProjectRecord[]> {
   const rows = await query(`SELECT * FROM projects ORDER BY id DESC`);
   let list = rows.map(formatProject);
+
+  if (list.length > 0) {
+    const projectIds = list.map((p) => p.id);
+    const docRows = await query(
+      `SELECT id, project_id, original_name, stored_filename, file_path, file_size, mime_type, document_type, created_at
+       FROM registration_documents
+       WHERE project_id = ANY($1::int[])
+       ORDER BY id DESC`,
+      [projectIds]
+    );
+    const docsByProject = new Map<number, Array<Record<string, unknown>>>();
+    for (const d of docRows) {
+      const pid = Number(d.project_id);
+      if (!docsByProject.has(pid)) docsByProject.set(pid, []);
+      docsByProject.get(pid)!.push(d);
+    }
+    for (const p of list) {
+      applyPitchDeckDoc(p, docsByProject.get(p.id) || []);
+    }
+  }
 
   const showArchived = filters.archived === '1' || (filters.stage || '').toLowerCase() === 'archived';
   if (showArchived) {
@@ -289,20 +347,17 @@ export async function getProjectDetail(id: number) {
 
   const docs = await query(
     `SELECT id, original_name, stored_filename, file_path, file_size, mime_type, document_type, created_at
-     FROM registration_documents WHERE project_id = $1 ORDER BY id DESC`,
+     FROM registration_documents
+     WHERE project_id = $1
+        OR registration_id IN (SELECT id FROM project_registrations WHERE project_id = $1)
+     ORDER BY id DESC`,
     [id]
   );
 
   if (docs.length > 0) {
     project.documents = docs;
-    const pitchDoc = docs.find((d) => String(d.document_type || '') === 'pitch_deck') || docs[0];
-    if (pitchDoc) {
-      project.pitch_deck_file = String(pitchDoc.original_name || project.pitch_deck_file);
-      project.pitch_deck_url = `/storage/uploads/registrations/${pitchDoc.stored_filename}`;
-    }
-  } else if (project.pitch_deck_file.toLowerCase().endsWith('.pdf')) {
-    project.pitch_deck_url = '/assets/samples/reg_sample_presentation.pdf';
   }
+  applyPitchDeckDoc(project, docs);
 
   return { project, criteria, updates, team };
 }

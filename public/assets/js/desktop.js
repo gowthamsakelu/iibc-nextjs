@@ -56,6 +56,10 @@
                         department: firstVisible.getAttribute('data-department') || 'BE',
                         stage: firstVisible.getAttribute('data-stage') || 'Applied',
                         team_size: Number(firstVisible.getAttribute('data-team-size') || 1),
+                        pitch_deck_file: firstVisible.getAttribute('data-pitch-file') || '',
+                        pitch_deck_url: firstVisible.getAttribute('data-pitch-url') || '',
+                        pitch_deck_type: firstVisible.getAttribute('data-pitch-type') || '',
+                        pitch_deck_size: Number(firstVisible.getAttribute('data-pitch-size') || 0),
                         allotted_assets: []
                     };
                     try {
@@ -712,50 +716,176 @@
             preview.innerHTML = html;
         },
 
+        _deckRenderSeq: 0,
+        activePdfUrl: '',
+
+        async ensurePdfJs() {
+            if (!window.pdfjsLib) {
+                for (let i = 0; i < 35; i++) {
+                    await new Promise((r) => setTimeout(r, 100));
+                    if (window.pdfjsLib) break;
+                }
+            }
+            if (window.pdfjsLib && !window.pdfjsLib.GlobalWorkerOptions.workerSrc) {
+                window.pdfjsLib.GlobalWorkerOptions.workerSrc = '/assets/vendor/pdfjs/pdf.worker.min.js';
+            }
+            return window.pdfjsLib || null;
+        },
+
+        formatDeckSize(bytes) {
+            const b = Number(bytes || 0);
+            if (!b || b <= 0) return '';
+            if (b >= 1024 * 1024) return `(${(b / (1024 * 1024)).toFixed(1)} MB)`;
+            return `(${Math.max(1, Math.round(b / 1024))} KB)`;
+        },
+
+        resolveProjectDeckInfo(project) {
+            const docs = Array.isArray(project?.documents) ? project.documents : [];
+            const pitchDoc =
+                docs.find((d) => String(d.document_type || '') === 'pitch_deck') ||
+                docs.find((d) => String(d.original_name || '').toLowerCase().endsWith('.pdf')) ||
+                docs[0] ||
+                null;
+
+            const fileName =
+                project?.pitch_deck_file ||
+                pitchDoc?.original_name ||
+                `${(project?.title || 'Project').replace(/\s+/g, '_')}_Pitch_Deck.pptx`;
+
+            let fileUrl = project?.pitch_deck_url || '';
+            if (!fileUrl && pitchDoc?.stored_filename) {
+                fileUrl = `/api/uploads/registrations/${pitchDoc.stored_filename}`;
+            }
+            if (fileUrl.startsWith('/storage/uploads/registrations/')) {
+                fileUrl = fileUrl.replace('/storage/uploads/registrations/', '/api/uploads/registrations/');
+            }
+
+            const mime = String(pitchDoc?.mime_type || '').toLowerCase();
+            const ext = (
+                project?.pitch_deck_type ||
+                fileName.split('.').pop() ||
+                (fileUrl ? fileUrl.split('.').pop() : '') ||
+                'pptx'
+            ).toLowerCase();
+            const isPdf =
+                ext === 'pdf' ||
+                fileName.toLowerCase().endsWith('.pdf') ||
+                fileUrl.toLowerCase().endsWith('.pdf') ||
+                mime.includes('pdf');
+            const fileSize = Number(project?.pitch_deck_size || pitchDoc?.file_size || 0);
+
+            return { fileName, fileUrl, ext, isPdf, fileSize };
+        },
+
         async renderSlideDeck(project) {
+            const seq = ++this._deckRenderSeq;
             this.currentSlideIndex = 1;
             this.activePdfDoc = null;
-            const fileName = project.pitch_deck_file || `${(project.title || 'Project').replace(/\s+/g, '_')}_Pitch_Deck.pptx`;
-            const fileUrl = project.pitch_deck_url || '';
-            const ext = (project.pitch_deck_type || fileName.split('.').pop() || 'pptx').toLowerCase();
+            this.activePdfUrl = '';
+
+            const { fileName, fileUrl, ext, isPdf, fileSize } = this.resolveProjectDeckInfo(project);
 
             const nameEl = document.getElementById('dtPitchDeckFileName');
+            const sizeEl = document.getElementById('dtPitchDeckFileSize');
             const badge = document.getElementById('dtPresBadge');
             const dlBtn = document.getElementById('dtBtnDownloadDeck');
             const carousel = document.getElementById('dtProjectSlideCarousel');
+            const vp = document.getElementById('dtFeaturedSlideViewport');
+            const cnt = document.getElementById('dtFeaturedSlideCounter');
+
             if (nameEl) nameEl.textContent = fileName;
+            if (sizeEl) sizeEl.textContent = this.formatDeckSize(fileSize);
             if (dlBtn) {
                 if (fileUrl) { dlBtn.href = fileUrl; dlBtn.download = fileName; dlBtn.style.display = 'inline-flex'; }
                 else dlBtn.style.display = 'none';
             }
 
-            if (ext === 'pdf' && fileUrl && window.pdfjsLib) {
+            if (isPdf && fileUrl) {
+                if (badge) badge.textContent = 'PDF • Loading...';
+                if (vp) {
+                    vp.innerHTML = `
+                        <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: #FFFFFF; font-size: 12px; font-weight: 600;">
+                            <div class="spinner" style="width: 22px; height: 22px; border: 2.5px solid rgba(255,255,255,0.25); border-top-color: #EBA73C; border-radius: 50%; animation: spin 0.8s linear infinite;"></div>
+                            <span>Loading presentation slides...</span>
+                        </div>
+                    `;
+                }
+
                 try {
-                    const doc = await pdfjsLib.getDocument(fileUrl).promise;
-                    this.activePdfDoc = doc;
-                    this.activeSlideCount = doc.numPages;
-                    if (badge) badge.textContent = `PDF • ${doc.numPages} Slides`;
-                    await this.renderPdfSlideToTarget(1, 'dtFeaturedSlideViewport', 'dtFeaturedSlideCounter');
-                    if (carousel) {
-                        carousel.innerHTML = '';
-                        const max = Math.min(doc.numPages, 12);
-                        for (let i = 1; i <= max; i++) {
-                            const thumb = document.createElement('div');
-                            thumb.className = `dt-slide-thumb ${i === 1 ? 'active' : ''}`;
-                            thumb.setAttribute('data-slide', String(i));
-                            thumb.style.cssText = `width: 100%; aspect-ratio: 16 / 9; border-radius: 8px; overflow: hidden; border: ${i === 1 ? '2px solid #7B1113' : '1px solid #CBD5E1'}; background: #0F172A; cursor: pointer; display: flex; align-items: center; justify-content: center; color: #FFFFFF; font-size: 11px; font-weight: 700; box-sizing: border-box;`;
-                            thumb.textContent = `Slide ${i}`;
-                            thumb.onclick = (e) => { e.stopPropagation(); this.goToSlide(i); };
-                            carousel.appendChild(thumb);
+                    const pdfLib = await this.ensurePdfJs();
+                    if (seq !== this._deckRenderSeq) return;
+
+                    if (pdfLib) {
+                        const doc = await pdfLib.getDocument({ url: fileUrl, withCredentials: true }).promise;
+                        if (seq !== this._deckRenderSeq) return;
+
+                        this.activePdfDoc = doc;
+                        this.activePdfUrl = fileUrl;
+                        this.activeSlideCount = doc.numPages;
+                        if (badge) badge.textContent = `PDF • ${doc.numPages} Slides`;
+
+                        await this.renderPdfSlideToTarget(1, 'dtFeaturedSlideViewport', 'dtFeaturedSlideCounter');
+                        if (seq !== this._deckRenderSeq) return;
+
+                        if (carousel) {
+                            carousel.innerHTML = '';
+                            const max = Math.min(doc.numPages, 12);
+                            for (let i = 1; i <= max; i++) {
+                                const thumb = document.createElement('div');
+                                thumb.className = `dt-slide-thumb ${i === 1 ? 'active' : ''}`;
+                                thumb.setAttribute('data-slide', String(i));
+                                thumb.style.cssText = `width: 100%; aspect-ratio: 16 / 9; border-radius: 8px; overflow: hidden; border: ${i === 1 ? '2px solid #7B1113' : '1px solid #CBD5E1'}; background: #FFFFFF; cursor: pointer; position: relative; display: flex; align-items: center; justify-content: center; box-sizing: border-box;`;
+
+                                const canvas = document.createElement('canvas');
+                                canvas.style.cssText = 'width: 100%; height: 100%; object-fit: contain; display: block; background: #FFFFFF;';
+                                thumb.appendChild(canvas);
+
+                                const numPill = document.createElement('span');
+                                numPill.textContent = String(i).padStart(2, '0');
+                                numPill.style.cssText = 'position: absolute; top: 3px; right: 4px; background: rgba(15,23,42,0.82); color: #FFFFFF; font-size: 9px; font-weight: 800; padding: 1px 4px; border-radius: 4px;';
+                                thumb.appendChild(numPill);
+
+                                thumb.onclick = (e) => { e.stopPropagation(); this.goToSlide(i); };
+                                carousel.appendChild(thumb);
+
+                                try {
+                                    const page = await doc.getPage(i);
+                                    if (seq !== this._deckRenderSeq) return;
+                                    const baseVp = page.getViewport({ scale: 1 });
+                                    const scale = Math.max(160 / baseVp.width, 90 / baseVp.height);
+                                    const scaledVp = page.getViewport({ scale });
+                                    canvas.width = scaledVp.width;
+                                    canvas.height = scaledVp.height;
+                                    await page.render({ canvasContext: canvas.getContext('2d'), viewport: scaledVp }).promise;
+                                } catch (thumbErr) {
+                                    console.warn(`Thumbnail ${i} render error:`, thumbErr);
+                                }
+                            }
                         }
+                        return;
                     }
-                    return;
-                } catch (e) { console.warn('PDF load fallback:', e); }
+                } catch (e) {
+                    console.warn('PDF.js render fallback to iframe:', e);
+                }
+
+                if (seq !== this._deckRenderSeq) return;
+                // Browser native PDF iframe fallback when PDF.js fails or is unavailable
+                this.activePdfUrl = fileUrl;
+                this.activeSlideCount = 1;
+                if (badge) badge.textContent = 'PDF • Uploaded';
+                if (cnt) cnt.textContent = 'PDF Document';
+                if (vp) {
+                    vp.innerHTML = `<iframe src="${this.escapeHtml(fileUrl)}#toolbar=1&navpanes=0" style="width: 100%; height: 100%; border: none; background: #FFFFFF;" title="Project Presentation PDF"></iframe>`;
+                }
+                if (carousel) {
+                    carousel.innerHTML = `<div style="padding: 10px; font-size: 11px; color: #64748B; text-align: center;">Uploaded PDF loaded in preview.</div>`;
+                }
+                return;
             }
 
-            // Rich PPTX / Slide Mock Preview imported cleanly for desktop
+            // Non-PDF (.pptx / .ppt) or mock preview
             this.activeSlideCount = 5;
-            if (badge) badge.textContent = `${ext.toUpperCase()} • 5 Slides`;
+            if (badge) badge.textContent = fileUrl ? `${ext.toUpperCase()} • Uploaded` : `${ext.toUpperCase()} • 5 Slides`;
             this.renderSimulatedSlide(1, 'dtFeaturedSlideViewport', 'dtFeaturedSlideCounter');
             if (carousel) {
                 const labels = ['Title Slide', 'Problem', 'Solution', 'Architecture', 'Traction & Ask'];
@@ -779,6 +909,11 @@
             });
             if (this.activePdfDoc) {
                 await this.renderPdfSlideToTarget(this.currentSlideIndex, 'dtFeaturedSlideViewport', 'dtFeaturedSlideCounter');
+            } else if (this.activePdfUrl) {
+                const vp = document.getElementById('dtFeaturedSlideViewport');
+                if (vp) {
+                    vp.innerHTML = `<iframe src="${this.escapeHtml(this.activePdfUrl)}#toolbar=1&navpanes=0" style="width: 100%; height: 100%; border: none; background: #FFFFFF;" title="Project Presentation PDF"></iframe>`;
+                }
             } else {
                 this.renderSimulatedSlide(this.currentSlideIndex, 'dtFeaturedSlideViewport', 'dtFeaturedSlideCounter');
             }
@@ -794,12 +929,23 @@
             if (!vp || !this.activePdfDoc) return;
             if (cnt) cnt.textContent = `Slide ${pageNum} of ${this.activePdfDoc.numPages}`;
             const page = await this.activePdfDoc.getPage(pageNum);
-            const viewport = page.getViewport({ scale: 1.35 });
+            const baseViewport = page.getViewport({ scale: 1 });
+            const isStage = viewportId === 'dtPresentationStageViewport';
+            const isViewer = viewportId === 'dtSlideViewerViewport';
+            const targetW = vp.clientWidth || (isStage ? 1100 : isViewer ? 860 : 520);
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            const scale = Math.max(1.25, Math.min(2.8, (targetW / baseViewport.width) * dpr));
+            const viewport = page.getViewport({ scale });
             const canvas = document.createElement('canvas');
             canvas.width = viewport.width;
             canvas.height = viewport.height;
-            canvas.style.cssText = 'max-width: 100%; max-height: 100%; object-fit: contain;';
-            await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+            canvas.style.cssText = 'max-width: 100%; max-height: 100%; width: 100%; height: 100%; object-fit: contain; display: block; background: #FFFFFF;';
+            const ctx = canvas.getContext('2d');
+            if (ctx) {
+                ctx.fillStyle = '#FFFFFF';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+            }
+            await page.render({ canvasContext: ctx, viewport }).promise;
             vp.innerHTML = '';
             vp.appendChild(canvas);
         },
@@ -2069,6 +2215,11 @@
             if (sub) sub.textContent = `Slide ${idx} of ${this.activeSlideCount}`;
             if (this.activePdfDoc) {
                 await this.renderPdfSlideToTarget(idx, 'dtSlideViewerViewport', 'dtSlideViewerCounter');
+            } else if (this.activePdfUrl) {
+                const vp = document.getElementById('dtSlideViewerViewport');
+                const cnt = document.getElementById('dtSlideViewerCounter');
+                if (cnt) cnt.textContent = 'PDF Document';
+                if (vp) vp.innerHTML = `<iframe src="${this.escapeHtml(this.activePdfUrl)}#toolbar=1" style="width: 100%; height: 100%; border: none; background: #FFFFFF;" title="Project Presentation PDF"></iframe>`;
             } else {
                 this.renderSimulatedSlide(idx, 'dtSlideViewerViewport', 'dtSlideViewerCounter');
             }
@@ -2122,6 +2273,9 @@
 
             if (this.activePdfDoc) {
                 await this.renderPdfSlideToTarget(idx, 'dtPresentationStageViewport', 'dtPresentCounter');
+            } else if (this.activePdfUrl) {
+                const vp = document.getElementById('dtPresentationStageViewport');
+                if (vp) vp.innerHTML = `<iframe src="${this.escapeHtml(this.activePdfUrl)}#toolbar=1" style="width: 100%; height: 100%; border: none; background: #FFFFFF;" title="Project Presentation PDF"></iframe>`;
             } else {
                 this.renderSimulatedSlide(idx, 'dtPresentationStageViewport', 'dtPresentCounter');
             }
@@ -5177,8 +5331,44 @@
             selectEl._dtMenu = menu;
             this.syncDesktopSelectLabel(selectEl);
 
-            const rebuildOptions = () => {
+            const isSearchable =
+                selectEl.dataset.searchable === 'true' ||
+                selectEl.id === 'desktopMentorSelect' ||
+                selectEl.id === 'popupApplyMentor';
+
+            const rebuildOptions = (filterQuery = '') => {
                 menu.innerHTML = '';
+                let searchInputEl = null;
+
+                if (isSearchable) {
+                    const searchWrap = document.createElement('div');
+                    searchWrap.className = 'dt-custom-select-search-wrap';
+                    searchWrap.addEventListener('click', (ev) => ev.stopPropagation());
+
+                    searchInputEl = document.createElement('input');
+                    searchInputEl.type = 'search';
+                    searchInputEl.className = 'dt-custom-select-search-input';
+                    searchInputEl.placeholder = 'Search mentor...';
+                    searchInputEl.value = filterQuery;
+                    searchInputEl.addEventListener('click', (ev) => ev.stopPropagation());
+                    searchInputEl.addEventListener('input', (ev) => {
+                        const q = String(ev.target.value || '').trim().toLowerCase();
+                        let visibleCount = 0;
+                        menu.querySelectorAll('.dt-custom-select-option').forEach((btn) => {
+                            const txt = (btn.textContent || '').toLowerCase();
+                            const show = !q || txt.includes(q);
+                            btn.style.display = show ? 'flex' : 'none';
+                            if (show) visibleCount += 1;
+                        });
+                        const emptyEl = menu.querySelector('.dt-custom-select-empty');
+                        if (emptyEl) {
+                            emptyEl.style.display = visibleCount === 0 ? 'block' : 'none';
+                        }
+                    });
+                    searchWrap.appendChild(searchInputEl);
+                    menu.appendChild(searchWrap);
+                }
+
                 Array.from(selectEl.options).forEach((opt) => {
                     const item = document.createElement('button');
                     item.type = 'button';
@@ -5197,6 +5387,15 @@
                     });
                     menu.appendChild(item);
                 });
+
+                if (isSearchable) {
+                    const emptyEl = document.createElement('div');
+                    emptyEl.className = 'dt-custom-select-empty';
+                    emptyEl.textContent = 'No matching mentor found';
+                    emptyEl.style.display = selectEl.options.length === 0 ? 'block' : 'none';
+                    menu.appendChild(emptyEl);
+                    setTimeout(() => searchInputEl?.focus(), 0);
+                }
             };
 
             trigger.addEventListener('click', (e) => {
