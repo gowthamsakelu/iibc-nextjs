@@ -14,12 +14,27 @@ interface TeamMemberDraft {
   photo: string;
 }
 
+interface ConfirmationMember {
+  name: string;
+  className: string;
+  rollNumber: string;
+  department: string;
+  batch: string;
+  academicYear: string;
+  photo: string;
+  isLead: boolean;
+}
+
 interface ConfirmationData {
   reference: string;
   title: string;
   leadName: string;
+  department: string;
+  teamSize: number;
+  mentorName: string;
   deptDetails: string;
   submissionTime: string;
+  members: ConfirmationMember[];
 }
 
 const DEPARTMENTS = [
@@ -387,8 +402,21 @@ export default function PublicRegistration({ link, mentors = [] }: PublicRegistr
           reference: data.reference || 'REG-2024-0000',
           title: data.title || trimmedTitle,
           leadName: data.lead_name || resolvedLead.name,
+          department: resolvedLead.department,
+          teamSize,
+          mentorName,
           deptDetails: `Department: ${resolvedLead.department} • Team Size: ${teamSize} Member${teamSize > 1 ? 's' : ''}${mentorName ? ' • Mentor: ' + mentorName : ''}`,
           submissionTime: data.submission_time || new Date().toLocaleString(),
+          members: teamMembers.map((tm) => ({
+            name: tm.name,
+            className: tm.class,
+            rollNumber: tm.roll_number,
+            department: tm.department,
+            batch: tm.batch,
+            academicYear: tm.academic_year,
+            photo: tm.avatar_img,
+            isLead: tm.is_lead === 1,
+          })),
         });
         window.scrollTo({ top: 0, behavior: 'smooth' });
       } else {
@@ -696,7 +724,7 @@ export default function PublicRegistration({ link, mentors = [] }: PublicRegistr
         }
 
         .btn-submit-apply:hover {
-            background: #1D4ED8;
+            background: linear-gradient(135deg, #8F1517 0%, #6A0006 100%);
             transform: translateY(-1px);
         }
 
@@ -710,35 +738,168 @@ export default function PublicRegistration({ link, mentors = [] }: PublicRegistr
         /* Confirmation / Success Card */
         .confirmation-box {
             display: none;
-            padding: 28px 18px 40px 18px;
+            padding: 26px 18px 32px 18px;
             text-align: center;
         }
 
         .success-circle-icon {
-            width: 68px;
-            height: 68px;
+            width: 62px;
+            height: 62px;
             border-radius: 50%;
-            background: #ECFDF5;
-            color: #10B981;
+            background: linear-gradient(135deg, #FEF2F2 0%, #FFFBEB 100%);
+            color: #7B1113;
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            margin-bottom: 16px;
-            border: 2px solid #A7F3D0;
+            margin-bottom: 14px;
+            border: 2px solid #EBA73C;
+            box-shadow: 0 6px 18px rgba(123, 17, 19, 0.12);
         }
 
         .reg-number-pill {
             display: inline-block;
-            background: #EFF6FF;
-            border: 1.5px solid #BFDBFE;
-            color: #1D4ED8;
+            background: #FEF2F2;
+            border: 1.5px solid #FECACA;
+            color: #7B1113;
             font-family: monospace;
-            font-size: 17px;
+            font-size: 16.5px;
             font-weight: 800;
             padding: 8px 16px;
             border-radius: 10px;
-            margin: 10px 0 18px 0;
+            margin: 8px 0 18px 0;
             letter-spacing: 0.05em;
+        }
+
+        .conf-summary-card {
+            background: #FFFDFB;
+            border: 1.5px solid #F1D5D5;
+            border-top: 3px solid #7B1113;
+            border-radius: 14px;
+            padding: 14px 16px;
+            text-align: left;
+            margin-bottom: 14px;
+        }
+
+        .conf-team-card {
+            background: #FFFFFF;
+            border: 1.5px solid #F1D5D5;
+            border-radius: 14px;
+            padding: 14px 16px;
+            text-align: left;
+            margin-bottom: 18px;
+        }
+
+        .conf-team-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 10px;
+        }
+
+        .conf-member-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 12px;
+            border-radius: 11px;
+            background: #F8FAFC;
+            border: 1px solid #E2E8F0;
+            min-width: 0;
+        }
+
+        .conf-member-item.is-lead {
+            background: #FFF9F8;
+            border-color: #FECACA;
+        }
+
+        .conf-member-avatar {
+            width: 52px;
+            height: 52px;
+            min-width: 52px;
+            border-radius: 11px;
+            overflow: hidden;
+            border: 2px solid #EBA73C;
+            background: #FEF2F2;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 17px;
+            font-weight: 800;
+            color: #7B1113;
+        }
+
+        .conf-member-item.is-lead .conf-member-avatar {
+            border-color: #7B1113;
+        }
+
+        .conf-member-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .btn-print-small {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 8px 18px;
+            font-size: 12.5px;
+            font-weight: 700;
+            color: #FFFFFF;
+            background: linear-gradient(135deg, #7B1113 0%, #5A0005 100%);
+            border: 1px solid rgba(235, 167, 60, 0.55);
+            border-radius: 9px;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(123, 17, 19, 0.22);
+            transition: all 0.15s;
+        }
+
+        .btn-print-small:hover {
+            background: linear-gradient(135deg, #8F1517 0%, #6A0006 100%);
+            transform: translateY(-1px);
+        }
+
+        .conf-powered-footer {
+            margin-top: 18px;
+            padding-top: 14px;
+            border-top: 1px solid #F1E4E4;
+            font-size: 12px;
+            font-weight: 700;
+            color: #64748B;
+            letter-spacing: 0.02em;
+        }
+
+        @media (min-width: 768px) {
+            .confirmation-box {
+                padding: 28px 32px 36px 32px;
+                max-width: 760px;
+                margin: 0 auto;
+            }
+
+            .conf-team-grid.conf-team-grid-multi {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 12px;
+            }
+        }
+
+        @media print {
+            body {
+                background: #FFFFFF !important;
+                padding: 0 !important;
+            }
+            .portal-container {
+                box-shadow: none !important;
+                border: none !important;
+                max-width: 100% !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .confirmation-box {
+                padding: 12px 0 !important;
+                max-width: 100% !important;
+            }
         }
 
         /* Modal Overlay for Pitch Deck Guidelines */
@@ -856,32 +1017,37 @@ export default function PublicRegistration({ link, mentors = [] }: PublicRegistr
         >
           <div className="success-circle-icon">
             <svg
-              width="34"
-              height="34"
+              width="30"
+              height="30"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
-              strokeWidth="2.5"
+              strokeWidth="2.6"
               strokeLinecap="round"
               strokeLinejoin="round"
             >
               <polyline points="20 6 9 17 4 12" />
             </svg>
           </div>
-          <h2 style={{ fontSize: '20px', fontWeight: 800, color: '#0F172A', margin: '0 0 4px 0' }}>
+          <h2
+            style={{
+              fontSize: '20px',
+              fontWeight: 800,
+              color: '#7B1113',
+              margin: '0 0 14px 0',
+              letterSpacing: '-0.01em',
+            }}
+          >
             Proposal Submitted Successfully!
           </h2>
-          <p style={{ fontSize: '13px', color: '#64748B', margin: '0 0 14px 0' }}>
-            Your startup idea has been submitted to the IIBC Incubation Review Committee.
-          </p>
 
           <div
             style={{
-              fontSize: '11px',
+              fontSize: '10.5px',
               fontWeight: 800,
               color: '#64748B',
               textTransform: 'uppercase',
-              letterSpacing: '0.05em',
+              letterSpacing: '0.06em',
             }}
           >
             Registration Reference Number
@@ -890,101 +1056,224 @@ export default function PublicRegistration({ link, mentors = [] }: PublicRegistr
             {confirmation?.reference || 'REG-2024-0000'}
           </div>
 
-          <div
-            style={{
-              background: '#F8FAFC',
-              border: '1.5px solid #E2E8F0',
-              borderRadius: '14px',
-              padding: '14px',
-              textAlign: 'left',
-              marginBottom: '20px',
-            }}
-          >
+          <div className="conf-summary-card">
             <div
-              style={{ fontSize: '14.5px', fontWeight: 800, color: '#0F172A', marginBottom: '4px' }}
+              style={{
+                fontSize: '15px',
+                fontWeight: 800,
+                color: '#0F172A',
+                marginBottom: '6px',
+                lineHeight: 1.3,
+              }}
               id="confProjectTitle"
             >
               {confirmation?.title || 'Project Title'}
             </div>
             <div
-              style={{ fontSize: '12.5px', color: '#475569', marginBottom: '2px' }}
+              style={{ fontSize: '12.5px', color: '#334155', marginBottom: '3px', lineHeight: 1.45 }}
               id="confLeadDetails"
             >
-              {confirmation ? `Project Lead: ${confirmation.leadName}` : 'Lead: Student Full Name'}
+              {confirmation ? (
+                <>
+                  <span style={{ color: '#64748B', fontWeight: 600 }}>Project Lead:</span>{' '}
+                  <strong style={{ color: '#0F172A' }}>{confirmation.leadName}</strong>
+                </>
+              ) : (
+                'Lead: Student Full Name'
+              )}
             </div>
-            <div style={{ fontSize: '12px', color: '#64748B' }} id="confDeptDetails">
+            <div style={{ fontSize: '12px', color: '#475569', lineHeight: 1.45 }} id="confDeptDetails">
               {confirmation?.deptDetails || 'Department: BE • 4 Members'}
             </div>
             <div
               style={{
                 fontSize: '11.5px',
-                color: '#94A3B8',
-                marginTop: '8px',
-                borderTop: '1px dashed #E2E8F0',
+                color: '#64748B',
+                marginTop: '9px',
+                borderTop: '1px dashed #F1D5D5',
                 paddingTop: '8px',
               }}
             >
-              Submitted on: <span id="confSubmitTime">{confirmation?.submissionTime || 'Today'}</span>
+              Submitted on:{' '}
+              <span id="confSubmitTime" style={{ fontWeight: 600, color: '#475569' }}>
+                {confirmation?.submissionTime || 'Today'}
+              </span>
             </div>
           </div>
 
-          <div
-            style={{
-              background: '#EFF6FF',
-              border: '1px solid #BFDBFE',
-              borderRadius: '12px',
-              padding: '12px',
-              textAlign: 'left',
-              marginBottom: '22px',
-            }}
-          >
-            <div
-              style={{
-                fontSize: '12px',
-                fontWeight: 800,
-                color: '#1D4ED8',
-                marginBottom: '3px',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '6px',
-              }}
-            >
-              <span>📢 Next Step in Evaluation</span>
-            </div>
-            <p style={{ fontSize: '11.5px', color: '#1E40AF', margin: 0, lineHeight: 1.45 }}>
-              Initial screening is underway. Shortlisted teams will present their pitch deck in the
-              auditorium before <strong>Shri Sunil Rane Sir</strong> and the incubation evaluation
-              panel.
-            </p>
-          </div>
+          {confirmation && confirmation.members.length > 0 && (
+            <div className="conf-team-card">
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  marginBottom: '12px',
+                  paddingBottom: '8px',
+                  borderBottom: '1px solid #F8E8E8',
+                }}
+              >
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '7px',
+                    fontSize: '13.5px',
+                    fontWeight: 800,
+                    color: '#7B1113',
+                  }}
+                >
+                  <svg
+                    width="15"
+                    height="15"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                    <circle cx="9" cy="7" r="4" />
+                    <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                    <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                  </svg>
+                  <span>Team Members</span>
+                </div>
+                <span
+                  style={{
+                    background: '#FEF2F2',
+                    color: '#7B1113',
+                    border: '1px solid #FECACA',
+                    fontSize: '11px',
+                    fontWeight: 700,
+                    padding: '2px 9px',
+                    borderRadius: '9999px',
+                  }}
+                >
+                  {confirmation.members.length} Member{confirmation.members.length > 1 ? 's' : ''}
+                </span>
+              </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              <div
+                className={`conf-team-grid${
+                  confirmation.members.length > 1 ? ' conf-team-grid-multi' : ''
+                }`}
+              >
+                {confirmation.members.map((member, idx) => {
+                  const metaLine = [member.rollNumber, member.className, member.batch]
+                    .filter(Boolean)
+                    .join(' • ');
+                  const academicLine = [member.department, member.academicYear]
+                    .filter(Boolean)
+                    .join(' • ');
+
+                  return (
+                    <div
+                      key={`${member.rollNumber || member.name}-${idx}`}
+                      className={`conf-member-item${member.isLead ? ' is-lead' : ''}`}
+                    >
+                      <div className="conf-member-avatar">
+                        {member.photo ? (
+                          <img src={member.photo} alt={member.name} />
+                        ) : (
+                          <span>{(member.name || 'S').trim().charAt(0).toUpperCase()}</span>
+                        )}
+                      </div>
+                      <div
+                        style={{
+                          flex: 1,
+                          minWidth: 0,
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '3px',
+                        }}
+                      >
+                        <div
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            flexWrap: 'wrap',
+                            gap: '6px',
+                          }}
+                        >
+                          <span
+                            style={{
+                              fontSize: '13.5px',
+                              fontWeight: 700,
+                              color: '#0F172A',
+                              lineHeight: 1.25,
+                              wordBreak: 'break-word',
+                            }}
+                          >
+                            {member.name}
+                          </span>
+                          <span
+                            style={{
+                              background: member.isLead ? '#7B1113' : '#FEF2F2',
+                              color: member.isLead ? '#FFFFFF' : '#7B1113',
+                              border: member.isLead ? 'none' : '1px solid #FECACA',
+                              fontSize: '10px',
+                              fontWeight: 700,
+                              padding: '2px 7px',
+                              borderRadius: '9999px',
+                              lineHeight: 1.2,
+                              whiteSpace: 'nowrap',
+                            }}
+                          >
+                            {member.isLead ? 'Project Lead' : `Member ${idx + 1}`}
+                          </span>
+                        </div>
+                        {metaLine && (
+                          <div
+                            style={{
+                              fontSize: '11.5px',
+                              fontWeight: 600,
+                              color: '#475569',
+                              lineHeight: 1.35,
+                              wordBreak: 'break-word',
+                            }}
+                          >
+                            {metaLine}
+                          </div>
+                        )}
+                        {academicLine && (
+                          <div
+                            style={{
+                              fontSize: '11px',
+                              color: '#64748B',
+                              lineHeight: 1.35,
+                              wordBreak: 'break-word',
+                            }}
+                          >
+                            {academicLine}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          <div className="no-print" style={{ display: 'flex', justifyContent: 'center' }}>
             <button
               type="button"
-              className="btn-submit-apply"
+              className="btn-print-small"
               onClick={() => window.print()}
-              style={{ background: '#0F172A', boxShadow: 'none' }}
             >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
                 <polyline points="6 9 6 2 18 2 18 9" />
                 <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
                 <rect x="6" y="14" width="12" height="8" />
               </svg>
-              <span>Print Application Receipt</span>
+              <span>Print Details</span>
             </button>
-            <button
-              type="button"
-              className="btn-submit-apply"
-              onClick={() => window.location.reload()}
-              style={{
-                background: '#FFFFFF',
-                color: '#2563EB',
-                border: '1.5px solid #BFDBFE',
-                boxShadow: 'none',
-              }}
-            >
-              <span>+ Register Another Project</span>
-            </button>
+          </div>
+
+          <div className="conf-powered-footer">
+            Powered by <span style={{ color: '#7B1113' }}>IIBC</span>
           </div>
         </div>
 
