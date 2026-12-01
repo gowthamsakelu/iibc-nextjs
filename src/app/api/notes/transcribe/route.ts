@@ -29,27 +29,41 @@ export async function POST(req: NextRequest) {
   }
 
   const language = String(formData.get('language') || '').trim();
-  const prompt = String(formData.get('prompt') || '').trim();
+  const rawPrompt = String(formData.get('prompt') || '').trim();
+  const prompt =
+    rawPrompt ||
+    'Atharva University Mumbai, IIBC startup incubation evaluation, prototype, MVP, pitch deck, seed grant, faculty mentor remarks.';
   const task = String(formData.get('task') || 'transcribe').trim();
 
-  const groqKey = process.env.STT_API_KEY || process.env.GROQ_API_KEY || '';
+  const pref = (process.env.STT_PROVIDER || 'auto').toLowerCase();
+  const sttKey = process.env.STT_API_KEY || '';
+  const groqKey = process.env.GROQ_API_KEY || '';
   const openaiKey = process.env.OPENAI_API_KEY || '';
   const serviceUrl = process.env.TRANSCRIPTION_SERVICE_URL || '';
 
   const startTime = Date.now();
 
-  if (groqKey || openaiKey) {
-    const isGroq = Boolean(groqKey);
+  const useGroq =
+    (pref === 'groq' && Boolean(sttKey || groqKey)) ||
+    (pref === 'auto' && Boolean(sttKey || groqKey));
+  const useOpenAi =
+    !useGroq &&
+    ((pref === 'openai' && Boolean(sttKey || openaiKey)) ||
+      (pref === 'auto' && Boolean(openaiKey)));
+
+  if (useGroq || useOpenAi) {
+    const isGroq = useGroq;
     const endpoint = isGroq
       ? 'https://api.groq.com/openai/v1/audio/transcriptions'
       : 'https://api.openai.com/v1/audio/transcriptions';
-    const apiKey = isGroq ? groqKey : openaiKey;
+    const apiKey = isGroq ? sttKey || groqKey : sttKey || openaiKey;
     const model = process.env.STT_MODEL || (isGroq ? 'whisper-large-v3-turbo' : 'whisper-1');
 
     const upstreamForm = new FormData();
     upstreamForm.append('file', file, file.name || 'recording.webm');
     upstreamForm.append('model', model);
     upstreamForm.append('response_format', 'verbose_json');
+    upstreamForm.append('temperature', '0');
     if (language && language !== 'auto') upstreamForm.append('language', language);
     if (prompt) upstreamForm.append('prompt', prompt);
 
@@ -73,9 +87,23 @@ export async function POST(req: NextRequest) {
         );
       }
 
+      let cleanText = String(data.text || '').trim();
+      const hallucinations = new Set([
+        'thank you.',
+        'thank you',
+        'thanks for watching.',
+        'thanks for watching!',
+        'bye.',
+        'you',
+        '.',
+      ]);
+      if (hallucinations.has(cleanText.toLowerCase())) {
+        cleanText = '';
+      }
+
       return NextResponse.json({
         success: true,
-        text: String(data.text || '').trim(),
+        text: cleanText,
         detected_language: data.language || language || 'en',
         language_probability: 1,
         duration: Number(data.duration || 0),

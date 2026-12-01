@@ -1605,7 +1605,7 @@ export default function PublicRegistration({ link, mentors = [] }: PublicRegistr
                               lineHeight: 1.2,
                             }}
                           >
-                            {isLead ? '👑 Project Lead' : 'Contributor'}
+                            {isLead ? 'Project Lead' : 'Contributor'}
                           </span>
                           {!isLead && (
                             <button
@@ -1693,9 +1693,6 @@ export default function PublicRegistration({ link, mentors = [] }: PublicRegistr
                           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
                             <span style={{ fontSize: '10.5px', fontWeight: 700, color: '#334155' }}>
                               Student Profile Photo <span style={{ color: '#DC2626' }}>*</span>
-                            </span>
-                            <span style={{ fontSize: '9.5px', color: '#DC2626', fontWeight: 700 }}>
-                              Mandatory
                             </span>
                           </div>
                           <div style={{ fontSize: '10px', color: '#64748B', lineHeight: 1.35, marginTop: '2px', marginBottom: '4px' }}>

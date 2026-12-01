@@ -10,6 +10,8 @@
 (function () {
     'use strict';
 
+    if (window.IIBCVoiceNotes) return;
+
     class VoiceNotesManager {
         constructor() {
             this.activeRecorder = null;
@@ -23,6 +25,9 @@
             this.activeRecognition = null;
             this.recordingTimer = null;
             this.startTime = null;
+            this.hasLiveTranscript = false;
+            this.livePreviewText = '';
+            this.userStopped = false;
             this.backendAvailable = null; // null = pending check, true = available, false = offline
 
             this.init();
@@ -229,10 +234,13 @@
             try {
                 const recognition = new SpeechRecognition();
                 this.activeRecognition = recognition;
+                this.hasLiveTranscript = false;
+                this.livePreviewText = '';
+                this.userStopped = false;
 
                 recognition.continuous = true;
                 recognition.interimResults = true;
-                recognition.maxAlternatives = 1;
+                recognition.maxAlternatives = 3;
 
                 // Map language codes
                 let langCode = 'en-IN';
@@ -240,45 +248,73 @@
                 else if (selectedLang === 'en-US') langCode = 'en-US';
                 recognition.lang = langCode;
 
-                let speechFinalText = '';
+                const finalSegments = [];
                 let speechInterimText = '';
+                let committed = false;
+
+                const commitRecognizedText = () => {
+                    if (committed) return;
+                    committed = true;
+                    const finalCombined = finalSegments.filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
+                    const interimClean = (speechInterimText || '').trim();
+                    const completeText = (finalCombined + (interimClean ? (finalCombined ? ' ' : '') + interimClean : '')).trim();
+
+                    if (completeText) {
+                        this.insertTextIntoTarget(targetEl, completeText);
+                        this.showStatus(targetId, 'Speech converted to text!', 'success', 3000);
+                        this.setSuccessUi(btn);
+                    } else {
+                        this.showStatus(targetId, 'No speech detected. Please speak clearly near the microphone.', 'info', 2500);
+                        this.resetUi();
+                    }
+                    this.activeRecognition = null;
+                };
 
                 recognition.onstart = () => {
                     this.isRecording = true;
                     this.startTime = Date.now();
                     this.setListeningUi(btn, true);
                     const langDisplay = selectedLang === 'hi' ? 'Hindi' : 'English';
-                    this.showStatus(targetId, `Listening (${langDisplay})... Speak naturally`, 'info');
+                    this.showStatus(targetId, `Listening (${langDisplay})... Speak clearly`, 'info');
                     this.startDurationTimer(targetId, `Live ${langDisplay}`);
                 };
 
                 recognition.onresult = (event) => {
                     speechInterimText = '';
                     for (let i = event.resultIndex; i < event.results.length; ++i) {
-                        const transcriptPart = event.results[i][0].transcript;
-                        if (event.results[i].isFinal) {
-                            speechFinalText += (speechFinalText ? ' ' : '') + transcriptPart.trim();
+                        const result = event.results[i];
+                        const bestAlt = result[0];
+                        const transcriptPart = (bestAlt && bestAlt.transcript ? bestAlt.transcript : '').trim();
+                        if (!transcriptPart) continue;
+
+                        if (result.isFinal) {
+                            // Deduplicate consecutive identical final segments emitted by mobile browsers
+                            if (finalSegments[i - 1] !== transcriptPart) {
+                                finalSegments[i] = transcriptPart;
+                            }
                         } else {
-                            speechInterimText += transcriptPart;
+                            speechInterimText += (speechInterimText ? ' ' : '') + transcriptPart;
                         }
                     }
 
-                    // Display interim words as user speaks
-                    const livePreview = speechInterimText || speechFinalText;
-                    if (livePreview) {
-                        this.showStatus(targetId, `🎤 "${livePreview.trim()}"`, 'info');
+                    const finalSoFar = finalSegments.filter(Boolean).join(' ').trim();
+                    const preview = [finalSoFar, speechInterimText.trim()].filter(Boolean).join(' ').trim();
+                    if (preview) {
+                        this.hasLiveTranscript = true;
+                        this.livePreviewText = preview;
+                        this.showStatus(targetId, `🎤 "${preview}"`, 'info');
                     }
                 };
 
                 recognition.onerror = async (event) => {
                     console.warn('[VoiceNotes] Web Speech error:', event.error);
                     if (event.error === 'not-allowed') {
+                        this.userStopped = true;
                         this.showStatus(targetId, 'Microphone blocked. Please allow microphone in browser settings.', 'error');
                     } else if (event.error === 'no-speech') {
-                        // Keep listening or ignore silence
+                        // Ignore temporary silence
                     } else if (event.error === 'network' || event.error === 'service-not-allowed') {
-                        // Browser Web Speech cloud endpoint unreachable (common in Edge/firewalls):
-                        // Re-check server STT API and switch to MediaRecorder if available
+                        this.userStopped = true;
                         try { recognition.abort(); } catch (e) {}
                         this.activeRecognition = null;
                         this.isRecording = false;
@@ -299,20 +335,10 @@
                 recognition.onend = () => {
                     this.isRecording = false;
                     clearInterval(this.recordingTimer);
-
-                    // Combine any recognized text
-                    const completeText = (speechFinalText + ' ' + speechInterimText).trim();
-
-                    if (completeText) {
-                        this.insertTextIntoTarget(targetEl, completeText);
-                        this.showStatus(targetId, 'Speech converted to text!', 'success', 3000);
-                        this.setSuccessUi(btn);
-                    } else {
-                        this.resetUi();
-                    }
-                    this.activeRecognition = null;
+                    commitRecognizedText();
                 };
 
+                recognition._commitFallback = commitRecognizedText;
                 recognition.start();
 
             } catch (err) {
@@ -328,13 +354,20 @@
         stopRecording() {
             if (!this.isRecording) return;
             this.isRecording = false;
+            this.userStopped = true;
             clearInterval(this.recordingTimer);
 
             // If active Web Speech recognition
             if (this.activeRecognition) {
+                const rec = this.activeRecognition;
                 try {
-                    this.activeRecognition.stop();
+                    rec.stop();
                 } catch (e) { }
+                setTimeout(() => {
+                    if (typeof rec._commitFallback === 'function') {
+                        rec._commitFallback();
+                    }
+                }, 600);
                 return;
             }
 
@@ -589,6 +622,9 @@
             this.recordingTimer = setInterval(() => {
                 if (!this.isRecording) {
                     clearInterval(this.recordingTimer);
+                    return;
+                }
+                if (this.hasLiveTranscript && this.livePreviewText) {
                     return;
                 }
                 const elapsedSec = Math.floor((Date.now() - this.startTime) / 1000);

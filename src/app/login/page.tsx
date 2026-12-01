@@ -66,9 +66,9 @@ function LoginFormInner() {
         .login-card { width: 100%; max-width: 420px; background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 24px; box-shadow: 0 20px 40px -15px rgba(123, 17, 19, 0.1), 0 4px 12px rgba(15, 23, 42, 0.03); padding: 32px 28px; box-sizing: border-box; position: relative; overflow: hidden; }
         .login-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 4px; background: linear-gradient(90deg, #7B1113 0%, #A8181D 45%, #EBA73C 100%); }
         .login-brand { text-align: center; margin-bottom: 24px; }
-        .login-brand-logo-box { max-width: 260px; margin: 0 auto 12px auto; }
-        .login-title { font-size: 20px; font-weight: 800; color: #7B1113; margin: 4px 0 2px 0; letter-spacing: -0.02em; }
-        .login-subtitle { font-size: 13px; color: #64748B; margin: 0; font-weight: 500; }
+        .login-brand-logo-box { max-width: 150px; margin: 0 auto 8px auto; }
+        .login-title { font-size: 20px; font-weight: 800; color: #7B1113; margin: 0 0 4px 0; letter-spacing: -0.02em; }
+        .login-subtitle { font-size: 12.5px; color: #64748B; margin: 0; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
         .login-alert { padding: 12px 14px; border-radius: 12px; font-size: 13px; margin-bottom: 20px; display: flex; align-items: center; gap: 10px; line-height: 1.4; }
         .login-alert.error { background-color: #FEF2F2; border: 1px solid #FECACA; color: #B91C1C; }
         .login-alert.success { background-color: #F0FDF4; border: 1px solid #BBF7D0; color: #15803D; }
@@ -89,13 +89,13 @@ function LoginFormInner() {
         <div className="login-brand">
           <div className="login-brand-logo-box">
             <img
-              src="/assets/images/iibc_logo_transparent.png"
-              alt="IIBC - International Incubation & Business Center"
-              style={{ width: '100%', display: 'block' }}
+              src="/assets/images/atharva_university_logo.jpg"
+              alt="Atharva University Mumbai"
+              style={{ width: '100%', display: 'block', margin: '0 auto' }}
             />
           </div>
-          <h1 className="login-title">Incubation CRM Portal</h1>
-          <p className="login-subtitle">Venture Studio • Venture Launchpad</p>
+          <h1 className="login-title">Atharva University Mumbai</h1>
+          <p className="login-subtitle">CRM PANEL</p>
         </div>
 
         {error && (
@@ -206,8 +206,7 @@ function LoginFormInner() {
         </form>
 
         <div className="login-footer-meta">
-          <div>IIBC Campus Incubation Center &bull; ERP Portal</div>
-          <div style={{ marginTop: 4 }}>Authorized Personnel Access Only</div>
+          <div>Powered by IIBC</div>
         </div>
       </div>
     </div>
