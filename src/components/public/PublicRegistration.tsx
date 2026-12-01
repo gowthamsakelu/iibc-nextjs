@@ -22,13 +22,33 @@ interface ConfirmationData {
 }
 
 const DEPARTMENTS = [
-  'BE',
-  'Btech',
-  'BSc Data science',
-  'Bca',
-  'Mca',
-  'Msc',
-  'Hotel Management',
+  'Bachelor of Computer Applications (BCA)',
+  'B.Sc. Data Science',
+  'Master of Computer Applications (MCA)',
+  'M.Sc. Data Science',
+  'B.Tech in CSE (Cyber Security)',
+  'B.Tech in Artificial Intelligence & Machine Learning',
+  'B.Tech in Robotics & Automation',
+  'B.Tech in Information Technology',
+  'B.Tech in Computer Engineering',
+  'B.Tech in Artificial Intelligence and Data Science',
+  'B.Tech in Electronics & Telecommunications (EXTC)',
+  'B.Tech in Electronics & Computer Science (E-CS)',
+  'B.Tech in Electrical Engineering',
+  'DSY – Information Technology',
+  'DSY – Computer Science Engineering',
+  'DSY– Artificial Intelligence & Data Science',
+  'DSY– Artificial Intelligence & Machine Learning',
+  'DSY - CSE (Cyber Security)',
+  'M.Tech in Computer Engineering',
+  'M.Tech in Micro Electronics & VLSI Design',
+  'Ph.D Engineering & Technology',
+  'B.E INFT',
+  'B.E CMPN',
+  'B.E EXTC',
+  'B.E ECS',
+  'B.E ELEC',
+  'other option',
 ];
 
 const ACADEMIC_YEARS = [
@@ -60,11 +80,11 @@ const GUIDELINES_SLIDES = [
 function createEmptyMember(dept: string): TeamMemberDraft {
   return {
     name: '',
-    className: 'Final Year B.E.',
+    className: '',
     roll: '',
     dept,
-    batch: '2021-2025',
-    year: 'Final Year (Sem 8)',
+    batch: '',
+    year: '',
     photo: '',
   };
 }
@@ -92,9 +112,9 @@ export default function PublicRegistration({ link }: PublicRegistrationProps) {
 
   const [title, setTitle] = useState('');
   const [tagline, setTagline] = useState('');
-  const [department, setDepartment] = useState('BE');
+  const [department, setDepartment] = useState('');
   const [teamSize, setTeamSize] = useState(1);
-  const [members, setMembers] = useState<TeamMemberDraft[]>(() => [createEmptyMember('BE')]);
+  const [members, setMembers] = useState<TeamMemberDraft[]>(() => [createEmptyMember('')]);
   const [mentorName, setMentorName] = useState('');
   const [category, setCategory] = useState('AI / Productivity');
   const [otherCategory, setOtherCategory] = useState('');
@@ -250,6 +270,7 @@ export default function PublicRegistration({ link }: PublicRegistrationProps) {
       is_lead: number;
     }> = [];
     let hasEmptyRequired = false;
+    let missingPhotoMember: number | null = null;
 
     visibleMembers.forEach((m, idx) => {
       const mName = m.name.trim();
@@ -260,19 +281,23 @@ export default function PublicRegistration({ link }: PublicRegistrationProps) {
       const mYear = m.year.trim();
       const isLead = idx === 0;
 
-      if (isLead && (!mName || !mRoll)) {
+      if (!m.photo && missingPhotoMember === null) {
+        missingPhotoMember = idx + 1;
+      }
+
+      if (isLead && (!mName || !mClass || !mRoll || !mDept || !mYear)) {
         hasEmptyRequired = true;
       }
 
       if (mName) {
         teamMembers.push({
           name: mName,
-          class: mClass || 'Final Year B.E.',
+          class: mClass,
           student_id: mRoll || `2021-IT-00${idx + 1}`,
           roll_number: mRoll || `2021-IT-00${idx + 1}`,
           department: mDept,
-          batch: mBatch || '2021-2025',
-          academic_year: mYear || 'Final Year (Sem 8)',
+          batch: mBatch,
+          academic_year: mYear,
           avatar_img: m.photo || '',
           role: isLead ? 'Project Lead & System Architect' : 'Contributor',
           is_lead: isLead ? 1 : 0,
@@ -280,8 +305,24 @@ export default function PublicRegistration({ link }: PublicRegistrationProps) {
       }
     });
 
+    if (missingPhotoMember !== null) {
+      alert(
+        `Please upload a clear, recent photograph with your full face clearly visible for Member ${missingPhotoMember}.`
+      );
+      document
+        .getElementById(`applyAvatarBox_${missingPhotoMember}`)
+        ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+
+    if (!department) {
+      alert('Please select a Department.');
+      document.getElementById('applyDepartment')?.focus();
+      return;
+    }
+
     if (hasEmptyRequired || teamMembers.length === 0) {
-      alert('Please complete the Project Lead full name and roll number.');
+      alert('Please complete all required Project Lead details (Name, Class, Roll No., Department, and Academic Year).');
       return;
     }
 
@@ -1255,7 +1296,9 @@ export default function PublicRegistration({ link }: PublicRegistrationProps) {
                   className="form-select"
                   value={department}
                   onChange={(e) => handleDepartmentChange(e.target.value)}
+                  required
                 >
+                  <option value="">Select</option>
                   {DEPARTMENTS.map((dept) => (
                     <option key={dept} value={dept}>
                       {dept}
@@ -1633,13 +1676,16 @@ export default function PublicRegistration({ link }: PublicRegistrationProps) {
                           />
                         </div>
                         <div style={{ flex: 1, minWidth: 0 }}>
-                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
                             <span style={{ fontSize: '10.5px', fontWeight: 700, color: '#334155' }}>
-                              Student Profile Photo
+                              Student Profile Photo <span style={{ color: '#DC2626' }}>*</span>
                             </span>
-                            <span style={{ fontSize: '9.5px', color: '#64748B', fontWeight: 600 }}>
-                              Optional
+                            <span style={{ fontSize: '9.5px', color: '#DC2626', fontWeight: 700 }}>
+                              Mandatory
                             </span>
+                          </div>
+                          <div style={{ fontSize: '10px', color: '#64748B', lineHeight: 1.35, marginTop: '2px', marginBottom: '4px' }}>
+                            Please upload a clear, recent photograph with your full face clearly visible.
                           </div>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '2px' }}>
                             <button
@@ -1672,7 +1718,7 @@ export default function PublicRegistration({ link }: PublicRegistrationProps) {
                                 <path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3" />
                               </svg>
                               <span id={`applyPhotoBtnText_${i}`}>
-                                {m.photo ? 'Change Photo' : 'Upload Photo'}
+                                {m.photo ? 'Change Photo' : 'Upload Photo *'}
                               </span>
                             </button>
                             <button
@@ -1730,7 +1776,7 @@ export default function PublicRegistration({ link }: PublicRegistrationProps) {
                           <input
                             type="text"
                             className="form-input apply-member-name"
-                            placeholder="Student Full Name"
+                            placeholder="e.g. Gautam Sakelu"
                             value={m.name}
                             onChange={(e) => updateMemberField(idx, 'name', e.target.value)}
                             required
@@ -1752,7 +1798,7 @@ export default function PublicRegistration({ link }: PublicRegistrationProps) {
                           <input
                             type="text"
                             className="form-input apply-member-class"
-                            placeholder="e.g. Final Year B.E."
+                            placeholder="e.g. Second Year"
                             value={m.className}
                             onChange={(e) => updateMemberField(idx, 'className', e.target.value)}
                             required
@@ -1808,6 +1854,7 @@ export default function PublicRegistration({ link }: PublicRegistrationProps) {
                             className="form-select apply-member-dept"
                             value={m.dept}
                             onChange={(e) => updateMemberField(idx, 'dept', e.target.value)}
+                            required
                             style={{
                               padding: '5px 8px',
                               fontSize: '11.5px',
@@ -1815,6 +1862,7 @@ export default function PublicRegistration({ link }: PublicRegistrationProps) {
                               borderRadius: '8px',
                             }}
                           >
+                            <option value="">Select</option>
                             {DEPARTMENTS.map((dept) => (
                               <option key={dept} value={dept}>
                                 {dept}
@@ -1831,15 +1879,14 @@ export default function PublicRegistration({ link }: PublicRegistrationProps) {
                             className="form-label"
                             style={{ fontSize: '10.5px', marginBottom: '2px', fontWeight: 700, color: '#334155' }}
                           >
-                            Batch *
+                            Batch <span style={{ fontWeight: 500, color: '#94A3B8' }}>(Optional)</span>
                           </label>
                           <input
                             type="text"
                             className="form-input apply-member-batch"
-                            placeholder="e.g. 2021-2025"
+                            placeholder="e.g. Batch B"
                             value={m.batch}
                             onChange={(e) => updateMemberField(idx, 'batch', e.target.value)}
-                            required
                             style={{
                               padding: '5px 8px',
                               fontSize: '11.5px',
@@ -1859,6 +1906,7 @@ export default function PublicRegistration({ link }: PublicRegistrationProps) {
                             className="form-select apply-member-year"
                             value={m.year}
                             onChange={(e) => updateMemberField(idx, 'year', e.target.value)}
+                            required
                             style={{
                               padding: '5px 8px',
                               fontSize: '11.5px',
@@ -1866,6 +1914,7 @@ export default function PublicRegistration({ link }: PublicRegistrationProps) {
                               borderRadius: '8px',
                             }}
                           >
+                            <option value="">Select</option>
                             {ACADEMIC_YEARS.map((yr) => (
                               <option key={yr} value={yr}>
                                 {yr}

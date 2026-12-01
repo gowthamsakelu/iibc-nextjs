@@ -4490,7 +4490,7 @@
   .team-profile-actions {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 6 px;
     flex-shrink: 0;
   }
 
