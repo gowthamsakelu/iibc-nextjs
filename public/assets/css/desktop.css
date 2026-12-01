@@ -185,7 +185,7 @@ body {
 }
 
 
-    /* --- Component Cards & Details Drawer Content --- */
+/* --- Component Cards & Details Drawer Content ---
    CUSTOMER DETAILS TAB (Pixel-Perfect from User Reference)
    ========================================================================== */
 
@@ -1295,7 +1295,7 @@ body {
 }
 
 
-    /* --- Desktop Layout, Sidebar, Top Header, Workspace Split & Tables --- */
+/* --- Desktop Layout, Sidebar, Top Header, Workspace Split & Tables ---
    DESKTOP ADMIN DASHBOARD LAYOUT (Pixel-Perfect PC View)
    ========================================================================== */
 
@@ -3348,8 +3348,7 @@ body {
 }
 
 /* ==========================================================================
-
-    /* --- Action Dropdowns & Context Menus --- */
+   --- Action Dropdowns & Context Menus ---
    DROPDOWN CONTEXT MENU (Screen 2: Assign, View Details, Edit, Remove)
    ========================================================================== */
 

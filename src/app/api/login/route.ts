@@ -36,8 +36,12 @@ export async function POST(req: NextRequest) {
     return res;
   } catch (err) {
     console.error('Login error:', err);
+    const msg =
+      err instanceof Error && err.message.includes('Database connection URL')
+        ? 'Database not configured locally. Add DATABASE_URL to iibc-nextjs/.env.local.'
+        : 'Internal server error during login.';
     return NextResponse.json(
-      { success: false, message: 'Internal server error during login.' },
+      { success: false, message: msg },
       { status: 500 }
     );
   }

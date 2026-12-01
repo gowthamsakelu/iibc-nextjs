@@ -1936,7 +1936,6 @@ body.selection-active .btn-card-menu,
     flex-shrink: 0;
     user-select: none;
 }
-}
 
 .btn-selection-action:active {
     transform: scale(0.97);

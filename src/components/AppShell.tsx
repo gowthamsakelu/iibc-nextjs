@@ -47,39 +47,52 @@ export default function AppShell({
   mobileContent,
 }: AppShellProps) {
   useEffect(() => {
-    let cancelled = false;
+    let active = true;
 
-    async function loadScriptsSequentially() {
-      const win = window as unknown as { __iibcScriptsLoaded?: boolean };
-      if (win.__iibcScriptsLoaded) return;
-      win.__iibcScriptsLoaded = true;
+    async function ensureScriptsLoaded() {
+      const win = window as unknown as {
+        __iibcScriptsPromise?: Promise<void>;
+        __iibcDomReadyDispatched?: boolean;
+        DesktopApp?: { init?: () => void };
+      };
 
-      for (const src of CLIENT_SCRIPTS) {
-        if (cancelled) return;
-        const existing = document.querySelector(`script[data-iibc-src="${src}"]`);
-        if (existing) continue;
+      if (!win.__iibcScriptsPromise) {
+        win.__iibcScriptsPromise = (async () => {
+          for (const src of CLIENT_SCRIPTS) {
+            const existing = document.querySelector(`script[data-iibc-src="${src}"]`);
+            if (existing) continue;
 
-        await new Promise<void>((resolve) => {
-          const script = document.createElement('script');
-          script.src = src;
-          script.async = false;
-          script.setAttribute('data-iibc-src', src);
-          script.onload = () => resolve();
-          script.onerror = () => resolve();
-          document.body.appendChild(script);
-        });
+            await new Promise<void>((resolve) => {
+              const script = document.createElement('script');
+              script.src = src;
+              script.async = false;
+              script.setAttribute('data-iibc-src', src);
+              script.onload = () => resolve();
+              script.onerror = () => resolve();
+              document.body.appendChild(script);
+            });
+          }
+        })();
       }
 
-      if (!cancelled && document.readyState !== 'loading') {
+      await win.__iibcScriptsPromise;
+      if (!active) return;
+
+      if (!win.__iibcDomReadyDispatched && document.readyState !== 'loading') {
+        win.__iibcDomReadyDispatched = true;
         document.dispatchEvent(new Event('DOMContentLoaded'));
+      }
+
+      if (typeof win.DesktopApp?.init === 'function') {
+        win.DesktopApp.init();
       }
     }
 
-    loadScriptsSequentially();
+    ensureScriptsLoaded();
     return () => {
-      cancelled = true;
+      active = false;
     };
-  }, []);
+  }, [activePath]);
 
   const renderDesktopBody = () => {
     if (activePath.startsWith('/dashboard')) {

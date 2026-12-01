@@ -28,10 +28,10 @@
 
         init() {
             if (window.innerWidth < 1024) return; // Desktop only
-            this.bindGlobalEvents();
-            this.initDesktopSelectDropdowns();
+            try { this.bindGlobalEvents(); } catch (e) { console.error('DesktopApp bindGlobalEvents error:', e); }
+            try { this.initDesktopSelectDropdowns(); } catch (e) { console.error('DesktopApp select init error:', e); }
             // Default filter to New
-            this.filterProjects();
+            try { this.filterProjects(); } catch (e) { console.error('DesktopApp filterProjects error:', e); }
             // Initial load of first visible project into Right Panel
             const firstVisible = Array.from(document.querySelectorAll('.desktop-project-card')).find(c => c.style.display !== 'none');
             if (firstVisible) {
@@ -57,14 +57,18 @@
                         team_size: Number(firstVisible.getAttribute('data-team-size') || 1),
                         allotted_assets: []
                     };
-                    this.renderStepper(this.activeProjectData.stage);
-                    this.renderSlideDeck(this.activeProjectData);
-                    this.loadProjectDetails(pid);
+                    try {
+                        this.renderStepper(this.activeProjectData.stage);
+                        this.renderSlideDeck(this.activeProjectData);
+                        this.loadProjectDetails(pid);
+                    } catch (e) {
+                        console.error('DesktopApp initial project load error:', e);
+                    }
                 }
             }
             // Initial render of popup team member fields (1 member by default)
             if (document.getElementById('popupApplyTeamMembersList')) {
-                this.renderPopupTeamMembers(1);
+                try { this.renderPopupTeamMembers(1); } catch (e) { console.error(e); }
             }
             const regUrlInput = document.getElementById('popupRegistrationUrlInput');
             if (regUrlInput) {
@@ -77,14 +81,15 @@
                 setTimeout(() => this.openApplyPopup(mode), 300);
             }
             if (document.getElementById('desktopTeamWorkspaceSplit')) {
-                this.initUsers();
+                try { this.initUsers(); } catch (e) { console.error('DesktopApp initUsers error:', e); }
             }
         },
 
         bindGlobalEvents() {
             // Header Omnibox Search
             const headerSearch = document.getElementById('desktopHeaderSearch');
-            if (headerSearch) {
+            if (headerSearch && headerSearch.dataset.dtBound !== '1') {
+                headerSearch.dataset.dtBound = '1';
                 headerSearch.addEventListener('input', (e) => {
                     const val = e.target.value.trim();
                     const projectSearch = document.getElementById('desktopProjectSearchInput');
@@ -5230,9 +5235,19 @@
             const slot = document.getElementById('desktop-view-slot');
             if (!slot) return;
 
+            document.querySelectorAll('.dt-custom-select-menu').forEach((menu) => {
+                if (!menu._dtTrigger || !menu._dtTrigger.isConnected) {
+                    menu.remove();
+                }
+            });
+
             slot.querySelectorAll('select').forEach((sel) => this.enhanceDesktopSelect(sel));
 
-            if (!this._selectObserver) {
+            if (this._selectObservedSlot !== slot) {
+                if (this._selectObserver) {
+                    this._selectObserver.disconnect();
+                }
+                this._selectObservedSlot = slot;
                 this._selectObserver = new MutationObserver(() => {
                     const currentSlot = document.getElementById('desktop-view-slot');
                     if (!currentSlot) return;
@@ -5247,6 +5262,15 @@
             }
         }
     };
+
+    if (!window.__dtResizeBound) {
+        window.__dtResizeBound = true;
+        window.addEventListener('resize', () => {
+            if (window.innerWidth >= 1024 && !window.DesktopApp?._docListenersBound) {
+                window.DesktopApp?.init();
+            }
+        });
+    }
 
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', () => window.DesktopApp.init());
