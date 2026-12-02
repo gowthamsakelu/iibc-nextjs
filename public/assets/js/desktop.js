@@ -411,53 +411,48 @@
                 const name = String(f.full_name || '').trim();
                 const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('') || 'FC';
                 const projCount = this.countProjectsForFaculty(name);
-                const subText = [f.designation, f.department].filter(Boolean).join(' • ') || 'Faculty Mentor';
-                const specText = f.specialization ? `${f.specialization}${f.experience_aum ? ' • ' + f.experience_aum : ''}` : (f.experience_aum || '');
+                const roleLabel = f.designation || f.department || 'Faculty Mentor';
                 const safeArg = name.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
 
-                const avatarContent = f.photo_data
-                    ? `<img src="${this.escapeHtml(f.photo_data)}" alt="${this.escapeHtml(name)}" style="width: 100%; height: 100%; object-fit: cover; display: block;" />`
-                    : `<span>${this.escapeHtml(initials)}</span>`;
+                const photoTile = f.photo_data
+                    ? `<img src="${this.escapeHtml(f.photo_data)}" alt="${this.escapeHtml(name)}" style="width: 100%; height: 100%; object-fit: cover; object-position: center 20%; display: block;" />`
+                    : `<div style="width: 100%; height: 100%; background: linear-gradient(145deg, #7B1113 0%, #4A0709 100%); color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 30px; font-weight: 800; letter-spacing: 0.03em;">${this.escapeHtml(initials)}</div>`;
+
+                const countBadgeBg = projCount > 0 ? 'rgba(123, 17, 19, 0.92)' : 'rgba(15, 23, 42, 0.65)';
+                const countBadgeBorder = projCount > 0 ? 'rgba(235, 167, 60, 0.75)' : 'rgba(255, 255, 255, 0.22)';
 
                 return `
                     <div
                         class="desktop-faculty-card"
                         role="button"
                         tabindex="0"
+                        title="${this.escapeHtml(name)} • ${this.escapeHtml(roleLabel)}"
                         onclick="DesktopApp.selectFacultyCard('${safeArg}')"
                         onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();DesktopApp.selectFacultyCard('${safeArg}');}"
-                        onmouseenter="this.style.borderColor='#7B1113';this.style.background='#FFFDFC';"
-                        onmouseleave="this.style.borderColor='#E2E8F0';this.style.background='#FFFFFF';"
-                        style="display: flex; align-items: center; gap: 11px; padding: 11px 12px; margin-bottom: 9px; background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 12px; cursor: pointer; transition: all 0.15s ease; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);"
+                        onmouseenter="this.style.borderColor='#7B1113';this.style.boxShadow='0 6px 16px rgba(123, 17, 19, 0.22)';"
+                        onmouseleave="this.style.borderColor='#E2E8F0';this.style.boxShadow='0 2px 6px rgba(15, 23, 42, 0.06)';"
+                        style="position: relative; width: 100%; aspect-ratio: 1 / 1; border-radius: 14px; overflow: hidden; border: 1.5px solid #E2E8F0; background: #0F172A; cursor: pointer; transition: all 0.16s ease; box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);"
                     >
-                        <div style="position: relative; width: 42px; height: 42px; min-width: 42px; flex-shrink: 0;">
-                            <div style="width: 42px; height: 42px; border-radius: 50%; overflow: hidden; background: #FDF2F2; border: 1.5px solid #FECDD3; color: #7B1113; display: flex; align-items: center; justify-content: center; font-size: 13.5px; font-weight: 800;">
-                                ${avatarContent}
+                        ${photoTile}
+                        <span style="position: absolute; top: 8px; right: 8px; z-index: 2; background: ${countBadgeBg}; color: #FFFFFF; border: 1px solid ${countBadgeBorder}; font-size: 10px; font-weight: 700; padding: 2.5px 8px; border-radius: 9999px; backdrop-filter: blur(4px); white-space: nowrap;">
+                            ${projCount} ${projCount === 1 ? 'Project' : 'Projects'}
+                        </span>
+                        <div style="position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; padding: 28px 10px 9px 10px; background: linear-gradient(180deg, rgba(15,23,42,0) 0%, rgba(15,23,42,0.72) 48%, rgba(15,23,42,0.94) 100%);">
+                            <div style="display: flex; align-items: center; gap: 5px;">
+                                <span style="width: 7px; height: 7px; border-radius: 50%; background: #22C55E; flex-shrink: 0;"></span>
+                                <div style="font-size: 12.5px; font-weight: 700; color: #FFFFFF; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.25;">
+                                    ${this.escapeHtml(name)}
+                                </div>
                             </div>
-                            <span style="position: absolute; bottom: 0; right: 0; width: 10px; height: 10px; border-radius: 50%; background: #22C55E; border: 2px solid #FFFFFF;"></span>
-                        </div>
-                        <div style="flex: 1; min-width: 0;">
-                            <div style="font-size: 13.5px; font-weight: 700; color: #0F172A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.3;">
-                                ${this.escapeHtml(name)}
+                            <div style="font-size: 10.5px; color: rgba(255,255,255,0.85); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.3; margin-top: 2px; padding-left: 12px;">
+                                ${this.escapeHtml(roleLabel)}
                             </div>
-                            <div style="font-size: 11.5px; color: #64748B; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.35;">
-                                ${this.escapeHtml(subText)}
-                            </div>
-                            ${specText ? `<div style="font-size: 10.5px; color: #7B1113; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px;">${this.escapeHtml(specText)}</div>` : ''}
-                        </div>
-                        <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
-                            <span style="background: ${projCount > 0 ? '#FDF2F2' : '#F1F5F9'}; color: ${projCount > 0 ? '#7B1113' : '#64748B'}; border: 1px solid ${projCount > 0 ? '#FECACA' : '#E2E8F0'}; font-size: 10.5px; font-weight: 700; padding: 2.5px 8px; border-radius: 9999px; white-space: nowrap;">
-                                ${projCount} ${projCount === 1 ? 'Project' : 'Projects'}
-                            </span>
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-                                <polyline points="9 18 15 12 9 6"></polyline>
-                            </svg>
                         </div>
                     </div>
                 `;
             }).join('');
 
-            container.innerHTML = headerHtml + cardsHtml;
+            container.innerHTML = headerHtml + `<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px;">${cardsHtml}</div>`;
         },
 
         selectFacultyCard(facultyName) {
