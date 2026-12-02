@@ -4,6 +4,7 @@ import { SESSION_COOKIE_NAME, verifySessionToken } from '@/lib/auth';
 const PUBLIC_EXACT_PATHS = new Set([
   '/login',
   '/logout',
+  '/register',
   '/api/login',
   '/api/logout',
   '/health',

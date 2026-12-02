@@ -397,4 +397,20 @@ CREATE INDEX IF NOT EXISTS idx_faculty_reg_empid ON faculty_registrations(emp_id
 
 export async function ensureSchema(pool: Pool): Promise<void> {
   await pool.query(SCHEMA_SQL);
+  await pool.query(`
+    ALTER TABLE team_members ADD COLUMN IF NOT EXISTS phone VARCHAR(50);
+    ALTER TABLE team_members ADD COLUMN IF NOT EXISTS academic_year VARCHAR(50);
+    ALTER TABLE team_members ADD COLUMN IF NOT EXISTS batch VARCHAR(50);
+    ALTER TABLE team_members ADD COLUMN IF NOT EXISTS roll_number VARCHAR(50);
+    ALTER TABLE team_members ADD COLUMN IF NOT EXISTS student_id VARCHAR(50);
+    ALTER TABLE team_members ADD COLUMN IF NOT EXISTS class VARCHAR(100);
+    ALTER TABLE team_members ADD COLUMN IF NOT EXISTS course VARCHAR(100);
+    ALTER TABLE registration_documents ADD COLUMN IF NOT EXISTS file_data TEXT;
+  `).catch(() => {});
+  await pool.query(`
+    DO $$ BEGIN
+      ALTER TABLE project_registrations ALTER COLUMN ip_address TYPE VARCHAR(255);
+    EXCEPTION WHEN others THEN NULL;
+    END $$;
+  `).catch(() => {});
 }

@@ -81,6 +81,7 @@
             const regUrlInput = document.getElementById('popupRegistrationUrlInput');
             if (regUrlInput) {
                 regUrlInput.value = window.location.origin + '/register';
+                try { this.loadCampaignSettings(); } catch (e) { console.error(e); }
             }
 
             const urlParams = new URLSearchParams(window.location.search);
@@ -5097,7 +5098,9 @@
             if (titleEl) titleEl.textContent = c.title || 'IIBC Incubation Proposal Registration';
 
             const urlInput = document.getElementById('popupRegistrationUrlInput');
-            const fullUrl = c.public_url || `${window.location.origin}/register/${c.token || ''}`;
+            const fullUrl = c.token
+                ? `${window.location.origin}/register/${c.token}`
+                : (c.public_url || `${window.location.origin}/register`);
             if (urlInput) urlInput.value = fullUrl;
 
             const previewBtn = document.getElementById('popupBtnPreviewForm');

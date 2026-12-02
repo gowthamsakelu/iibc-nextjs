@@ -244,8 +244,45 @@ export default function PublicRegistration({ link, mentors = [] }: PublicRegistr
     if (!file) return;
     const reader = new FileReader();
     reader.onload = (evt) => {
-      const dataUrl = String(evt.target?.result || '');
-      updateMemberField(idx, 'photo', dataUrl);
+      const rawDataUrl = String(evt.target?.result || '');
+      if (!rawDataUrl || !file.type.startsWith('image/')) {
+        updateMemberField(idx, 'photo', rawDataUrl);
+        return;
+      }
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const maxDim = 420;
+          let targetW = img.width || maxDim;
+          let targetH = img.height || maxDim;
+          if (targetW > maxDim || targetH > maxDim) {
+            if (targetW >= targetH) {
+              targetH = Math.max(1, Math.round((targetH * maxDim) / targetW));
+              targetW = maxDim;
+            } else {
+              targetW = Math.max(1, Math.round((targetW * maxDim) / targetH));
+              targetH = maxDim;
+            }
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = targetW;
+          canvas.height = targetH;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) {
+            updateMemberField(idx, 'photo', rawDataUrl);
+            return;
+          }
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(0, 0, targetW, targetH);
+          ctx.drawImage(img, 0, 0, targetW, targetH);
+          const compressed = canvas.toDataURL('image/jpeg', 0.8);
+          updateMemberField(idx, 'photo', compressed || rawDataUrl);
+        } catch {
+          updateMemberField(idx, 'photo', rawDataUrl);
+        }
+      };
+      img.onerror = () => updateMemberField(idx, 'photo', rawDataUrl);
+      img.src = rawDataUrl;
     };
     reader.readAsDataURL(file);
   }
@@ -408,6 +445,7 @@ export default function PublicRegistration({ link, mentors = [] }: PublicRegistr
     formData.append('lead_roll_number', resolvedLead.roll_number);
     formData.append('lead_student_id', resolvedLead.roll_number);
     formData.append('lead_department', resolvedLead.department);
+    formData.append('lead_academic_year', resolvedLead.academic_year);
     formData.append('department', resolvedLead.department);
     formData.append('team_size', String(teamSize));
     formData.append('mentor_name', mentorName);
@@ -422,8 +460,17 @@ export default function PublicRegistration({ link, mentors = [] }: PublicRegistr
     formData.append('lead_avatar_img', resolvedLead.avatar_img || '');
     formData.append('team_members', JSON.stringify(contributors));
 
-    if (pitchDeckFile) {
+    const LARGE_FILE_THRESHOLD = 2.5 * 1024 * 1024;
+    const CHUNK_BYTES = 1800000; // exact multiple of 3 for safe base64 concatenation
+    const useChunkedPitchDeck = Boolean(pitchDeckFile && pitchDeckFile.size > LARGE_FILE_THRESHOLD);
+
+    if (pitchDeckFile && !useChunkedPitchDeck) {
       formData.append('pitch_deck', pitchDeckFile);
+    } else if (pitchDeckFile && useChunkedPitchDeck) {
+      formData.append('pitch_deck_pending', '1');
+      formData.append('pitch_deck_name', pitchDeckFile.name);
+      formData.append('pitch_deck_size', String(pitchDeckFile.size));
+      formData.append('pitch_deck_type', pitchDeckFile.type || 'application/pdf');
     }
 
     setIsSubmitting(true);
@@ -432,43 +479,90 @@ export default function PublicRegistration({ link, mentors = [] }: PublicRegistr
         method: 'POST',
         body: formData,
       });
-      const data = await res.json();
 
-      if (data.success) {
-        setConfirmation({
-          reference: data.reference || 'REG-2024-0000',
-          title: data.title || trimmedTitle,
-          leadName: data.lead_name || resolvedLead.name,
-          department: resolvedLead.department,
-          teamSize,
-          mentorName,
-          deptDetails: `Department: ${resolvedLead.department} • Team Size: ${teamSize} Member${teamSize > 1 ? 's' : ''}${mentorName ? ' • Mentor: ' + mentorName : ''}`,
-          submissionTime: data.submission_time || new Date().toLocaleString(),
-          members: teamMembers.map((tm) => ({
-            name: tm.name,
-            phone: tm.phone,
-            rollNumber: tm.roll_number,
-            department: tm.department,
-            email: tm.email,
-            academicYear: tm.academic_year,
-            photo: tm.avatar_img,
-            isLead: tm.is_lead === 1,
-          })),
-        });
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      } else {
-        setSubmitError(
-          data.error || 'Failed to submit application. Please check entered information.'
-        );
+      const rawText = await res.text();
+      let data: Record<string, unknown> | null = null;
+      try {
+        data = rawText ? (JSON.parse(rawText) as Record<string, unknown>) : null;
+      } catch {
+        data = null;
+      }
+
+      if (!res.ok || !data?.success) {
+        let errMsg =
+          (data && typeof data.error === 'string' && data.error) ||
+          (res.status === 413
+            ? 'Uploaded file or photos exceed server payload limit. Please use a smaller file.'
+            : '');
+        if (!errMsg) {
+          errMsg =
+            rawText && rawText.length < 220 && !rawText.trim().startsWith('<')
+              ? rawText.trim()
+              : `Server error (${res.status || 'network'}). Failed to submit application.`;
+        }
+        setSubmitError(errMsg);
         setTimeout(() => {
           document
             .getElementById('submitErrorBanner')
             ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
         }, 50);
+        return;
       }
+
+      if (
+        useChunkedPitchDeck &&
+        pitchDeckFile &&
+        data.registration_id &&
+        typeof data.pending_pitch_stored_filename === 'string' &&
+        data.pending_pitch_stored_filename
+      ) {
+        const regId = String(data.registration_id);
+        const storedFilename = data.pending_pitch_stored_filename;
+        for (let offset = 0; offset < pitchDeckFile.size; offset += CHUNK_BYTES) {
+          const chunkBlob = pitchDeckFile.slice(offset, offset + CHUNK_BYTES);
+          const chunkFd = new FormData();
+          chunkFd.append('registration_id', regId);
+          chunkFd.append('stored_filename', storedFilename);
+          chunkFd.append('chunk', chunkBlob, 'chunk.bin');
+          const chunkRes = await fetch(`/register/${token}/upload-chunk`, {
+            method: 'POST',
+            body: chunkFd,
+          });
+          if (!chunkRes.ok) {
+            const chunkErrText = await chunkRes.text().catch(() => '');
+            throw new Error(chunkErrText || `Failed uploading presentation chunk (${chunkRes.status})`);
+          }
+        }
+      }
+
+      setConfirmation({
+        reference: String(data.reference || 'REG-2024-0000'),
+        title: String(data.title || trimmedTitle),
+        leadName: String(data.lead_name || resolvedLead.name),
+        department: resolvedLead.department,
+        teamSize,
+        mentorName,
+        deptDetails: `Department: ${resolvedLead.department} • Team Size: ${teamSize} Member${teamSize > 1 ? 's' : ''}${mentorName ? ' • Mentor: ' + mentorName : ''}`,
+        submissionTime: String(data.submission_time || new Date().toLocaleString()),
+        members: teamMembers.map((tm) => ({
+          name: tm.name,
+          phone: tm.phone,
+          rollNumber: tm.roll_number,
+          department: tm.department,
+          email: tm.email,
+          academicYear: tm.academic_year,
+          photo: tm.avatar_img,
+          isLead: tm.is_lead === 1,
+        })),
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err) {
       console.error(err);
-      setSubmitError('A connection or server error occurred. Please check network and try again.');
+      const errMsg =
+        err instanceof Error && err.message && !err.message.includes('JSON')
+          ? `Submission error: ${err.message}`
+          : 'A connection or server error occurred. Please check network and try again.';
+      setSubmitError(errMsg);
     } finally {
       setIsSubmitting(false);
     }

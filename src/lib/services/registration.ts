@@ -221,7 +221,7 @@ export async function submitPublicRegistration(
     return { ok: false as const, error: 'Maximum submissions reached for this campaign.', status: 'full' };
   }
 
-  const title = String(fields.title || '').trim();
+  const title = String(fields.title || '').trim().slice(0, 255);
   if (title.length < 3) {
     return { ok: false as const, error: 'Project title must be at least 3 characters.' };
   }
@@ -238,12 +238,15 @@ export async function submitPublicRegistration(
     }
   }
 
-  const leadName = String(fields.lead_name || teamMembers[0]?.name || '').trim() || 'Student Lead';
-  const leadEmail =
+  const leadName = (String(fields.lead_name || teamMembers[0]?.name || '').trim() || 'Student Lead').slice(0, 150);
+  const leadEmail = (
     String(fields.lead_email || teamMembers[0]?.email || '').trim().toLowerCase() ||
-    `lead.${Date.now()}@student.iibc.ac.in`;
-  const leadStudentId = String(fields.lead_student_id || fields.lead_roll_number || '').trim();
-  const department = String(fields.lead_department || fields.department || 'B.E. (IT)').trim();
+    `lead.${Date.now()}@student.iibc.ac.in`
+  ).slice(0, 150);
+  const leadPhone = String(fields.lead_phone || teamMembers[0]?.phone || '').trim().slice(0, 50);
+  const leadStudentId = String(fields.lead_student_id || fields.lead_roll_number || '').trim().slice(0, 50);
+  const department = (String(fields.lead_department || fields.department || 'B.E. (IT)').trim() || 'B.E. (IT)').slice(0, 100);
+  const cleanIp = String(ipAddress || '').split(',')[0].trim().slice(0, 50);
 
   // Duplicate check
   const dup = await queryOne(
@@ -256,10 +259,11 @@ export async function submitPublicRegistration(
     return { ok: false as const, error: 'A registration with this student email or ID already exists for this campaign.' };
   }
 
-  const category =
+  const category = (
     String(fields.category || '') === 'Other' && fields.other_category
       ? String(fields.other_category).trim()
-      : String(fields.category || 'AI / Productivity').trim();
+      : String(fields.category || 'AI / Productivity').trim()
+  ).slice(0, 100);
 
   const ref = `IIBC-${new Date().getFullYear()}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
   const code = title.split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() || '').join('') || 'PR';
@@ -290,17 +294,49 @@ export async function submitPublicRegistration(
       const buf = Buffer.from(await file.arrayBuffer());
       const storedFilename = `reg_${Date.now()}_${crypto.randomBytes(6).toString('hex')}.${ext}`;
       uploadedDocs.push({
-        original_name: file.name,
+        original_name: file.name.slice(0, 255),
         stored_filename: storedFilename,
         file_size: file.size,
-        mime_type: file.type || 'application/octet-stream',
+        mime_type: (file.type || 'application/octet-stream').slice(0, 100),
         document_type: docType,
         file_data: buf.toString('base64'),
       });
     }
   }
 
-  const pitchFileName = uploadedDocs.find((d) => d.document_type === 'pitch_deck')?.original_name || 'Pitch_Deck.pdf';
+  // Support two-step chunked upload initialization for large files (> 3 MB)
+  let pendingPitchStoredFilename = '';
+  if (
+    uploadedDocs.length === 0 &&
+    String(fields.pitch_deck_pending || '') === '1' &&
+    String(fields.pitch_deck_name || '').trim()
+  ) {
+    const origName = String(fields.pitch_deck_name).trim().slice(0, 255);
+    const pendingSize = Number(fields.pitch_deck_size || 0);
+    if (pendingSize > 25 * 1024 * 1024) {
+      return { ok: false as const, error: `${origName} exceeds 25 MB limit.` };
+    }
+    const ext = (origName.split('.').pop() || 'pdf').toLowerCase();
+    const allowed = new Set(['pptx', 'ppt', 'pdf', 'docx', 'doc', 'png', 'jpg', 'jpeg', 'zip']);
+    if (!allowed.has(ext)) {
+      return { ok: false as const, error: `Unsupported file type: .${ext}` };
+    }
+    pendingPitchStoredFilename = `reg_${Date.now()}_${crypto.randomBytes(6).toString('hex')}.${ext}`;
+    uploadedDocs.push({
+      original_name: origName,
+      stored_filename: pendingPitchStoredFilename,
+      file_size: Math.max(0, pendingSize),
+      mime_type: String(fields.pitch_deck_type || (ext === 'pdf' ? 'application/pdf' : 'application/octet-stream')).slice(0, 100),
+      document_type: 'pitch_deck',
+      file_data: '',
+    });
+  }
+
+  const pitchFileName = (
+    uploadedDocs.find((d) => d.document_type === 'pitch_deck')?.original_name ||
+    String(fields.pitch_deck_file || '').trim() ||
+    'Pitch_Deck.pdf'
+  ).slice(0, 255);
 
   const result = await withTransaction(async (client) => {
     const projRes = await client.query<{ id: number }>(
@@ -316,13 +352,13 @@ export async function submitPublicRegistration(
       [
         code.slice(0, 10),
         title,
-        String(fields.tagline || '').trim(),
+        String(fields.tagline || '').trim().slice(0, 255),
         String(fields.abstract || fields.description || '').trim(),
         leadName,
-        fields.mentor_name ? String(fields.mentor_name).trim() : null,
+        fields.mentor_name ? String(fields.mentor_name).trim().slice(0, 150) : null,
         category,
         department,
-        Math.min(4, Math.max(1, teamMembers.length || 1)),
+        Math.min(4, Math.max(1, Number(fields.team_size || teamMembers.length + 1 || 1))),
         new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }),
         pitchFileName,
         fields.abstract ? String(fields.abstract) : null,
@@ -330,17 +366,17 @@ export async function submitPublicRegistration(
         fields.proposed_solution ? String(fields.proposed_solution) : null,
         fields.objectives ? String(fields.objectives) : null,
         fields.innovation ? String(fields.innovation) : null,
-        fields.project_type ? String(fields.project_type) : null,
-        fields.development_stage ? String(fields.development_stage) : null,
+        fields.project_type ? String(fields.project_type).slice(0, 100) : null,
+        fields.development_stage ? String(fields.development_stage).slice(0, 100) : null,
         fields.technologies ? String(fields.technologies) : null,
         fields.expected_outcomes ? String(fields.expected_outcomes) : null,
         ref,
-        fields.github_url ? String(fields.github_url) : null,
-        fields.demo_url ? String(fields.demo_url) : null,
-        fields.presentation_url ? String(fields.presentation_url) : null,
-        fields.other_link ? String(fields.other_link) : null,
+        fields.github_url ? String(fields.github_url).trim().slice(0, 255) : null,
+        fields.demo_url ? String(fields.demo_url).trim().slice(0, 255) : null,
+        fields.presentation_url ? String(fields.presentation_url).trim().slice(0, 255) : null,
+        fields.other_link ? String(fields.other_link).trim().slice(0, 255) : null,
         Boolean(fields.mentor_required),
-        fields.preferred_mentor_expertise ? String(fields.preferred_mentor_expertise) : null,
+        fields.preferred_mentor_expertise ? String(fields.preferred_mentor_expertise).slice(0, 255) : null,
         fields.mentorship_message ? String(fields.mentorship_message) : null,
       ]
     );
@@ -357,18 +393,19 @@ export async function submitPublicRegistration(
 
     // Lead + Team members
     await client.query(
-      `INSERT INTO team_members (project_id, name, role, email, phone, department, is_lead, avatar_img, avatar_color, student_id, roll_number, course, class)
-       VALUES ($1, $2, 'Project Lead', $3, $4, $5, TRUE, $6, 'purple', $7, $7, $8, $9)`,
+      `INSERT INTO team_members (project_id, name, role, email, phone, department, is_lead, avatar_img, avatar_color, student_id, roll_number, course, class, academic_year)
+       VALUES ($1, $2, 'Project Lead', $3, $4, $5, TRUE, $6, 'purple', $7, $7, $8, $9, $10)`,
       [
         projectId,
         leadName,
         leadEmail,
-        fields.lead_phone ? String(fields.lead_phone) : null,
+        leadPhone || null,
         department,
         fields.lead_avatar_img ? String(fields.lead_avatar_img) : null,
         leadStudentId || null,
-        fields.lead_course ? String(fields.lead_course) : null,
-        fields.lead_class ? String(fields.lead_class) : null,
+        fields.lead_course ? String(fields.lead_course).slice(0, 100) : null,
+        fields.lead_class ? String(fields.lead_class).slice(0, 100) : null,
+        fields.lead_academic_year ? String(fields.lead_academic_year).slice(0, 50) : null,
       ]
     );
 
@@ -379,17 +416,17 @@ export async function submitPublicRegistration(
            VALUES ($1, $2, $3, $4, $5, $6, FALSE, $7, 'blue', $8, $9, $10, $11, $12)`,
           [
             projectId,
-            String(mem.name).trim(),
-            String(mem.role || 'Team Member'),
-            mem.email ? String(mem.email) : null,
-            mem.phone ? String(mem.phone) : null,
-            String(mem.department || department),
+            String(mem.name).trim().slice(0, 150),
+            String(mem.role || 'Team Member').slice(0, 100),
+            mem.email ? String(mem.email).trim().slice(0, 150) : null,
+            mem.phone ? String(mem.phone).trim().slice(0, 50) : null,
+            String(mem.department || department).slice(0, 100),
             mem.avatar_img ? String(mem.avatar_img) : null,
-            mem.student_id ? String(mem.student_id) : null,
-            mem.roll_number ? String(mem.roll_number) : null,
-            mem.class ? String(mem.class) : null,
-            mem.batch ? String(mem.batch) : null,
-            mem.academic_year ? String(mem.academic_year) : null,
+            mem.student_id ? String(mem.student_id).slice(0, 50) : null,
+            mem.roll_number ? String(mem.roll_number).slice(0, 50) : null,
+            mem.class ? String(mem.class).slice(0, 100) : null,
+            mem.batch ? String(mem.batch).slice(0, 50) : null,
+            mem.academic_year ? String(mem.academic_year).slice(0, 50) : null,
           ]
         );
       }
@@ -409,26 +446,26 @@ export async function submitPublicRegistration(
         link.id,
         projectId,
         ref,
-        ipAddress,
+        cleanIp,
         fields.abstract ? String(fields.abstract) : null,
         fields.problem_statement ? String(fields.problem_statement) : null,
         fields.proposed_solution ? String(fields.proposed_solution) : null,
         fields.objectives ? String(fields.objectives) : null,
         fields.innovation ? String(fields.innovation) : null,
         fields.technologies ? String(fields.technologies) : null,
-        fields.development_stage ? String(fields.development_stage) : null,
+        fields.development_stage ? String(fields.development_stage).slice(0, 100) : null,
         fields.expected_outcomes ? String(fields.expected_outcomes) : null,
         leadName,
         leadEmail,
-        fields.lead_phone ? String(fields.lead_phone) : null,
+        leadPhone || null,
         leadStudentId || null,
         department,
-        fields.lead_course ? String(fields.lead_course) : null,
-        fields.lead_class ? String(fields.lead_class) : null,
-        fields.github_url ? String(fields.github_url) : null,
-        fields.demo_url ? String(fields.demo_url) : null,
-        fields.presentation_url ? String(fields.presentation_url) : null,
-        fields.other_link ? String(fields.other_link) : null,
+        fields.lead_course ? String(fields.lead_course).slice(0, 100) : null,
+        fields.lead_class ? String(fields.lead_class).slice(0, 100) : null,
+        fields.github_url ? String(fields.github_url).trim().slice(0, 255) : null,
+        fields.demo_url ? String(fields.demo_url).trim().slice(0, 255) : null,
+        fields.presentation_url ? String(fields.presentation_url).trim().slice(0, 255) : null,
+        fields.other_link ? String(fields.other_link).trim().slice(0, 255) : null,
         JSON.stringify(uploadedDocs.map((d) => ({ original_name: d.original_name, stored_filename: d.stored_filename, document_type: d.document_type }))),
       ]
     );
@@ -475,7 +512,7 @@ export async function submitPublicRegistration(
        VALUES ($1, $2, $3, 'alert', 'Just now', FALSE)`,
       [
         projectId,
-        `New Application: ${title}`,
+        `New Application: ${title}`.slice(0, 255),
         `${leadName} (${department}) submitted via public registration link (${ref}).`,
       ]
     );
@@ -488,6 +525,8 @@ export async function submitPublicRegistration(
     reference: ref,
     reference_number: ref,
     project_id: result.projectId,
+    registration_id: result.registrationId,
+    pending_pitch_stored_filename: pendingPitchStoredFilename || undefined,
     title,
     lead_name: leadName,
     lead_email: leadEmail,

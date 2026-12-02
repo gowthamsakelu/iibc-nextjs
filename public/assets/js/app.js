@@ -5692,10 +5692,6 @@ let customAdjustedDomain = localStorage.getItem('iibc_custom_domain') || LIVE_TU
 
 function getFormattedUrl(token, format = currentLinkFormat) {
     if (!token) return '';
-    // If active campaign has genuine public_url provided by backend, use it
-    if (activeRegistrationCampaign && activeRegistrationCampaign.token === token && activeRegistrationCampaign.public_url) {
-        return activeRegistrationCampaign.public_url;
-    }
     const origin = window.location.origin;
     return `${origin}/register/${token}`;
 }
@@ -5828,7 +5824,9 @@ function renderRegistrationCampaign(campaign) {
     if (!campaign) return;
     activeRegistrationCampaign = campaign;
 
-    const fullUrl = campaign.public_url || getFormattedUrl(campaign.token, currentLinkFormat);
+    const fullUrl = campaign.token
+        ? `${window.location.origin}/register/${campaign.token}`
+        : (campaign.public_url || getFormattedUrl(campaign.token, currentLinkFormat));
 
     const titleEl = document.getElementById('activeLinkTitle');
     if (titleEl) titleEl.textContent = campaign.title;

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAuth } from '@/lib/auth';
-import { parseRequestBody } from '@/lib/request';
+import { getRequestOrigin, parseRequestBody } from '@/lib/request';
 import { updateRegistrationLink } from '@/lib/services/registration';
 
 export async function POST(
@@ -12,7 +12,7 @@ export async function POST(
 
   const { id } = await context.params;
   const body = await parseRequestBody(req);
-  const link = await updateRegistrationLink(Number(id), body, req.nextUrl.origin);
+  const link = await updateRegistrationLink(Number(id), body, getRequestOrigin(req));
   if (!link) {
     return NextResponse.json({ success: false, error: 'Registration link not found' }, { status: 422 });
   }

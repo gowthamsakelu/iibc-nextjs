@@ -39,3 +39,14 @@ export function getSafeRedirect(target: unknown, fallback = '/projects'): string
   if (!trimmed.startsWith('/') || trimmed.startsWith('//')) return fallback;
   return trimmed;
 }
+
+export function getRequestOrigin(req: NextRequest): string {
+  const fwdHost = (req.headers.get('x-forwarded-host') || '').split(',')[0].trim();
+  const host = fwdHost || (req.headers.get('host') || '').trim();
+  const fwdProto = (req.headers.get('x-forwarded-proto') || '').split(',')[0].trim();
+  if (host) {
+    const proto = fwdProto || (host.includes('localhost') || host.startsWith('127.') ? 'http' : 'https');
+    return `${proto}://${host}`;
+  }
+  return req.nextUrl.origin;
+}
