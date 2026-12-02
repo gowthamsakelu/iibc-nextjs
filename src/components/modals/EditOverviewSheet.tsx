@@ -39,14 +39,6 @@ export default function EditOverviewSheet() {
           <label className="form-label" htmlFor="editOverviewMentor">Assigned Mentor</label>
           <select id="editOverviewMentor" name="mentor_name" className="form-select">
             <option value="">-- No Mentor Assigned --</option>
-            <option value="Dr. R. K. Sen">Dr. R. K. Sen • Professor, CSE (AI &amp; Cloud Systems)</option>
-            <option value="Prof. Aishwarya Shinde">Prof. Aishwarya Shinde • Class Teacher &amp; Guide</option>
-            <option value="Prof. Meera Iyer">Prof. Meera Iyer • Industry Mentor (Product &amp; UX)</option>
-            <option value="Dr. Arvind Kumar">Dr. Arvind Kumar • Associate Dean (IoT &amp; Hardware)</option>
-            <option value="Dr. Kavita Nair">Dr. Kavita Nair • Lead Mentor (Biotech &amp; Healthcare)</option>
-            <option value="Sanjay Singhania">Sanjay Singhania • Angel Investor (Strategy &amp; GTM)</option>
-            <option value="Dr. Anand Barai">Dr. Anand Barai • Director (Incubation Head)</option>
-            <option value="Shri Sunil Rane Sir">Shri Sunil Rane Sir • Founder Sir</option>
           </select>
         </div>
 

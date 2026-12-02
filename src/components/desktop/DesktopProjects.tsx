@@ -3553,30 +3553,6 @@ export default function DesktopProjects({
                       }}
                     >
                       <option value="">No Mentor Selected</option>
-                      <option value="Dr. R. K. Sen">
-                        Dr. R. K. Sen • Professor, CSE (AI &amp; Cloud)
-                      </option>
-                      <option value="Prof. Aishwarya Shinde">
-                        Prof. Aishwarya Shinde • Class Teacher &amp; Guide
-                      </option>
-                      <option value="Prof. Meera Iyer">
-                        Prof. Meera Iyer • Industry Mentor (UX)
-                      </option>
-                      <option value="Dr. Arvind Kumar">
-                        Dr. Arvind Kumar • Associate Dean (IoT)
-                      </option>
-                      <option value="Dr. Kavita Nair">
-                        Dr. Kavita Nair • Lead Mentor (Biotech)
-                      </option>
-                      <option value="Sanjay Singhania">
-                        Sanjay Singhania • Angel Investor
-                      </option>
-                      <option value="Dr. Anand Barai">
-                        Dr. Anand Barai • Director (Incubation Head)
-                      </option>
-                      <option value="Shri Sunil Rane Sir">
-                        Shri Sunil Rane Sir • Founder Sir
-                      </option>
                     </select>
                   </div>
                   <div className="form-group" style={{ margin: 0 }}>
@@ -5736,27 +5712,7 @@ export default function DesktopProjects({
                   borderRadius: '8px',
                 }}
               >
-                <option value="Dr. R. K. Sen">
-                  Dr. R. K. Sen • Professor, CSE (AI &amp; Cloud Systems)
-                </option>
-                <option value="Prof. Meera Iyer">
-                  Prof. Meera Iyer • Industry Mentor (Product &amp; UX)
-                </option>
-                <option value="Dr. Arvind Kumar">
-                  Dr. Arvind Kumar • Associate Dean (IoT &amp; Hardware)
-                </option>
-                <option value="Sanjay Singhania">
-                  Sanjay Singhania • Angel Investor (Strategy &amp; GTM)
-                </option>
-                <option value="Dr. Kavita Nair">
-                  Dr. Kavita Nair • Lead Mentor (Biotech &amp; Healthcare)
-                </option>
-                <option value="Shri Sunil Rane Sir">
-                  Shri Sunil Rane Sir • Founder Sir
-                </option>
-                <option value="Dr. Anand Barai">
-                  Dr. Anand Barai • Director (Incubation Head)
-                </option>
+                <option value="">Select a faculty mentor...</option>
               </select>
             </div>
 

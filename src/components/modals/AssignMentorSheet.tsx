@@ -45,12 +45,7 @@ export default function AssignMentorSheet() {
         <div className="form-group">
           <label className="form-label" htmlFor="assignMentorSelect">Choose Mentor *</label>
           <select id="assignMentorSelect" className="form-select" onChange={(e) => callWin('toggleCustomMentorFields', e.target.value)} required>
-            <option value="Dr. R. K. Sen" data-role="Faculty Mentor" data-email="rk.sen@university.ac.in" data-domain="Cloud Computing & AI Systems">Dr. R. K. Sen • Professor, CSE (AI &amp; Cloud Systems)</option>
-            <option value="Prof. Meera Iyer" data-role="Industry Mentor" data-email="meera.iyer@advisory.io" data-domain="Product Management & UX">Prof. Meera Iyer • Industry Mentor (Product &amp; UX)</option>
-            <option value="Dr. Arvind Kumar" data-role="Faculty Mentor" data-email="arvind.k@university.ac.in" data-domain="Hardware & IoT Systems">Dr. Arvind Kumar • Associate Dean (IoT &amp; Hardware)</option>
-            <option value="Sanjay Singhania" data-role="Startup Advisor" data-email="sanjay@ventures.in" data-domain="Business Model & Go-To-Market">Sanjay Singhania • Angel Investor (Strategy &amp; GTM)</option>
-            <option value="Dr. Kavita Nair" data-role="Biotech Mentor" data-email="kavita.nair@healthlab.org" data-domain="Healthcare & Life Sciences">Dr. Kavita Nair • Lead Mentor (Biotech &amp; Healthcare)</option>
-            <option value="Shri Sunil Rane Sir" data-role="Founder Sir" data-email="sunil.rane@iibc.ac.in" data-domain="Executive Strategy & Incubation">Shri Sunil Rane Sir • Founder Sir</option>
+            <option value="">Select a faculty mentor...</option>
             <option value="__custom__">+ Add Custom Mentor...</option>
           </select>
         </div>

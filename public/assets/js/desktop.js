@@ -5507,31 +5507,23 @@
                 if (assignSel) {
                     const desired = preferredAssignMentor || assignSel.value || '';
                     assignSel.innerHTML = '';
-                    if (mentors.length === 0) {
-                        const emptyOpt = document.createElement('option');
-                        emptyOpt.value = '';
-                        emptyOpt.textContent = 'No faculty registered yet';
-                        assignSel.appendChild(emptyOpt);
-                    } else {
-                        mentors.forEach((m) => {
-                            const opt = document.createElement('option');
-                            opt.value = m.name;
-                            opt.textContent = m.label || m.name;
-                            assignSel.appendChild(opt);
-                        });
-                    }
+                    const placeholderOpt = document.createElement('option');
+                    placeholderOpt.value = '';
+                    placeholderOpt.textContent = mentors.length === 0 ? 'No faculty registered yet' : 'Select a faculty mentor...';
+                    assignSel.appendChild(placeholderOpt);
+                    mentors.forEach((m) => {
+                        const opt = document.createElement('option');
+                        opt.value = m.name;
+                        opt.textContent = m.label || m.name;
+                        assignSel.appendChild(opt);
+                    });
                     if (desired) {
-                        let matched = Array.from(assignSel.options).find(
-                            (o) => o.value.toLowerCase() === desired.toLowerCase() || o.value.toLowerCase().includes(desired.toLowerCase())
+                        const matched = Array.from(assignSel.options).find(
+                            (o) => o.value && (o.value.toLowerCase() === desired.toLowerCase() || o.value.toLowerCase().includes(desired.toLowerCase()))
                         );
-                        if (!matched) {
-                            const customOpt = document.createElement('option');
-                            customOpt.value = desired;
-                            customOpt.textContent = desired;
-                            assignSel.insertBefore(customOpt, assignSel.firstChild);
-                            matched = customOpt;
+                        if (matched) {
+                            assignSel.value = matched.value;
                         }
-                        assignSel.value = matched.value;
                     }
                     this.syncDesktopSelectLabel(assignSel);
                 }

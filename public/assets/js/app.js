@@ -247,13 +247,12 @@ async function refreshMobileMentorDropdowns(preferredAssignMentor = null, prefer
                 editMentorSel.appendChild(opt);
             });
             if (desiredEdit) {
-                if (!Array.from(editMentorSel.options).some((o) => o.value === desiredEdit)) {
-                    const extra = document.createElement('option');
-                    extra.value = desiredEdit;
-                    extra.textContent = desiredEdit;
-                    editMentorSel.appendChild(extra);
+                const matchedEdit = Array.from(editMentorSel.options).find(
+                    (o) => o.value && o.value.toLowerCase() === desiredEdit.toLowerCase()
+                );
+                if (matchedEdit) {
+                    editMentorSel.value = matchedEdit.value;
                 }
-                editMentorSel.value = desiredEdit;
             }
         }
     } catch (err) {
