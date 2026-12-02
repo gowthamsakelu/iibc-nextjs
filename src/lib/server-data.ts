@@ -1,25 +1,32 @@
 import { query } from '@/lib/db';
+import type { AuthUser } from '@/lib/auth';
 import { getProjectCounts, listProjects } from '@/lib/services/projects';
 import { getUserCounts, listUsers } from '@/lib/services/users';
 
-export async function getShellData(filters?: {
-  stage?: string;
-  search?: string;
-  department?: string;
-  category?: string;
-  archived?: string;
-  role?: string;
-}) {
+export async function getShellData(
+  filters?: {
+    stage?: string;
+    search?: string;
+    department?: string;
+    category?: string;
+    archived?: string;
+    role?: string;
+  },
+  user?: AuthUser | null
+) {
   const [projects, counts, users, userCounts, notifications, recentUpdates, calendarEvents] =
     await Promise.all([
-      listProjects({
-        stage: filters?.stage || 'All',
-        search: filters?.search || '',
-        department: filters?.department || '',
-        category: filters?.category || '',
-        archived: filters?.archived || '',
-      }),
-      getProjectCounts(),
+      listProjects(
+        {
+          stage: filters?.stage || 'All',
+          search: filters?.search || '',
+          department: filters?.department || '',
+          category: filters?.category || '',
+          archived: filters?.archived || '',
+        },
+        user
+      ),
+      getProjectCounts(user),
       listUsers(filters?.role || 'All', filters?.search || ''),
       getUserCounts(),
       query(`SELECT * FROM notifications ORDER BY id DESC LIMIT 30`),

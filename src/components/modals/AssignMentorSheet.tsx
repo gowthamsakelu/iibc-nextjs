@@ -68,51 +68,10 @@ export default function AssignMentorSheet() {
           </div>
         </div>
 
-        {/* Mentorship Focus Domain */}
-        <div className="form-group">
-          <label className="form-label" htmlFor="assignMentorDomain">Mentorship Focus Domain *</label>
-          <select id="assignMentorDomain" className="form-select" required>
-            <option value="AI & Technical Architecture">AI &amp; Technical Architecture</option>
-            <option value="Product-Market Fit & Business Strategy">Product-Market Fit &amp; Business Strategy</option>
-            <option value="Fundraising, Grants & Investor Pitch">Fundraising, Grants &amp; Investor Pitch</option>
-            <option value="Patent, IPR & Regulatory Compliance">Patent, IPR &amp; Regulatory Compliance</option>
-            <option value="Hardware Prototyping & Lab Testing">Hardware Prototyping &amp; Lab Testing</option>
-          </select>
-        </div>
-
-        {/* Mentorship Cadence */}
-        <div className="form-group">
-          <label className="form-label" htmlFor="assignMentorCadence">Guidance Frequency</label>
-          <select id="assignMentorCadence" className="form-select">
-            <option value="Weekly Mentorship Sessions">Weekly Mentorship Sessions</option>
-            <option value="Bi-Weekly Progress Reviews">Bi-Weekly Progress Reviews</option>
-            <option value="Monthly Milestone Evaluation">Monthly Milestone Evaluation</option>
-            <option value="Ad-hoc On-Demand Consultation">Ad-hoc On-Demand Consultation</option>
-          </select>
-        </div>
-
         {/* Instructions / Notes */}
         <div className="form-group">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
-            <label className="form-label" htmlFor="assignMentorNotes" style={{ marginBottom: 0 }}>Guidance Objectives &amp; Notes</label>
-            <div className="voice-note-ctrl" data-target="assignMentorNotes">
-              <select className="voice-lang-select" title="Voice Language" aria-label="Voice Language">
-                <option value="en">EN</option>
-                <option value="hi">HI</option>
-              </select>
-              <button type="button" className="btn-voice-mic" title="Voice to text" aria-label="Voice to text">
-                <svg className="mic-icon-idle" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
-                  <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
-                  <line x1="12" y1="19" x2="12" y2="23"></line>
-                  <line x1="8" y1="23" x2="16" y2="23"></line>
-                </svg>
-                <span className="voice-btn-label">Voice</span>
-              </button>
-            </div>
-          </div>
-          <textarea id="assignMentorNotes" className="form-textarea" rows={2} placeholder="Key deliverables, prototype review milestones, or supervision requirements..."></textarea>
-          <div className="voice-status-feedback" id="assignMentorNotes-voice-status" style={{ display: 'none' }}></div>
+          <label className="form-label" htmlFor="assignMentorNotes" style={{ marginBottom: '4px' }}>Mentorship Objectives &amp; Notes</label>
+          <textarea id="assignMentorNotes" className="form-textarea" rows={3} placeholder="Key deliverables, prototype review milestones, or supervision requirements..."></textarea>
         </div>
 
         {/* Action Buttons */}

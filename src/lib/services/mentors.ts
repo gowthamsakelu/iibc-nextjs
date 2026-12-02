@@ -5,6 +5,7 @@ export interface MentorOption {
   designation: string;
   department: string;
   specialization: string;
+  photo_data?: string | null;
   label: string;
 }
 
@@ -24,8 +25,9 @@ export async function getActiveMentors(): Promise<MentorOption[]> {
     designation: string | null;
     department: string | null;
     specialization: string | null;
+    photo_data: string | null;
   }>(
-    `SELECT f.full_name, f.designation, f.department, f.specialization
+    `SELECT f.full_name, f.designation, f.department, f.specialization, f.photo_data
      FROM faculty_registrations f
      WHERE COALESCE(f.status, 'Active') = 'Active'
        AND NOT EXISTS (
@@ -55,6 +57,7 @@ export async function getActiveMentors(): Promise<MentorOption[]> {
       designation,
       department,
       specialization,
+      photo_data: row.photo_data || null,
       label: buildMentorLabel(name, designation, department, specialization),
     });
   }

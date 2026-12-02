@@ -1,10 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { requireAuth } from '@/lib/auth';
+import { isAdminOrSuperAdmin, requireAuth } from '@/lib/auth';
 import { queryOne } from '@/lib/db';
 
 export async function POST(req: NextRequest) {
   const auth = await requireAuth();
   if ('response' in auth) return auth.response;
+  if (!isAdminOrSuperAdmin(auth.user)) {
+    return NextResponse.json({ success: false, error: 'Chat is restricted to Admin and Super Admin.' }, { status: 403 });
+  }
 
   const ct = (req.headers.get('content-type') || '').toLowerCase();
   let projectId = 0;

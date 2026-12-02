@@ -30,7 +30,6 @@ const CLIENT_SCRIPTS = [
   '/assets/js/desktop.js',
   '/assets/js/bottom-sheet.js',
   '/assets/js/app.js',
-  '/assets/js/voice-notes.js',
   '/assets/js/admin-chat.js',
 ];
 
@@ -101,7 +100,7 @@ export default function AppShell({
     if (activePath.startsWith('/users') || activePath === '/user' || activePath === '/applications') {
       return <DesktopUsers users={users} counts={userCounts} userCounts={userCounts} />;
     }
-    return <DesktopProjects projects={projects} />;
+    return <DesktopProjects projects={projects} user={user} />;
   };
 
   const formattedNotifications = notifications.map((n) => ({
@@ -135,7 +134,7 @@ export default function AppShell({
             notifications={formattedNotifications}
             projects={projects}
           />
-          <BottomNav activePath={activePath} />
+          <BottomNav activePath={activePath} user={user} />
         </div>
       </div>
     </>

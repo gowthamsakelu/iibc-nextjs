@@ -4,13 +4,24 @@ import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
+import type { AuthUser } from '@/lib/auth';
+
 export interface BottomNavProps {
   activePath?: string;
+  user?: Partial<AuthUser> | null;
 }
 
-export default function BottomNav({ activePath }: BottomNavProps) {
+export default function BottomNav({ activePath, user }: BottomNavProps) {
   const pathname = usePathname();
   const currentUri = activePath ?? pathname ?? '/';
+  const roleLower = (user?.role || '').toLowerCase().trim();
+  const isAdminUser =
+    !user ||
+    roleLower === 'super admin' ||
+    roleLower === 'super administrator' ||
+    roleLower === 'admin' ||
+    roleLower === 'manager' ||
+    user?.emp_id === 'IIBC_SUPERADMIN';
 
   return (
     <nav className="bottom-nav-bar">
@@ -59,25 +70,27 @@ export default function BottomNav({ activePath }: BottomNavProps) {
         <span>Projects</span>
       </Link>
 
-      <Link
-        href="/users"
-        className={`nav-item ${['/users', '/user', '/applications'].includes(currentUri) ? 'active' : ''}`}
-      >
-        <svg
-          width="20"
-          height="20"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
+      {isAdminUser && (
+        <Link
+          href="/users"
+          className={`nav-item ${['/users', '/user', '/applications'].includes(currentUri) ? 'active' : ''}`}
         >
-          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-          <circle cx="12" cy="7" r="4"></circle>
-        </svg>
-        <span>User</span>
-      </Link>
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+            <circle cx="12" cy="7" r="4"></circle>
+          </svg>
+          <span>User</span>
+        </Link>
+      )}
 
       <Link href="/calendar" className={`nav-item ${currentUri === '/calendar' ? 'active' : ''}`}>
         <svg

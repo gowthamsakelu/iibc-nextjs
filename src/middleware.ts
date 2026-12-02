@@ -6,6 +6,7 @@ const PUBLIC_EXACT_PATHS = new Set([
   '/logout',
   '/register',
   '/api/login',
+  '/api/signup',
   '/api/logout',
   '/health',
   '/api/health',

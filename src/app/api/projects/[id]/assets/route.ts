@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { requireAuth } from '@/lib/auth';
+import { isSuperAdmin, requireAuth } from '@/lib/auth';
 import { execute, queryOne } from '@/lib/db';
 import { parseRequestBody } from '@/lib/request';
 import type { ProjectAsset } from '@/lib/services/projects';
@@ -24,6 +24,9 @@ export async function GET(
 ) {
   const auth = await requireAuth();
   if ('response' in auth) return auth.response;
+  if (!isSuperAdmin(auth.user)) {
+    return NextResponse.json({ success: false, error: 'Allotted Assets are restricted to Super Admin.' }, { status: 403 });
+  }
   const { id } = await context.params;
   const assets = await getAssets(Number(id));
   return NextResponse.json({ success: true, assets });
@@ -35,6 +38,9 @@ export async function POST(
 ) {
   const auth = await requireAuth();
   if ('response' in auth) return auth.response;
+  if (!isSuperAdmin(auth.user)) {
+    return NextResponse.json({ success: false, error: 'Allotted Assets are restricted to Super Admin.' }, { status: 403 });
+  }
 
   const { id } = await context.params;
   const projectId = Number(id);

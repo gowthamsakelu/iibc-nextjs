@@ -1,8 +1,19 @@
 'use client';
 
-import { callWin, getWinProp } from './modalUtils';
+import { callWin, getWinProp, ModalUser } from './modalUtils';
 
-export default function DetailSheet() {
+export interface DetailSheetProps {
+  user?: ModalUser | null;
+}
+
+export default function DetailSheet({ user }: DetailSheetProps) {
+  const roleLower = (user?.role || '').toLowerCase().trim();
+  const isSuperAdminUser =
+    roleLower === 'super admin' ||
+    roleLower === 'super administrator' ||
+    user?.emp_id === 'IIBC_SUPERADMIN';
+  const isAdminUser = isSuperAdminUser || roleLower === 'admin' || roleLower === 'manager';
+  const isStudentUser = roleLower === 'student';
   return (
     <>
       {/* Reusable Project Details Bottom Sheet Modal (Matching Updated References) */}
@@ -55,7 +66,9 @@ export default function DetailSheet() {
         <nav className="sheet-tabs-nav">
           <button type="button" className="sheet-tab-btn active" data-tab="tab-overview">Overview</button>
           <button type="button" className="sheet-tab-btn" data-tab="tab-team">Team</button>
-          <button type="button" className="sheet-tab-btn" data-tab="tab-evaluation">Evaluation</button>
+          {!isStudentUser && (
+            <button type="button" className="sheet-tab-btn" data-tab="tab-evaluation">Evaluation</button>
+          )}
           <button type="button" className="sheet-tab-btn" data-tab="tab-updates">Updates</button>
         </nav>
 
@@ -109,13 +122,15 @@ export default function DetailSheet() {
                   <div id="overviewLead" className="detail-box-value">Aarav Deshmukh</div>
                 </div>
 
-                <div className="detail-box-item detail-box-mentor" id="overviewMentorBox" onClick={() => callWin('openAssignMentorModalForCurrentProject')} title="Click to assign or change mentor" style={{ padding: '6px 8px' }}>
+                <div className="detail-box-item detail-box-mentor" id="overviewMentorBox" onClick={() => { if (isAdminUser) callWin('openAssignMentorModalForCurrentProject'); }} title={isAdminUser ? 'Click to assign or change mentor' : 'Assigned Mentor'} style={{ padding: '6px 8px', cursor: isAdminUser ? 'pointer' : 'default' }}>
                   <div className="detail-box-label" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
                       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><polyline points="17 11 19 13 23 9"></polyline></svg>
                       <span>Mentor</span>
                     </span>
-                    <span id="overviewMentorBadge" style={{ fontSize: '10px', fontWeight: 700, color: '#7B1113', textTransform: 'none', letterSpacing: 0 }}>Change ↗</span>
+                    {isAdminUser && (
+                      <span id="overviewMentorBadge" style={{ fontSize: '10px', fontWeight: 700, color: '#7B1113', textTransform: 'none', letterSpacing: 0 }}>Change ↗</span>
+                    )}
                   </div>
                   <div id="overviewMentor" className="detail-box-value">Dr. R. K. Sen</div>
                 </div>
@@ -152,7 +167,8 @@ export default function DetailSheet() {
                   <div id="overviewTeamSize" className="detail-box-value">4 Members</div>
                 </div>
 
-                {/* Allotted Assets Box (Full Width 2-Column Span) */}
+                {/* Allotted Assets Box (Super Admin only) */}
+                {isSuperAdminUser && (
                 <div className="detail-box-item detail-box-assets" id="overviewAssetsBox" onClick={() => callWin('openProjectAssetsModal')} title="Click to view and manage allotted assets" style={{ gridColumn: '1 / -1', padding: '7px 9px', cursor: 'pointer', transition: 'all 0.15s ease' }}>
                   <div className="detail-box-label" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '3px' }}>
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
@@ -167,6 +183,17 @@ export default function DetailSheet() {
                   <div id="overviewAssetsListPreview" style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap', minHeight: '20px' }}>
                     {/* Injected dynamically without emojis */}
                   </div>
+                </div>
+                )}
+
+                {/* Total Evaluation Marks & Approval Note Summary (Visible to all, no evaluator names) */}
+                <div className="detail-box-item" style={{ gridColumn: '1 / -1', padding: '8px 10px', background: '#F8FAFC' }}>
+                  <div className="detail-box-label" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span>Approval &amp; Total Marks</span>
+                    <span id="mobileOverviewTotalScoreBadge" style={{ fontSize: '11px', fontWeight: 800, color: '#7B1113' }}>Total: 0 / 50</span>
+                  </div>
+                  <div id="mobileOverviewApprovalDecision" style={{ fontSize: '12px', fontWeight: 700, color: '#0F172A', marginTop: '2px' }}>Pending Review</div>
+                  <div id="mobileOverviewNoteText" style={{ fontSize: '11.5px', color: '#475569', marginTop: '3px' }}>No review notes added yet.</div>
                 </div>
               </div>
             </div>
@@ -489,22 +516,7 @@ export default function DetailSheet() {
                 </div>
               </div>
 
-              <div className="decision-options-group">
-                <div className="decision-option-label" data-decision="Recommended for Approval" onClick={() => callWin('selectReviewDecision', 'Recommended for Approval')}>
-                  <div className="custom-radio"></div>
-                  <span>Recommended for Approval</span>
-                </div>
-                <div className="decision-option-label" data-decision="Needs Revision" onClick={() => callWin('selectReviewDecision', 'Needs Revision')}>
-                  <div className="custom-radio"></div>
-                  <span>Needs Revision</span>
-                </div>
-                <div className="decision-option-label" data-decision="Not Approved" onClick={() => callWin('selectReviewDecision', 'Not Approved')}>
-                  <div className="custom-radio"></div>
-                  <span>Not Approved</span>
-                </div>
-              </div>
-
-              {/* Dropdown Remark Note (Opens when admin clicks a review decision) */}
+              {/* Dropdown Remark Note */}
               <div id="reviewRemarkDropdownSection" className="review-remark-dropdown-wrap">
                 <div id="reviewRemarkToggleBar" className="review-remark-toggle-bar is-open" onClick={() => callWin('toggleReviewRemarkDropdown')}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -523,25 +535,9 @@ export default function DetailSheet() {
                 </div>
 
                 <div id="reviewRemarkDropdownContent" className="review-remark-dropdown-content is-open">
-                  {/* Remark Note Textarea with inline speech mic button */}
-                  <div className="textarea-voice-wrapper voice-note-ctrl" data-target="reviewRemarkNoteInput">
+                  {/* Remark Note Textarea */}
+                  <div className="textarea-voice-wrapper" data-target="reviewRemarkNoteInput">
                     <textarea id="reviewRemarkNoteInput" className="form-textarea evaluation-remarks-textarea" placeholder="Add specific evaluator remarks and feedback for this decision..." rows={2} onInput={(e) => callWin('saveReviewRemarksDebounced', (e.target as HTMLTextAreaElement).value)} onChange={(e) => callWin('saveReviewRemarks', e.target.value)}></textarea>
-                    <button type="button" className="btn-voice-mic btn-voice-mic-inline" title="Voice to text (dictate remarks)" aria-label="Voice to text">
-                      <svg className="mic-icon-idle" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
-                        <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
-                        <line x1="12" y1="19" x2="12" y2="23"></line>
-                        <line x1="8" y1="23" x2="16" y2="23"></line>
-                      </svg>
-                    </button>
-                  </div>
-                  <div className="voice-status-feedback" id="reviewRemarkNoteInput-voice-status" style={{ display: 'none', marginTop: '4px' }}></div>
-
-                  {/* Quick Templates Dropdown Select */}
-                  <div style={{ marginTop: '6px' }}>
-                    <select id="reviewRemarkTemplateSelect" className="form-input form-select" defaultValue="" style={{ height: '34px', fontSize: '12px', fontWeight: 500, color: '#334155' }} onChange={(e) => callWin('applyReviewRemarkTemplate', e.target.value)}>
-                      <option value="" disabled>⚡ Select quick remark template...</option>
-                    </select>
                   </div>
 
                   {/* Save Option Below Remark Note */}

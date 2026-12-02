@@ -7,12 +7,54 @@ function LoginFormInner() {
   const searchParams = useSearchParams();
   const redirectParam = searchParams.get('redirect') || '/projects';
 
+  const [mode, setMode] = useState<'login' | 'signup'>('login');
   const [userId, setUserId] = useState('');
   const [password, setPassword] = useState('');
+  const [signupName, setSignupName] = useState('');
+  const [signupEmail, setSignupEmail] = useState('');
+  const [signupPassword, setSignupPassword] = useState('');
+  const [signupConfirm, setSignupConfirm] = useState('');
   const [showPwd, setShowPwd] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+
+  async function handleSignupSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setError('');
+    setSuccess('');
+    if (signupPassword !== signupConfirm) {
+      setError('Passwords do not match.');
+      return;
+    }
+    setLoading(true);
+    try {
+      const resp = await fetch('/api/signup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: signupName,
+          email: signupEmail,
+          password: signupPassword,
+          confirm_password: signupConfirm,
+          redirect: redirectParam,
+        }),
+      });
+      const data = await resp.json();
+      if (!resp.ok || !data.success) {
+        setError(data.message || 'Unable to create student account.');
+        setLoading(false);
+        return;
+      }
+      setSuccess(data.message || 'Account created! Signing you in...');
+      setTimeout(() => {
+        window.location.href = data.redirect || '/projects';
+      }, 450);
+    } catch {
+      setError('Network error. Please try again.');
+      setLoading(false);
+    }
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -294,8 +336,62 @@ function LoginFormInner() {
           </div>
 
           <div className="login-form-header">
-            <h2>Sign In</h2>
-            <p>Enter your User ID and password to access the CRM panel.</p>
+            <h2>{mode === 'login' ? 'Sign In' : 'Create Student Account'}</h2>
+            <p>
+              {mode === 'login'
+                ? 'Enter your User ID or Email and password to access the portal.'
+                : 'Use the same email from your project submission form to view & edit your project.'}
+            </p>
+          </div>
+
+          {/* Mode Switcher: Sign In vs Create Account */}
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: '1fr 1fr',
+              gap: '6px',
+              background: '#F1F5F9',
+              padding: '4px',
+              borderRadius: '12px',
+              marginBottom: '20px',
+            }}
+          >
+            <button
+              type="button"
+              onClick={() => { setMode('login'); setError(''); setSuccess(''); }}
+              style={{
+                height: '38px',
+                borderRadius: '9px',
+                border: 'none',
+                fontWeight: 700,
+                fontSize: '13px',
+                cursor: 'pointer',
+                background: mode === 'login' ? '#FFFFFF' : 'transparent',
+                color: mode === 'login' ? '#7B1113' : '#64748B',
+                boxShadow: mode === 'login' ? '0 1px 4px rgba(15,23,42,0.08)' : 'none',
+                transition: 'all 0.15s ease',
+              }}
+            >
+              Sign In
+            </button>
+            <button
+              type="button"
+              onClick={() => { setMode('signup'); setError(''); setSuccess(''); }}
+              style={{
+                height: '38px',
+                borderRadius: '9px',
+                border: 'none',
+                fontWeight: 700,
+                fontSize: '13px',
+                cursor: 'pointer',
+                background: mode === 'signup' ? '#FFFFFF' : 'transparent',
+                color: mode === 'signup' ? '#7B1113' : '#64748B',
+                boxShadow: mode === 'signup' ? '0 1px 4px rgba(15,23,42,0.08)' : 'none',
+                transition: 'all 0.15s ease',
+              }}
+            >
+              Create Account
+            </button>
           </div>
 
         {error && (
@@ -319,6 +415,7 @@ function LoginFormInner() {
           </div>
         )}
 
+        {mode === 'login' ? (
         <form onSubmit={handleSubmit} id="loginForm" autoComplete="on">
           <div className="form-group-login">
             <label htmlFor="loginUserId">
@@ -404,6 +501,120 @@ function LoginFormInner() {
             )}
           </button>
         </form>
+        ) : (
+        <form onSubmit={handleSignupSubmit} id="signupForm" autoComplete="on">
+          <div style={{ padding: '9px 12px', borderRadius: '10px', background: '#F8FAFC', border: '1px solid #E2E8F0', fontSize: '11.5px', color: '#475569', marginBottom: '14px', lineHeight: 1.45 }}>
+            <strong>Student Registration:</strong> Use the same email you entered in the project submission form. Faculty &amp; Mentors already registered via the Faculty Form should use <strong>Sign In</strong>.
+          </div>
+
+          <div className="form-group-login" style={{ marginBottom: '12px' }}>
+            <label htmlFor="signupName">
+              Full Name <span style={{ color: '#EF4444' }}>*</span>
+            </label>
+            <div className="input-icon-wrapper">
+              <div className="input-icon-left">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                  <circle cx="12" cy="7" r="4" />
+                </svg>
+              </div>
+              <input
+                type="text"
+                id="signupName"
+                className="login-input"
+                placeholder="Enter your full name"
+                required
+                value={signupName}
+                onChange={(e) => setSignupName(e.target.value)}
+              />
+            </div>
+          </div>
+
+          <div className="form-group-login" style={{ marginBottom: '12px' }}>
+            <label htmlFor="signupEmail">
+              Email Address <span style={{ color: '#EF4444' }}>*</span>
+            </label>
+            <div className="input-icon-wrapper">
+              <div className="input-icon-left">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
+                  <polyline points="22,6 12,13 2,6" />
+                </svg>
+              </div>
+              <input
+                type="email"
+                id="signupEmail"
+                className="login-input"
+                placeholder="Enter your student email"
+                required
+                autoComplete="email"
+                value={signupEmail}
+                onChange={(e) => setSignupEmail(e.target.value)}
+              />
+            </div>
+          </div>
+
+          <div className="form-group-login" style={{ marginBottom: '12px' }}>
+            <label htmlFor="signupPassword">
+              Password <span style={{ color: '#EF4444' }}>*</span>
+            </label>
+            <div className="input-icon-wrapper">
+              <div className="input-icon-left">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                </svg>
+              </div>
+              <input
+                type={showPwd ? 'text' : 'password'}
+                id="signupPassword"
+                className="login-input"
+                placeholder="Create password (min 6 chars)"
+                required
+                minLength={6}
+                autoComplete="new-password"
+                value={signupPassword}
+                onChange={(e) => setSignupPassword(e.target.value)}
+              />
+            </div>
+          </div>
+
+          <div className="form-group-login" style={{ marginBottom: '14px' }}>
+            <label htmlFor="signupConfirm">
+              Confirm Password <span style={{ color: '#EF4444' }}>*</span>
+            </label>
+            <div className="input-icon-wrapper">
+              <div className="input-icon-left">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                </svg>
+              </div>
+              <input
+                type={showPwd ? 'text' : 'password'}
+                id="signupConfirm"
+                className="login-input"
+                placeholder="Re-enter password"
+                required
+                minLength={6}
+                autoComplete="new-password"
+                value={signupConfirm}
+                onChange={(e) => setSignupConfirm(e.target.value)}
+              />
+            </div>
+          </div>
+
+          <button type="submit" className="btn-login-submit" id="btnSignupSubmit" disabled={loading} style={{ marginTop: '12px' }}>
+            <span>{loading ? 'Creating account...' : 'Create Student Account'}</span>
+            {!loading && (
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <line x1="5" y1="12" x2="19" y2="12" />
+                <polyline points="12 5 19 12 12 19" />
+              </svg>
+            )}
+          </button>
+        </form>
+        )}
 
           <div className="login-footer-meta">
             <div>Powered by IIBC</div>

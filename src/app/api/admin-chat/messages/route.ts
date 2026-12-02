@@ -1,10 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { requireAuth } from '@/lib/auth';
+import { isAdminOrSuperAdmin, requireAuth } from '@/lib/auth';
 import { query } from '@/lib/db';
 
 export async function GET(req: NextRequest) {
   const auth = await requireAuth();
   if ('response' in auth) return auth.response;
+  if (!isAdminOrSuperAdmin(auth.user)) {
+    return NextResponse.json({ success: false, error: 'Chat is restricted to Admin and Super Admin.' }, { status: 403 });
+  }
 
   const projectId = Number(req.nextUrl.searchParams.get('project_id') || 0);
   const peerId = Number(req.nextUrl.searchParams.get('peer_id') || 0);

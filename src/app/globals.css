@@ -1,1 +1,10 @@
 /* Base styles are loaded from /assets/css/app.css, animations.css, and desktop.css */
+
+/* Hide all speech-to-text / voice mic controls globally */
+.btn-voice-mic,
+.voice-lang-select,
+.voice-status-feedback,
+.voice-note-ctrl .btn-voice-mic,
+.voice-note-ctrl .voice-lang-select {
+  display: none !important;
+}

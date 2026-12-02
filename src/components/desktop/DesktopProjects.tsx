@@ -1,9 +1,11 @@
 'use client';
 
 import React from 'react';
+import type { AuthUser } from '@/lib/auth';
 
 export interface DesktopProjectsProps {
   projects?: any[];
+  user?: AuthUser | null;
 }
 
 function getCategoryBadge(cat: string): { className: string; label: string } {
@@ -30,7 +32,15 @@ function getCategoryBadge(cat: string): { className: string; label: string } {
 
 export default function DesktopProjects({
   projects = [],
+  user,
 }: DesktopProjectsProps) {
+  const roleLower = (user?.role || '').toLowerCase().trim();
+  const isSuperAdminUser =
+    roleLower === 'super admin' ||
+    roleLower === 'super administrator' ||
+    user?.emp_id === 'IIBC_SUPERADMIN';
+  const isAdminUser = isSuperAdminUser || roleLower === 'admin' || roleLower === 'manager';
+  const isStudentUser = roleLower === 'student';
   const totalP = projects.length;
   let newP = 0;
   let apprP = 0;
@@ -360,7 +370,8 @@ export default function DesktopProjects({
                 </button>
               </div>
 
-              {/* Filter Option Trigger & Floating Dropdown (Imported from Mobile Version) */}
+              {/* Filter Option Trigger & Floating Dropdown (Admin & Super Admin only) */}
+              {isAdminUser && (
               <div
                 className="mobile-category-select-wrapper"
                 id="desktopCategoryFilterDropdownContainer"
@@ -731,6 +742,7 @@ export default function DesktopProjects({
                   </div>
                 </div>
               </div>
+              )}
             </div>
 
             {/* Stage Options Tabs: New, Approved, Re-Assessment, All */}
@@ -878,7 +890,8 @@ export default function DesktopProjects({
                 width: '100%',
               }}
             >
-              {/* 1. Assign mentor */}
+              {/* 1. Assign mentor (Admin & Super Admin only) */}
+              {isAdminUser && (
               <button
                 type="button"
                 className="btn-selection-action btn-sel-assign"
@@ -921,6 +934,7 @@ export default function DesktopProjects({
                 </svg>
                 <span>Assign mentor</span>
               </button>
+              )}
 
               {/* 2. Schedule meeting */}
               <button
@@ -1567,6 +1581,7 @@ export default function DesktopProjects({
                   </span>
                   )
                 </button>
+                {!isStudentUser && (
                 <button
                   type="button"
                   className="dt-tab-btn"
@@ -1577,6 +1592,7 @@ export default function DesktopProjects({
                 >
                   Evaluation
                 </button>
+                )}
                 <button
                   type="button"
                   className="dt-tab-btn"
@@ -1614,14 +1630,7 @@ export default function DesktopProjects({
                     <span
                       id="dtRegRefBadge"
                       style={{
-                        fontSize: '11px',
-                        fontWeight: 700,
-                        color: '#0F172A',
-                        background: '#FFFFFF',
-                        border: '1px solid #E2E8F0',
-                        padding: '2px 8px',
-                        borderRadius: '6px',
-                        fontFamily: 'monospace',
+                        display: 'none',
                       }}
                     >
                       REG-PORTAL
@@ -1705,6 +1714,57 @@ export default function DesktopProjects({
 
                     <div className="customer-info-grid">
                       <div className="info-cell">
+                        <span className="info-label">Unique ID</span>
+                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                          <span
+                            className="info-value-bold"
+                            id="dtOvIibcId"
+                            style={{ fontFamily: 'monospace', letterSpacing: '0.02em' }}
+                          >
+                            {firstProj.registration_reference || `IIBC-${firstProj.id}`}
+                          </span>
+                          <button
+                            type="button"
+                            id="dtOvCopyIibcIdBtn"
+                            title="Copy Unique ID"
+                            onClick={() => {
+                              const val = document.getElementById('dtOvIibcId')?.textContent?.trim() || '';
+                              if (val && navigator.clipboard) {
+                                navigator.clipboard.writeText(val);
+                                (window as any).DesktopApp?.showToast?.(`Copied ${val}`);
+                              }
+                            }}
+                            style={{
+                              width: '22px',
+                              height: '22px',
+                              padding: 0,
+                              borderRadius: '6px',
+                              border: '1px solid #E2E8F0',
+                              background: '#F8FAFC',
+                              color: '#7B1113',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              cursor: 'pointer',
+                              flexShrink: 0,
+                            }}
+                          >
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                              <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                            </svg>
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="info-cell">
+                        <span className="info-label">Class Teacher</span>
+                        <span className="info-value-bold" id="dtOvClassTeacher">
+                          {firstProj.class_teacher || 'Not Assigned'}
+                        </span>
+                      </div>
+
+                      <div className="info-cell">
                         <span className="info-label">Project Lead</span>
                         <span className="info-value-bold" id="dtOvLead">
                           {firstProj.lead_name}
@@ -1729,32 +1789,16 @@ export default function DesktopProjects({
 
                       <div className="info-cell">
                         <span className="info-label">Category</span>
-                        <span className="info-value-text" id="dtOvCategory">
+                        <span className="info-value-bold" id="dtOvCategory">
                           {firstProj.category || 'Startup'}
                         </span>
                       </div>
 
                       <div className="info-cell">
                         <span className="info-label">Department</span>
-                        <span className="info-value-text" id="dtOvDepartment">
+                        <span className="info-value-bold" id="dtOvDepartment">
                           {firstProj.department || 'Incubation'}
                         </span>
-                      </div>
-
-                      <div className="info-cell">
-                        <span className="info-label">Current Stage</span>
-                        <div>
-                          <span
-                            id="dtOvStagePill"
-                            className={`status-pill ${fStageClass}`}
-                            style={{ display: 'inline-flex' }}
-                          >
-                            <span className="dot"></span>
-                            <span id="dtOvStageText">
-                              {firstProj.stage || 'Applied'}
-                            </span>
-                          </span>
-                        </div>
                       </div>
 
                       <div className="info-cell">
@@ -1765,7 +1809,8 @@ export default function DesktopProjects({
                       </div>
                     </div>
 
-                    {/* Allotted Assets Bar (Imported from Mobile Detail Sheet) */}
+                    {/* Allotted Assets Bar (Super Admin only) */}
+                    {isSuperAdminUser && (
                     <div
                       id="dtOvAssetsBox"
                       onClick={() =>
@@ -1843,6 +1888,53 @@ export default function DesktopProjects({
                         <span style={{ fontSize: '11.5px', color: '#94A3B8' }}>
                           Loading allotted assets...
                         </span>
+                      </div>
+                    </div>
+                    )}
+
+                    {/* Project Stage, Approval Status & Total Marks Summary */}
+                    <div
+                      id="dtStatusAndScoreCard"
+                      style={{
+                        marginTop: '14px',
+                        background: '#F8FAFC',
+                        border: '1px solid #E2E8F0',
+                        borderRadius: '12px',
+                        padding: '12px 14px',
+                      }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap', marginBottom: '8px' }}>
+                        <span style={{ fontSize: '12px', fontWeight: 800, color: '#0F172A' }}>
+                          Approval &amp; Total Evaluation Score
+                        </span>
+                        <span
+                          id="dtOverviewTotalScoreBadge"
+                          style={{
+                            fontSize: '12px',
+                            fontWeight: 800,
+                            color: '#7B1113',
+                            background: '#FDF2F2',
+                            border: '1px solid #FECDD3',
+                            padding: '3px 10px',
+                            borderRadius: '999px',
+                          }}
+                        >
+                          Total Marks: {Number(firstProj?.total_score || 0)} / 50
+                        </span>
+                      </div>
+                      <div style={{ background: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: '8px', padding: '8px 10px', fontSize: '12px' }}>
+                        <div style={{ fontSize: '10.5px', fontWeight: 700, color: '#64748B', textTransform: 'uppercase' }}>Approval Status</div>
+                        <div id="dtOverviewApprovalStatus" style={{ fontWeight: 800, color: '#0F172A', marginTop: '2px' }}>
+                          {firstProj?.review_decision || firstProj?.review_status || 'Pending Review'}
+                        </div>
+                      </div>
+                      <div style={{ marginTop: '8px', background: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: '8px', padding: '8px 10px', fontSize: '12px' }}>
+                        <div style={{ fontSize: '10.5px', fontWeight: 700, color: '#64748B', textTransform: 'uppercase', marginBottom: '2px' }}>
+                          Mentor / Review Note
+                        </div>
+                        <div id="dtOverviewProjectNoteText" style={{ color: '#334155', lineHeight: 1.45 }}>
+                          {firstProj?.project_note || firstProj?.evaluation_remarks || 'No review notes added yet.'}
+                        </div>
                       </div>
                     </div>
 
@@ -2078,6 +2170,34 @@ export default function DesktopProjects({
                             ? 'PDF • Loading...'
                             : 'PPTX • 5'}
                         </span>
+                        <label
+                          htmlFor="dtUploadPitchDeckInput"
+                          title="Upload / Replace Presentation (PDF or PPT/PPTX)"
+                          style={{
+                            background: '#FDF2F2',
+                            color: '#7B1113',
+                            border: '1px solid #FECDD3',
+                            fontSize: '11px',
+                            fontWeight: 700,
+                            padding: '3px 9px',
+                            borderRadius: '6px',
+                            cursor: 'pointer',
+                            whiteSpace: 'nowrap',
+                          }}
+                        >
+                          Edit PPT
+                        </label>
+                        <input
+                          id="dtUploadPitchDeckInput"
+                          type="file"
+                          accept=".pdf,.ppt,.pptx,.doc,.docx"
+                          style={{ display: 'none' }}
+                          onChange={(e) => {
+                            const f = e.currentTarget.files?.[0];
+                            if (f) (window as any).DesktopApp?.uploadPitchDeckFile(f);
+                            e.currentTarget.value = '';
+                          }}
+                        />
                       </div>
                     </div>
 
@@ -2553,6 +2673,9 @@ export default function DesktopProjects({
                   className="dt-tab-pane"
                   style={{ display: 'none' }}
                 >
+                  {/* Faculty Evaluators Breakdown (Populated dynamically by desktop.js) */}
+                  <div id="dtFacultyEvaluationsBreakdown" style={{ marginBottom: '14px' }}></div>
+
                   {/* Card 1: Evaluation Rubric Table */}
                   <div className="details-section-card">
                     <div className="details-section-header">
@@ -2598,6 +2721,7 @@ export default function DesktopProjects({
                       </table>
                     </div>
 
+                    {isSuperAdminUser && (
                     <div
                       style={{
                         display: 'flex',
@@ -2642,6 +2766,7 @@ export default function DesktopProjects({
                         }
                       />
                     </div>
+                    )}
                   </div>
 
                   {/* Card 2: Project Note */}
@@ -2746,48 +2871,6 @@ export default function DesktopProjects({
                       </div>
                     </div>
 
-                    <div
-                      className="decision-options-group"
-                      id="dtDecisionOptionsGroup"
-                    >
-                      <div
-                        className="decision-option-label dt-decision-option"
-                        data-decision="Recommended for Approval"
-                        onClick={() =>
-                          (window as any).DesktopApp?.selectReviewDecision(
-                            'Recommended for Approval'
-                          )
-                        }
-                      >
-                        <div className="custom-radio"></div>
-                        <span>Recommended for Approval</span>
-                      </div>
-                      <div
-                        className="decision-option-label dt-decision-option"
-                        data-decision="Needs Revision"
-                        onClick={() =>
-                          (window as any).DesktopApp?.selectReviewDecision(
-                            'Needs Revision'
-                          )
-                        }
-                      >
-                        <div className="custom-radio"></div>
-                        <span>Needs Revision</span>
-                      </div>
-                      <div
-                        className="decision-option-label dt-decision-option"
-                        data-decision="Not Approved"
-                        onClick={() =>
-                          (window as any).DesktopApp?.selectReviewDecision(
-                            'Not Approved'
-                          )
-                        }
-                      >
-                        <div className="custom-radio"></div>
-                        <span>Not Approved</span>
-                      </div>
-                    </div>
-
                     <div style={{ marginTop: '8px' }}>
                       <label
                         style={{
@@ -2844,74 +2927,11 @@ export default function DesktopProjects({
                         style={{
                           display: 'flex',
                           alignItems: 'center',
-                          justifyContent: 'space-between',
+                          justifyContent: 'flex-end',
                           gap: '10px',
-                          marginTop: '6px',
+                          marginTop: '8px',
                         }}
                       >
-                        <select
-                          id="dtReviewRemarkTemplateSelect"
-                          className="form-select"
-                          defaultValue=""
-                          style={{
-                            flex: 1,
-                            height: '34px',
-                            fontSize: '12px',
-                            borderRadius: '8px',
-                          }}
-                          onChange={(e) => {
-                            if (e.currentTarget.value) {
-                              const inp = document.getElementById(
-                                'dtReviewRemarkNoteInput'
-                              ) as HTMLTextAreaElement | null;
-                              if (inp) inp.value = e.currentTarget.value;
-                              e.currentTarget.selectedIndex = 0;
-                            }
-                          }}
-                        >
-                          <option value="" disabled>
-                            Quick remark templates...
-                          </option>
-                          <option value="Strong market potential and solid technical feasibility. Approved for next incubation phase.">
-                            Approval: Strong market fit &amp; approved
-                          </option>
-                          <option value="Meets all incubation criteria with strong market feasibility.">
-                            Approval: Meets all incubation criteria
-                          </option>
-                          <option value="Approved for workspace onboarding and seed fund grant allocation.">
-                            Approval: Approved for onboarding &amp; seed grant
-                          </option>
-                          <option value="Solid technical implementation, highly innovative and scalable.">
-                            Approval: Solid &amp; scalable implementation
-                          </option>
-                          <option value="Excellent team coordination and clear product roadmap.">
-                            Approval: Strong team &amp; clear roadmap
-                          </option>
-                          <option value="Prototype shows promise; please refine financial projections and GTM slides before final review.">
-                            Revision: Refine GTM &amp; financial projections
-                          </option>
-                          <option value="Methodology and system design require further clarification.">
-                            Revision: Clarify methodology &amp; system design
-                          </option>
-                          <option value="Budget and milestone breakdown need justification before approval.">
-                            Revision: Justify budget &amp; milestones
-                          </option>
-                          <option value="Literature survey and market gap analysis must be expanded.">
-                            Revision: Expand market gap analysis
-                          </option>
-                          <option value="Core technical architecture requires validation and mentor review prior to funding approval.">
-                            Revision: Technical validation &amp; mentor review needed
-                          </option>
-                          <option value="Proposal does not align with university incubation domain criteria.">
-                            Not Approved: Outside incubation domain criteria
-                          </option>
-                          <option value="Insufficient technical depth and unclear feasibility.">
-                            Not Approved: Insufficient depth &amp; feasibility
-                          </option>
-                          <option value="High risk profile without adequate mitigation plan.">
-                            Not Approved: High risk without mitigation plan
-                          </option>
-                        </select>
                         <button
                           type="button"
                           onClick={() =>
@@ -3030,6 +3050,7 @@ export default function DesktopProjects({
                     </svg>
                     <span>Comment</span>
                   </button>
+                  {isAdminUser && (
                   <button
                     type="button"
                     className="quick-action-col-btn btn-act-fwd"
@@ -3058,6 +3079,7 @@ export default function DesktopProjects({
                     </svg>
                     <span>Mentor</span>
                   </button>
+                  )}
                 </div>
               </div>
             </>
@@ -3201,7 +3223,8 @@ export default function DesktopProjects({
             </div>
           </header>
 
-          {/* Mode Switcher (From components fu-toggle & mobile add_options_sheet) */}
+          {/* Mode Switcher (Hidden for Students — they submit directly) */}
+          {!isStudentUser && (
           <div className="fu-toggle" style={{ margin: '14px 24px 6px' }}>
             <button
               type="button"
@@ -3248,6 +3271,7 @@ export default function DesktopProjects({
               <span>Generate Link &amp; Share</span>
             </button>
           </div>
+          )}
 
           {/* Scrollable Body Container */}
           <div className="fu-body no-scrollbar" id="desktopPopupScrollBody">
@@ -3383,15 +3407,35 @@ export default function DesktopProjects({
                       }}
                     >
                       <option value="" disabled>
-                        Select Department
+                        Select
                       </option>
-                      <option value="BE">BE</option>
-                      <option value="Btech">Btech</option>
-                      <option value="BSc Data science">BSc Data science</option>
-                      <option value="Bca">Bca</option>
-                      <option value="Mca">Mca</option>
-                      <option value="Msc">Msc</option>
-                      <option value="Hotel Management">Hotel Management</option>
+                      <option value="Bachelor of Computer Applications (BCA)">Bachelor of Computer Applications (BCA)</option>
+                      <option value="B.Sc. Data Science">B.Sc. Data Science</option>
+                      <option value="Master of Computer Applications (MCA)">Master of Computer Applications (MCA)</option>
+                      <option value="M.Sc. Data Science">M.Sc. Data Science</option>
+                      <option value="B.Tech in CSE (Cyber Security)">B.Tech in CSE (Cyber Security)</option>
+                      <option value="B.Tech in Artificial Intelligence & Machine Learning">B.Tech in Artificial Intelligence &amp; Machine Learning</option>
+                      <option value="B.Tech in Robotics & Automation">B.Tech in Robotics &amp; Automation</option>
+                      <option value="B.Tech in Information Technology">B.Tech in Information Technology</option>
+                      <option value="B.Tech in Computer Engineering">B.Tech in Computer Engineering</option>
+                      <option value="B.Tech in Artificial Intelligence and Data Science">B.Tech in Artificial Intelligence and Data Science</option>
+                      <option value="B.Tech in Electronics & Telecommunications (EXTC)">B.Tech in Electronics &amp; Telecommunications (EXTC)</option>
+                      <option value="B.Tech in Electronics & Computer Science (E-CS)">B.Tech in Electronics &amp; Computer Science (E-CS)</option>
+                      <option value="B.Tech in Electrical Engineering">B.Tech in Electrical Engineering</option>
+                      <option value="DSY – Information Technology">DSY – Information Technology</option>
+                      <option value="DSY – Computer Science Engineering">DSY – Computer Science Engineering</option>
+                      <option value="DSY– Artificial Intelligence & Data Science">DSY– Artificial Intelligence &amp; Data Science</option>
+                      <option value="DSY– Artificial Intelligence & Machine Learning">DSY– Artificial Intelligence &amp; Machine Learning</option>
+                      <option value="DSY - CSE (Cyber Security)">DSY - CSE (Cyber Security)</option>
+                      <option value="M.Tech in Computer Engineering">M.Tech in Computer Engineering</option>
+                      <option value="M.Tech in Micro Electronics & VLSI Design">M.Tech in Micro Electronics &amp; VLSI Design</option>
+                      <option value="Ph.D Engineering & Technology">Ph.D Engineering &amp; Technology</option>
+                      <option value="B.E INFT">B.E INFT</option>
+                      <option value="B.E CMPN">B.E CMPN</option>
+                      <option value="B.E EXTC">B.E EXTC</option>
+                      <option value="B.E ECS">B.E ECS</option>
+                      <option value="B.E ELEC">B.E ELEC</option>
+                      <option value="other option">other option</option>
                     </select>
                   </div>
                   <div className="form-group" style={{ margin: 0 }}>
@@ -3632,8 +3676,8 @@ export default function DesktopProjects({
                     id="popupApplyDescription"
                     name="description"
                     className="form-textarea"
-                    rows={2}
-                    placeholder="Describe the problem, solution, and target market..."
+                    rows={3}
+                    placeholder="Describe the problem, innovative solution, and target market..."
                     style={{ fontSize: '12.5px', borderRadius: '8px' }}
                   ></textarea>
                 </div>
@@ -5672,186 +5716,88 @@ export default function DesktopProjects({
               </div>
             </div>
 
-            <div className="form-group" style={{ marginBottom: '12px' }}>
+            <div className="form-group" style={{ marginBottom: '12px', position: 'relative' }}>
               <label
                 className="form-label"
-                htmlFor="desktopMentorSelect"
                 style={{
                   fontSize: '12px',
                   fontWeight: 700,
                   color: '#0F172A',
+                  display: 'block',
+                  marginBottom: '6px',
                 }}
               >
-                Choose Mentor *
+                Choose Mentor(s) *
               </label>
-              <select
-                id="desktopMentorSelect"
-                className="form-select"
-                required
+              <input type="hidden" id="desktopMentorSelect" defaultValue="" />
+              <button
+                type="button"
+                id="desktopMentorDropdownBtn"
+                onClick={() => (window as any).DesktopApp?.toggleAssignMentorDropdown()}
                 style={{
-                  fontSize: '12.5px',
-                  height: '38px',
-                  borderRadius: '8px',
+                  width: '100%',
+                  minHeight: '42px',
+                  padding: '6px 12px',
+                  borderRadius: '10px',
+                  border: '1.5px solid #CBD5E1',
+                  background: '#FFFFFF',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '8px',
+                  cursor: 'pointer',
+                  textAlign: 'left',
                 }}
               >
-                <option value="">Select a faculty mentor...</option>
-              </select>
-            </div>
-
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: '1fr 1fr',
-                gap: '12px',
-                marginBottom: '12px',
-              }}
-            >
-              <div className="form-group" style={{ margin: 0 }}>
-                <label
-                  className="form-label"
-                  htmlFor="desktopMentorDomain"
-                  style={{
-                    fontSize: '12px',
-                    fontWeight: 700,
-                    color: '#0F172A',
-                  }}
-                >
-                  Focus Domain
-                </label>
-                <select
-                  id="desktopMentorDomain"
-                  className="form-select"
-                  style={{
-                    fontSize: '12.5px',
-                    height: '38px',
-                    borderRadius: '8px',
-                  }}
-                >
-                  <option value="AI & Technical Architecture">
-                    AI &amp; Technical Architecture
-                  </option>
-                  <option value="Product-Market Fit & Business Strategy">
-                    Product-Market Fit &amp; Strategy
-                  </option>
-                  <option value="Fundraising, Grants & Investor Pitch">
-                    Grants &amp; Pitch
-                  </option>
-                  <option value="Patent, IPR & Regulatory Compliance">
-                    Patent &amp; IPR
-                  </option>
-                  <option value="Hardware Prototyping & Lab Testing">
-                    Hardware &amp; Lab
-                  </option>
-                </select>
+                <span id="desktopMentorSelectedLabel" style={{ fontSize: '12.5px', fontWeight: 600, color: '#334155', flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  Select faculty mentor(s)...
+                </span>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#64748B" strokeWidth="2.5"><polyline points="6 9 12 15 18 9" /></svg>
+              </button>
+              <div
+                id="desktopMentorDropdownMenu"
+                style={{
+                  display: 'none',
+                  position: 'absolute',
+                  left: 0,
+                  right: 0,
+                  top: 'calc(100% + 4px)',
+                  maxHeight: '220px',
+                  overflowY: 'auto',
+                  background: '#FFFFFF',
+                  border: '1px solid #CBD5E1',
+                  borderRadius: '12px',
+                  boxShadow: '0 14px 30px rgba(15, 23, 42, 0.16)',
+                  zIndex: 1200,
+                  padding: '6px',
+                }}
+              >
+                {/* Populated dynamically with profile photos + checkboxes */}
               </div>
-              <div className="form-group" style={{ margin: 0 }}>
-                <label
-                  className="form-label"
-                  htmlFor="desktopMentorCadence"
-                  style={{
-                    fontSize: '12px',
-                    fontWeight: 700,
-                    color: '#0F172A',
-                  }}
-                >
-                  Guidance Cadence
-                </label>
-                <select
-                  id="desktopMentorCadence"
-                  className="form-select"
-                  style={{
-                    fontSize: '12.5px',
-                    height: '38px',
-                    borderRadius: '8px',
-                  }}
-                >
-                  <option value="Weekly Mentorship Sessions">
-                    Weekly Sessions
-                  </option>
-                  <option value="Bi-Weekly Progress Reviews">
-                    Bi-Weekly Reviews
-                  </option>
-                  <option value="Monthly Milestone Evaluation">
-                    Monthly Evaluation
-                  </option>
-                  <option value="Ad-hoc On-Demand Consultation">
-                    On-Demand
-                  </option>
-                </select>
-              </div>
+              <div id="desktopMentorSelectedPills" style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: '8px' }}></div>
             </div>
 
             <div className="form-group" style={{ marginBottom: '8px' }}>
-              <div
+              <label
+                className="form-label"
+                htmlFor="desktopMentorNotes"
                 style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  marginBottom: '4px',
+                  fontSize: '12px',
+                  fontWeight: 700,
+                  color: '#0F172A',
+                  display: 'block',
+                  marginBottom: '6px',
                 }}
               >
-                <label
-                  className="form-label"
-                  htmlFor="desktopMentorNotes"
-                  style={{
-                    fontSize: '12px',
-                    fontWeight: 700,
-                    color: '#0F172A',
-                    marginBottom: 0,
-                  }}
-                >
-                  Mentorship Objectives &amp; Brief
-                </label>
-                <div
-                  className="voice-note-ctrl"
-                  data-target="desktopMentorNotes"
-                >
-                  <select
-                    className="voice-lang-select"
-                    title="Voice Language"
-                    aria-label="Voice Language"
-                  >
-                    <option value="en">EN</option>
-                    <option value="hi">HI</option>
-                  </select>
-                  <button
-                    type="button"
-                    className="btn-voice-mic"
-                    title="Voice to text"
-                    aria-label="Voice to text"
-                  >
-                    <svg
-                      className="mic-icon-idle"
-                      width="13"
-                      height="13"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
-                      <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
-                      <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
-                      <line x1="12" y1="19" x2="12" y2="23"></line>
-                      <line x1="8" y1="23" x2="16" y2="23"></line>
-                    </svg>
-                    <span className="voice-btn-label">Voice</span>
-                  </button>
-                </div>
-              </div>
+                Mentorship Objectives &amp; Brief
+              </label>
               <textarea
                 id="desktopMentorNotes"
                 className="form-textarea"
-                rows={2}
-                placeholder="Specific deliverables, milestones, or targets for the mentor..."
+                rows={3}
+                placeholder="Specific deliverables, milestones, or targets for the mentor(s)..."
                 style={{ fontSize: '12.5px', borderRadius: '8px' }}
               ></textarea>
-              <div
-                className="voice-status-feedback"
-                id="desktopMentorNotes-voice-status"
-                style={{ display: 'none' }}
-              ></div>
             </div>
           </form>
 
@@ -6079,39 +6025,21 @@ export default function DesktopProjects({
               >
                 {[
                   {
-                    stage: 'Applied',
-                    color: '#3B82F6',
-                    label: '1. Applied',
-                    active: false,
-                  },
-                  {
-                    stage: 'In Review',
+                    stage: 'Re-Evaluation',
                     color: '#F59E0B',
-                    label: '2. In Review',
-                    active: false,
-                  },
-                  {
-                    stage: 'Presentation',
-                    color: '#8B5CF6',
-                    label: '3. Presentation',
-                    active: false,
-                  },
-                  {
-                    stage: 'Approved',
-                    color: '#10B981',
-                    label: '4. Approved ✓',
+                    label: 'Re-Evaluation',
                     active: true,
                   },
                   {
-                    stage: 'Development',
-                    color: '#06B6D4',
-                    label: '5. Development',
+                    stage: 'Project Friday Presentation',
+                    color: '#8B5CF6',
+                    label: 'Project Friday Presentation',
                     active: false,
                   },
                   {
-                    stage: 'Incubation',
-                    color: '#6366F1',
-                    label: '6. Incubation',
+                    stage: 'Rejected',
+                    color: '#EF4444',
+                    label: 'Rejected',
                     active: false,
                   },
                 ].map((opt) => (

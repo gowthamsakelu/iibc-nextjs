@@ -26,6 +26,7 @@ import SlideViewerSheet from './SlideViewerSheet';
 import TeamMemberActionSheet from './TeamMemberActionSheet';
 import UpdateStageSheet from './UpdateStageSheet';
 import UserProfileSheet from './UserProfileSheet';
+import FacultyEvaluationModal from './FacultyEvaluationModal';
 
 export interface AllModalsProps {
   user?: ModalUser | null;
@@ -40,6 +41,14 @@ export default function AllModals({
   notifications,
   filters,
 }: AllModalsProps) {
+  const roleLower = (user?.role || '').toLowerCase().trim();
+  const isSuperAdminUser =
+    roleLower === 'super admin' ||
+    roleLower === 'super administrator' ||
+    user?.emp_id === 'IIBC_SUPERADMIN';
+  const isAdminUser = isSuperAdminUser || roleLower === 'admin' || roleLower === 'manager';
+  const isFacultyUser = roleLower === 'faculty' || roleLower === 'mentor';
+
   return (
     <>
       {/* Universal Sheet Backdrop */}
@@ -48,13 +57,13 @@ export default function AllModals({
       <AddOptionsSheet />
       <AddTeamSheet />
       <AddUpdateSheet />
-      <AdminChatSheet />
-      <AllottedAssetsSheet />
+      {isAdminUser && <AdminChatSheet />}
+      {isSuperAdminUser && <AllottedAssetsSheet />}
       <ApplySheet />
       <AssignMentorSheet />
       <CardActionSheet />
       <DeleteConfirmSheet />
-      <DetailSheet />
+      <DetailSheet user={user} />
       <EditOverviewSheet />
       <EditTeamMemberSheet />
       <FilterSheet filters={filters} />
@@ -69,6 +78,7 @@ export default function AllModals({
       <TeamMemberActionSheet />
       <UpdateStageSheet />
       <UserProfileSheet user={user} />
+      {(isFacultyUser || isAdminUser) && <FacultyEvaluationModal />}
     </>
   );
 }

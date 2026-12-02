@@ -42,6 +42,7 @@ function getCategoryBadge(cat: string): { className: string; label: string } {
 }
 
 export default function MobileProjects({
+  user,
   projects = [],
   counts = {},
   initialStage = 'All',
@@ -50,6 +51,13 @@ export default function MobileProjects({
   initialDepartment = '',
   initialStaff = '',
 }: MobileProjectsProps) {
+  const roleLower = (user?.role || '').toLowerCase().trim();
+  const isAdminUser =
+    roleLower === 'super admin' ||
+    roleLower === 'super administrator' ||
+    roleLower === 'admin' ||
+    roleLower === 'manager' ||
+    user?.emp_id === 'IIBC_SUPERADMIN';
   const currentStage = initialStage || 'All';
   const totalCount = counts['All'] ?? 63;
   const newCount = counts['New'] ?? 33;
@@ -123,7 +131,8 @@ export default function MobileProjects({
           />
         </div>
 
-        {/* Category / Department Filter Dropdown Trigger with Dual Option Dropdowns */}
+        {/* Category / Department Filter Dropdown Trigger with Dual Option Dropdowns (Admin & Super Admin only) */}
+        {isAdminUser && (
         <div className="mobile-category-select-wrapper" id="categoryFilterDropdownContainer">
           <button
             type="button"
@@ -430,6 +439,7 @@ export default function MobileProjects({
             </div>
           </div>
         </div>
+        )}
       </section>
 
       {/* Filter Pills Row (New, Approved, Re-Assessment, All or Mentoring, Rejected, Completed, All) */}

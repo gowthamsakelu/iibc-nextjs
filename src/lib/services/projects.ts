@@ -1,5 +1,6 @@
 import { query, queryOne, execute, withTransaction } from '@/lib/db';
 import { DEFAULT_EVALUATION_CRITERIA, STAGE_BADGE_COLORS } from '@/lib/config';
+import { AuthUser, isFaculty, isStudent, isAdminOrSuperAdmin } from '@/lib/auth';
 
 export interface ProjectAsset {
   id: string;
@@ -25,6 +26,7 @@ export interface ProjectRecord {
   lead_user_id: number | null;
   lead_name: string;
   mentor_name: string | null;
+  class_teacher: string | null;
   category: string;
   department: string;
   team_size: number;
@@ -88,6 +90,7 @@ function formatProject(row: Record<string, unknown>): ProjectRecord {
     lead_user_id: row.lead_user_id ? Number(row.lead_user_id) : null,
     lead_name: String(row.lead_name || ''),
     mentor_name: row.mentor_name ? String(row.mentor_name) : null,
+    class_teacher: row.class_teacher ? String(row.class_teacher) : null,
     category: String(row.category || 'AI / Productivity'),
     department: String(row.department || 'B.E. (IT)'),
     team_size: Number(row.team_size || 1),
@@ -127,9 +130,75 @@ function formatProject(row: Record<string, unknown>): ProjectRecord {
   };
 }
 
-export async function getProjectCounts() {
+function cleanPersonName(name: string): string {
+  return String(name || '')
+    .trim()
+    .replace(/^(dr\.|prof\.|shri|mr\.|ms\.|mrs\.)\s*/i, '')
+    .trim()
+    .toLowerCase();
+}
+
+function buildRoleScopeWhere(user?: AuthUser | null): { sql: string; params: unknown[] } {
+  if (!user || isAdminOrSuperAdmin(user)) {
+    return { sql: '', params: [] };
+  }
+
+  if (isFaculty(user)) {
+    const rawName = (user.name || '').trim().toLowerCase();
+    const cleaned = cleanPersonName(user.name || '');
+    return {
+      sql: `is_archived = FALSE AND (
+        LOWER(TRIM(COALESCE(mentor_name, ''))) = $1
+        OR ($1 <> '' AND LOWER(COALESCE(mentor_name, '')) LIKE '%' || $1 || '%')
+        OR ($2 <> '' AND LOWER(TRIM(REGEXP_REPLACE(COALESCE(mentor_name, ''), '^(dr\\.|prof\\.|shri|mr\\.|ms\\.|mrs\\.)\\s*', '', 'i'))) = $2)
+        OR ($2 <> '' AND LOWER(COALESCE(mentor_name, '')) LIKE '%' || $2 || '%')
+        OR EXISTS (SELECT 1 FROM mentor_allocations ma WHERE ma.project_id = projects.id AND ma.faculty_id = $3)
+      )`,
+      params: [rawName, cleaned, user.id],
+    };
+  }
+
+  if (isStudent(user)) {
+    const email = (user.email || '').trim().toLowerCase();
+    return {
+      sql: `is_archived = FALSE AND (
+        lead_user_id = $1
+        OR ($2 <> '' AND EXISTS (
+          SELECT 1 FROM project_registrations pr
+          WHERE pr.project_id = projects.id
+            AND LOWER(TRIM(COALESCE(pr.leader_email, ''))) = $2
+        ))
+        OR EXISTS (
+          SELECT 1 FROM team_members tm
+          WHERE tm.project_id = projects.id
+            AND (tm.user_id = $1 OR ($2 <> '' AND LOWER(TRIM(COALESCE(tm.email, ''))) = $2))
+        )
+      )`,
+      params: [user.id, email],
+    };
+  }
+
+  return { sql: '', params: [] };
+}
+
+export async function userCanAccessProject(user: AuthUser, projectId: number): Promise<boolean> {
+  if (isAdminOrSuperAdmin(user)) return true;
+  const scope = buildRoleScopeWhere(user);
+  if (!scope.sql) return true;
+  const idx = scope.params.length + 1;
+  const row = await queryOne<{ id: number }>(
+    `SELECT id FROM projects WHERE id = $${idx} AND (${scope.sql}) LIMIT 1`,
+    [...scope.params, projectId]
+  );
+  return Boolean(row);
+}
+
+export async function getProjectCounts(user?: AuthUser | null) {
+  const scope = buildRoleScopeWhere(user);
+  const whereClause = scope.sql ? `WHERE ${scope.sql}` : '';
   const rows = await query<{ stage: string; is_archived: boolean; cnt: string }>(
-    `SELECT stage, is_archived, COUNT(*)::text AS cnt FROM projects GROUP BY stage, is_archived`
+    `SELECT stage, is_archived, COUNT(*)::text AS cnt FROM projects ${whereClause} GROUP BY stage, is_archived`,
+    scope.params
   );
   const counts: Record<string, number> = {
     All: 0,
@@ -212,14 +281,19 @@ function applyPitchDeckDoc(
   }
 }
 
-export async function listProjects(filters: {
-  stage?: string;
-  search?: string;
-  department?: string;
-  category?: string;
-  archived?: string;
-} = {}): Promise<ProjectRecord[]> {
-  const rows = await query(`SELECT * FROM projects ORDER BY id DESC`);
+export async function listProjects(
+  filters: {
+    stage?: string;
+    search?: string;
+    department?: string;
+    category?: string;
+    archived?: string;
+  } = {},
+  user?: AuthUser | null
+): Promise<ProjectRecord[]> {
+  const scope = buildRoleScopeWhere(user);
+  const whereClause = scope.sql ? `WHERE ${scope.sql}` : '';
+  const rows = await query(`SELECT * FROM projects ${whereClause} ORDER BY id DESC`, scope.params);
   let list = rows.map(formatProject);
 
   if (list.length > 0) {
@@ -291,7 +365,7 @@ export async function listProjects(filters: {
   return list;
 }
 
-export async function getProjectDetail(id: number) {
+export async function getProjectDetail(id: number, viewer?: AuthUser | null) {
   const row = await queryOne(`SELECT * FROM projects WHERE id = $1 LIMIT 1`, [id]);
   if (!row) return null;
 
@@ -354,15 +428,59 @@ export async function getProjectDetail(id: number) {
     [id]
   );
 
+  if (!project.class_teacher) {
+    const leadClass = String((team.find((m) => m.is_lead) || team[0])?.class || project.department || '').trim();
+    if (leadClass) {
+      const ctRow = await queryOne<{ full_name: string }>(
+        `SELECT full_name FROM faculty_registrations
+         WHERE COALESCE(status, 'Active') = 'Active'
+           AND COALESCE(class_teacher_of, '') <> ''
+           AND (LOWER(TRIM(class_teacher_of)) = LOWER(TRIM($1)) OR LOWER(TRIM(department)) = LOWER(TRIM($2)))
+         ORDER BY id DESC LIMIT 1`,
+        [leadClass, project.department || '']
+      ).catch(() => null);
+      if (ctRow?.full_name) {
+        project.class_teacher = ctRow.full_name;
+      }
+    }
+  }
+
   if (docs.length > 0) {
     project.documents = docs;
   }
   applyPitchDeckDoc(project, docs);
 
-  return { project, criteria, updates, team };
+  const studentViewer = isStudent(viewer);
+  const facultyEvaluations = studentViewer
+    ? []
+    : await query(
+        `SELECT e.id, e.project_id, e.evaluator_id,
+                COALESCE(e.evaluator_name, u.name, 'Faculty Evaluator') AS evaluator_name,
+                u.designation AS evaluator_designation,
+                u.department AS evaluator_department,
+                e.review_stage, e.review_decision, e.total_score, e.remarks, e.scores_json, e.evaluated_at
+         FROM evaluations e
+         LEFT JOIN users u ON u.id = e.evaluator_id
+         WHERE e.project_id = $1
+         ORDER BY e.evaluated_at DESC, e.id DESC`,
+        [id]
+      ).catch(() => []);
+
+  const safeUpdates = studentViewer
+    ? updates.map((u) => {
+        const titleStr = String(u.title || '');
+        const typeStr = String(u.type || '');
+        if (typeStr === 'Evaluation' || titleStr.toLowerCase().includes('evaluation')) {
+          return { ...u, author: 'Evaluation Committee' };
+        }
+        return u;
+      })
+    : updates;
+
+  return { project, criteria, updates: safeUpdates, team, faculty_evaluations: facultyEvaluations };
 }
 
-export async function createProject(data: Record<string, unknown>, authorName = 'Admin') {
+export async function createProject(data: Record<string, unknown>, authorName = 'Admin', creator?: AuthUser | null) {
   const title = String(data.title || '').trim();
   const leadName = String(data.lead_name || '').trim();
   const errors: Record<string, string> = {};
@@ -386,18 +504,22 @@ export async function createProject(data: Record<string, unknown>, authorName = 
   const projectId = await withTransaction(async (client) => {
     const res = await client.query<{ id: number }>(
       `INSERT INTO projects (
-        code, title, tagline, description, lead_name, mentor_name, category, department,
+        code, title, tagline, description, lead_user_id, lead_name, mentor_name, class_teacher, category, department,
         team_size, stage, stage_badge_color, applied_date, funding_amount, pitch_deck_file,
+        abstract, problem_statement, proposed_solution, objectives, innovation,
+        development_stage, technologies, expected_outcomes,
         github_url, demo_url, source
-      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)
+      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27)
       RETURNING id`,
       [
         code.slice(0, 10),
         title,
         String(data.tagline || '').trim(),
         String(data.description || '').trim(),
+        creator && isStudent(creator) ? creator.id : null,
         leadName,
         data.mentor_name ? String(data.mentor_name).trim() : null,
+        data.class_teacher ? String(data.class_teacher).trim() : null,
         String(data.category || 'AI / Productivity').trim(),
         String(data.department || 'B.E. (IT)').trim(),
         teamSize,
@@ -406,9 +528,17 @@ export async function createProject(data: Record<string, unknown>, authorName = 
         appliedDate,
         String(data.funding_amount || '₹ 0'),
         String(data.pitch_deck_file || 'Pitch_Deck.pptx'),
+        data.abstract ? String(data.abstract).trim() : null,
+        data.problem_statement ? String(data.problem_statement).trim() : null,
+        data.proposed_solution ? String(data.proposed_solution).trim() : null,
+        data.objectives ? String(data.objectives).trim() : null,
+        data.innovation ? String(data.innovation).trim() : null,
+        data.development_stage ? String(data.development_stage).trim() : null,
+        data.technologies ? String(data.technologies).trim() : null,
+        data.expected_outcomes ? String(data.expected_outcomes).trim() : null,
         data.github_url ? String(data.github_url).trim() : null,
         data.demo_url ? String(data.demo_url).trim() : null,
-        'Direct / Manual',
+        creator && isStudent(creator) ? 'Student Portal' : 'Direct / Manual',
       ]
     );
     const pid = res.rows[0].id;
@@ -422,26 +552,47 @@ export async function createProject(data: Record<string, unknown>, authorName = 
       );
     }
 
+    const leadMem = Array.isArray(data.team_members) && data.team_members[0] && typeof data.team_members[0] === 'object'
+      ? (data.team_members[0] as Record<string, unknown>)
+      : null;
+
     // Seed lead team member + any extra team_members
     await client.query(
-      `INSERT INTO team_members (project_id, name, role, department, is_lead, avatar_color)
-       VALUES ($1, $2, 'Project Lead', $3, TRUE, 'purple')`,
-      [pid, leadName, String(data.department || 'B.E. (IT)')]
+      `INSERT INTO team_members (project_id, user_id, name, role, email, phone, department, is_lead, avatar_img, avatar_color, roll_number, class, academic_year)
+       VALUES ($1, $2, $3, 'Project Lead', $4, $5, $6, TRUE, $7, 'purple', $8, $9, $10)`,
+      [
+        pid,
+        creator && isStudent(creator) ? creator.id : null,
+        leadName,
+        (leadMem?.email ? String(leadMem.email).trim() : null) || (creator && isStudent(creator) ? creator.email : null),
+        leadMem?.phone ? String(leadMem.phone).trim() : null,
+        String(leadMem?.department || data.department || 'B.E. (IT)'),
+        leadMem?.avatar_img ? String(leadMem.avatar_img) : null,
+        leadMem?.roll_number ? String(leadMem.roll_number).trim() : null,
+        leadMem?.class ? String(leadMem.class).trim() : null,
+        leadMem?.academic_year ? String(leadMem.academic_year).trim() : null,
+      ]
     );
 
     if (Array.isArray(data.team_members)) {
-      for (const m of data.team_members) {
+      const startIndex = leadMem ? 1 : 0;
+      for (const m of data.team_members.slice(startIndex)) {
         if (m && typeof m === 'object' && 'name' in m && String((m as Record<string, unknown>).name).trim()) {
           const mem = m as Record<string, unknown>;
           await client.query(
-            `INSERT INTO team_members (project_id, name, role, email, department, is_lead, avatar_color)
-             VALUES ($1, $2, $3, $4, $5, FALSE, 'blue')`,
+            `INSERT INTO team_members (project_id, name, role, email, phone, department, is_lead, avatar_img, avatar_color, roll_number, class, academic_year)
+             VALUES ($1, $2, $3, $4, $5, $6, FALSE, $7, 'blue', $8, $9, $10)`,
             [
               pid,
               String(mem.name).trim(),
               String(mem.role || 'Team Member'),
-              mem.email ? String(mem.email) : null,
+              mem.email ? String(mem.email).trim() : null,
+              mem.phone ? String(mem.phone).trim() : null,
               String(mem.department || data.department || 'B.E. (IT)'),
+              mem.avatar_img ? String(mem.avatar_img) : null,
+              mem.roll_number ? String(mem.roll_number).trim() : null,
+              mem.class ? String(mem.class).trim() : null,
+              mem.academic_year ? String(mem.academic_year).trim() : null,
             ]
           );
         }
@@ -471,7 +622,7 @@ export async function updateProjectFields(id: number, data: Record<string, unkno
   if (!current) return null;
 
   const allowed = [
-    'title', 'tagline', 'description', 'lead_name', 'mentor_name', 'category',
+    'title', 'tagline', 'description', 'lead_name', 'mentor_name', 'class_teacher', 'category',
     'department', 'team_size', 'review_decision', 'total_score', 'funding_amount',
     'pitch_deck_file', 'evaluation_remarks', 'project_note', 'github_url', 'demo_url',
   ];

@@ -24,6 +24,13 @@ export default function MobileHeader({
   const resolvedTitle = pageTitle ?? 'IIBC Incubation';
   const resolvedSubtitle = pageSubtitle ?? `Projects • ${resolvedTotal} Total`;
   const resolvedInitials = user?.avatar_initials ?? headerUserInitials ?? 'AB';
+  const roleLower = (user?.role || '').toLowerCase().trim();
+  const isAdminUser =
+    roleLower === 'super admin' ||
+    roleLower === 'super administrator' ||
+    roleLower === 'admin' ||
+    roleLower === 'manager' ||
+    user?.emp_id === 'IIBC_SUPERADMIN';
 
   const openSheet = (sheetId: string) => {
     (window as unknown as { SheetManager?: { open: (id: string) => void } }).SheetManager?.open(sheetId);
@@ -55,41 +62,43 @@ export default function MobileHeader({
       </div>
 
       <div className="header-actions">
-        {/* Share Faculty Form Button */}
-        <a
-          href="/faculty-registration"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="btn-icon-header"
-          title="Faculty Registration Form"
-          aria-label="Share Faculty Form"
-          style={{
-            background: '#F0FDF4',
-            color: '#166534',
-            border: '1px solid #BBF7D0',
-            textDecoration: 'none',
-            display: 'inline-flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <svg
-            width="17"
-            height="17"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
+        {/* Share Faculty Form Button (Admin & Super Admin only) */}
+        {isAdminUser && (
+          <a
+            href="/faculty-registration"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="btn-icon-header"
+            title="Faculty Registration Form"
+            aria-label="Share Faculty Form"
+            style={{
+              background: '#F0FDF4',
+              color: '#166534',
+              border: '1px solid #BBF7D0',
+              textDecoration: 'none',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
           >
-            <circle cx="18" cy="5" r="3" />
-            <circle cx="6" cy="12" r="3" />
-            <circle cx="18" cy="19" r="3" />
-            <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
-            <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
-          </svg>
-        </a>
+            <svg
+              width="17"
+              height="17"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <circle cx="18" cy="5" r="3" />
+              <circle cx="6" cy="12" r="3" />
+              <circle cx="18" cy="19" r="3" />
+              <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
+              <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
+            </svg>
+          </a>
+        )}
 
         {/* Notification Bell Icon with Red Dot (Matching Reference Image) */}
         <button

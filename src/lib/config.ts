@@ -17,6 +17,9 @@ export const STAGES: Record<string, { color: string; step: number }> = {
   Incubation: { color: 'indigo', step: 5 },
   Completed: { color: 'green', step: 6 },
   Archived: { color: 'slate', step: 0 },
+  'Re-Evaluation': { color: 'amber', step: 2 },
+  'Project Friday Presentation': { color: 'purple', step: 3 },
+  Rejected: { color: 'red', step: 0 },
 };
 
 export const STAGE_BADGE_COLORS: Record<string, string> = {
@@ -30,6 +33,9 @@ export const STAGE_BADGE_COLORS: Record<string, string> = {
   Development: 'sky',
   Completed: 'green',
   Archived: 'slate',
+  'Re-Evaluation': 'amber',
+  'Project Friday Presentation': 'purple',
+  Rejected: 'red',
 };
 
 export const CATEGORIES = [

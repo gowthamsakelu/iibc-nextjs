@@ -406,6 +406,9 @@ export async function ensureSchema(pool: Pool): Promise<void> {
     ALTER TABLE team_members ADD COLUMN IF NOT EXISTS class VARCHAR(100);
     ALTER TABLE team_members ADD COLUMN IF NOT EXISTS course VARCHAR(100);
     ALTER TABLE registration_documents ADD COLUMN IF NOT EXISTS file_data TEXT;
+    ALTER TABLE evaluations ADD COLUMN IF NOT EXISTS evaluator_name VARCHAR(150);
+    ALTER TABLE evaluations ADD COLUMN IF NOT EXISTS scores_json JSONB DEFAULT '[]'::jsonb;
+    ALTER TABLE projects ADD COLUMN IF NOT EXISTS class_teacher VARCHAR(150);
   `).catch(() => {});
   await pool.query(`
     DO $$ BEGIN

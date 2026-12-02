@@ -86,6 +86,25 @@ export function isSuperAdmin(user: Pick<AuthUser, 'role' | 'emp_id'> | null | un
   return r === 'super admin' || r === 'super administrator' || user.emp_id === 'IIBC_SUPERADMIN';
 }
 
+export function isAdminOrSuperAdmin(user: Pick<AuthUser, 'role' | 'emp_id'> | null | undefined): boolean {
+  if (!user) return false;
+  if (isSuperAdmin(user)) return true;
+  const r = (user.role || '').toLowerCase().trim();
+  return r === 'admin' || r === 'manager';
+}
+
+export function isFaculty(user: Pick<AuthUser, 'role'> | null | undefined): boolean {
+  if (!user) return false;
+  const r = (user.role || '').toLowerCase().trim();
+  return r === 'faculty' || r === 'mentor';
+}
+
+export function isStudent(user: Pick<AuthUser, 'role'> | null | undefined): boolean {
+  if (!user) return false;
+  const r = (user.role || '').toLowerCase().trim();
+  return r === 'student';
+}
+
 export function hasPermission(
   user: AuthUser | null | undefined,
   module: string,

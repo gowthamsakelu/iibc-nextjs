@@ -23,50 +23,26 @@ export default function UpdateStageSheet() {
 
         {/* Stage Selection Options Grid / List */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-          <div className="stage-picker-item" data-stage="Applied" onClick={() => callWin('selectStagePickerItem', 'Applied')}>
+          <div className="stage-picker-item selected" data-stage="Re-Evaluation" onClick={() => callWin('selectStagePickerItem', 'Re-Evaluation')}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <span className="stage-badge blue">Applied</span>
-              <span style={{ fontSize: '13px', fontWeight: 600, color: '#0F172A' }}>1. Initial Application</span>
+              <span className="stage-badge amber">Re-Evaluation</span>
+              <span style={{ fontSize: '13px', fontWeight: 600, color: '#0F172A' }}>Re-Evaluation Required</span>
             </div>
             <div className="stage-picker-check">✓</div>
           </div>
 
-          <div className="stage-picker-item" data-stage="In Review" onClick={() => callWin('selectStagePickerItem', 'In Review')}>
+          <div className="stage-picker-item" data-stage="Project Friday Presentation" onClick={() => callWin('selectStagePickerItem', 'Project Friday Presentation')}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <span className="stage-badge amber">In Review</span>
-              <span style={{ fontSize: '13px', fontWeight: 600, color: '#0F172A' }}>2. Committee Screening</span>
+              <span className="stage-badge purple">Friday Presentation</span>
+              <span style={{ fontSize: '13px', fontWeight: 600, color: '#0F172A' }}>Project Friday Presentation</span>
             </div>
             <div className="stage-picker-check">✓</div>
           </div>
 
-          <div className="stage-picker-item selected" data-stage="Presentation" onClick={() => callWin('selectStagePickerItem', 'Presentation')}>
+          <div className="stage-picker-item" data-stage="Rejected" onClick={() => callWin('selectStagePickerItem', 'Rejected')}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <span className="stage-badge purple">Presentation</span>
-              <span style={{ fontSize: '13px', fontWeight: 600, color: '#0F172A' }}>3. Pitch Session &amp; Rubric</span>
-            </div>
-            <div className="stage-picker-check">✓</div>
-          </div>
-
-          <div className="stage-picker-item" data-stage="Approved" onClick={() => callWin('selectStagePickerItem', 'Approved')}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <span className="stage-badge green">Approved</span>
-              <span style={{ fontSize: '13px', fontWeight: 600, color: '#0F172A' }}>4. IIBC Head &amp; Chancellor Approval</span>
-            </div>
-            <div className="stage-picker-check">✓</div>
-          </div>
-
-          <div className="stage-picker-item" data-stage="Development" onClick={() => callWin('selectStagePickerItem', 'Development')}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <span className="stage-badge blue">Development</span>
-              <span style={{ fontSize: '13px', fontWeight: 600, color: '#0F172A' }}>5. Lab Prototyping &amp; MVP</span>
-            </div>
-            <div className="stage-picker-check">✓</div>
-          </div>
-
-          <div className="stage-picker-item" data-stage="Incubation" onClick={() => callWin('selectStagePickerItem', 'Incubation')}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <span className="stage-badge indigo">Incubation</span>
-              <span style={{ fontSize: '13px', fontWeight: 600, color: '#0F172A' }}>6. Official Incubatee Status</span>
+              <span className="stage-badge red">Rejected</span>
+              <span style={{ fontSize: '13px', fontWeight: 600, color: '#0F172A' }}>Project Rejected</span>
             </div>
             <div className="stage-picker-check">✓</div>
           </div>

@@ -12,6 +12,14 @@ export default function UserProfileSheet({ user }: UserProfileSheetProps) {
   const userId = user?.user_id || 'IIBC_admin';
   const role = user?.role || 'System Administrator';
   const email = user?.email || 'admin@iibc.ac.in';
+  const roleLower = role.toLowerCase().trim();
+  const canEvaluate =
+    roleLower === 'faculty' ||
+    roleLower === 'mentor' ||
+    roleLower === 'admin' ||
+    roleLower === 'manager' ||
+    roleLower === 'super admin' ||
+    roleLower === 'super administrator';
 
   return (
     <div id="userProfileSheet" className="sheet-modal" style={{ maxHeight: '60vh' }}>

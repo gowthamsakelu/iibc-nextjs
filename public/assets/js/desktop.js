@@ -415,12 +415,9 @@
                 const roleLabel = f.designation || f.department || 'Faculty Mentor';
                 const safeArg = name.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
 
-                const photoTile = f.photo_data
-                    ? `<img src="${this.escapeHtml(f.photo_data)}" alt="${this.escapeHtml(name)}" style="width: 100%; height: 100%; object-fit: cover; object-position: center 20%; display: block;" />`
-                    : `<div style="width: 100%; height: 100%; background: linear-gradient(145deg, #7B1113 0%, #4A0709 100%); color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 30px; font-weight: 800; letter-spacing: 0.03em;">${this.escapeHtml(initials)}</div>`;
-
-                const countBadgeBg = projCount > 0 ? 'rgba(123, 17, 19, 0.92)' : 'rgba(15, 23, 42, 0.65)';
-                const countBadgeBorder = projCount > 0 ? 'rgba(235, 167, 60, 0.75)' : 'rgba(255, 255, 255, 0.22)';
+                const smallAvatar = f.photo_data
+                    ? `<img src="${this.escapeHtml(f.photo_data)}" alt="${this.escapeHtml(name)}" style="width: 36px; height: 36px; border-radius: 50%; object-fit: cover; flex-shrink: 0; border: 1.5px solid #FECDD3;" />`
+                    : `<div style="width: 36px; height: 36px; border-radius: 50%; background: #7B1113; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; flex-shrink: 0;">${this.escapeHtml(initials)}</div>`;
 
                 return `
                     <div
@@ -430,30 +427,29 @@
                         title="${this.escapeHtml(name)} • ${this.escapeHtml(roleLabel)}"
                         onclick="DesktopApp.selectFacultyCard('${safeArg}')"
                         onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();DesktopApp.selectFacultyCard('${safeArg}');}"
-                        onmouseenter="this.style.borderColor='#7B1113';this.style.boxShadow='0 6px 16px rgba(123, 17, 19, 0.22)';"
-                        onmouseleave="this.style.borderColor='#E2E8F0';this.style.boxShadow='0 2px 6px rgba(15, 23, 42, 0.06)';"
-                        style="position: relative; width: 100%; aspect-ratio: 1 / 1; border-radius: 14px; overflow: hidden; border: 1.5px solid #E2E8F0; background: #0F172A; cursor: pointer; transition: all 0.16s ease; box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);"
+                        onmouseenter="this.style.borderColor='#7B1113';this.style.background='#FDF2F2';"
+                        onmouseleave="this.style.borderColor='#E2E8F0';this.style.background='#FFFFFF';"
+                        style="display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 12px; border: 1px solid #E2E8F0; background: #FFFFFF; cursor: pointer; transition: all 0.15s ease;"
                     >
-                        ${photoTile}
-                        <span style="position: absolute; top: 8px; right: 8px; z-index: 2; background: ${countBadgeBg}; color: #FFFFFF; border: 1px solid ${countBadgeBorder}; font-size: 10px; font-weight: 700; padding: 2.5px 8px; border-radius: 9999px; backdrop-filter: blur(4px); white-space: nowrap;">
-                            ${projCount} ${projCount === 1 ? 'Project' : 'Projects'}
-                        </span>
-                        <div style="position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; padding: 28px 10px 9px 10px; background: linear-gradient(180deg, rgba(15,23,42,0) 0%, rgba(15,23,42,0.72) 48%, rgba(15,23,42,0.94) 100%);">
-                            <div style="display: flex; align-items: center; gap: 5px;">
-                                <span style="width: 7px; height: 7px; border-radius: 50%; background: #22C55E; flex-shrink: 0;"></span>
-                                <div style="font-size: 12.5px; font-weight: 700; color: #FFFFFF; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.25;">
+                        <div style="display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1;">
+                            ${smallAvatar}
+                            <div style="min-width: 0; flex: 1;">
+                                <div style="font-size: 12.5px; font-weight: 700; color: #0F172A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
                                     ${this.escapeHtml(name)}
                                 </div>
-                            </div>
-                            <div style="font-size: 10.5px; color: rgba(255,255,255,0.85); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.3; margin-top: 2px; padding-left: 12px;">
-                                ${this.escapeHtml(roleLabel)}
+                                <div style="font-size: 11px; color: #64748B; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                                    ${this.escapeHtml(roleLabel)}
+                                </div>
                             </div>
                         </div>
+                        <span style="background: ${projCount > 0 ? '#FDF2F2' : '#F1F5F9'}; color: ${projCount > 0 ? '#7B1113' : '#64748B'}; border: 1px solid ${projCount > 0 ? '#FECDD3' : '#E2E8F0'}; font-size: 10.5px; font-weight: 700; padding: 2px 8px; border-radius: 9999px; white-space: nowrap; flex-shrink: 0;">
+                            ${projCount} ${projCount === 1 ? 'Proj' : 'Projs'}
+                        </span>
                     </div>
                 `;
             }).join('');
 
-            container.innerHTML = headerHtml + `<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px;">${cardsHtml}</div>`;
+            container.innerHTML = headerHtml + `<div style="display: flex; flex-direction: column; gap: 8px;">${cardsHtml}</div>`;
         },
 
         selectFacultyCard(facultyName) {
@@ -570,12 +566,18 @@
             const facContainer = document.getElementById('desktopFacultyCardsContainer');
             if (facContainer) facContainer.style.display = 'none';
             this.toggleStageTabsVisibility(true);
-            this.currentDepartment = (dept || '').trim();
+            const val = (dept || '').trim();
+            if (!Array.isArray(this.selectedDepartments)) this.selectedDepartments = [];
+            if (val) {
+                const idx = this.selectedDepartments.indexOf(val);
+                if (idx >= 0) this.selectedDepartments.splice(idx, 1);
+                else this.selectedDepartments.push(val);
+            }
+            this.currentDepartment = this.selectedDepartments.join(', ');
             this.isArchived = false;
             this.updateCategoryButtonLabel();
             this.updateCategoryDropdownState();
             this.updateSearchFilterContext();
-            this.closeDualFilterDropdown();
             this.filterProjects();
         },
 
@@ -584,12 +586,18 @@
             const facContainer = document.getElementById('desktopFacultyCardsContainer');
             if (facContainer) facContainer.style.display = 'none';
             this.toggleStageTabsVisibility(true);
-            this.currentCategory = (type || '').trim();
+            const val = (type || '').trim();
+            if (!Array.isArray(this.selectedCategories)) this.selectedCategories = [];
+            if (val) {
+                const idx = this.selectedCategories.indexOf(val);
+                if (idx >= 0) this.selectedCategories.splice(idx, 1);
+                else this.selectedCategories.push(val);
+            }
+            this.currentCategory = this.selectedCategories.join(', ');
             this.isArchived = false;
             this.updateCategoryButtonLabel();
             this.updateCategoryDropdownState();
             this.updateSearchFilterContext();
-            this.closeDualFilterDropdown();
             this.filterProjects();
         },
 
@@ -598,12 +606,18 @@
             const facContainer = document.getElementById('desktopFacultyCardsContainer');
             if (facContainer) facContainer.style.display = 'none';
             this.toggleStageTabsVisibility(true);
-            this.currentStaff = (staff || '').trim();
+            const val = (staff || '').trim();
+            if (!Array.isArray(this.selectedStaffList)) this.selectedStaffList = [];
+            if (val) {
+                const idx = this.selectedStaffList.indexOf(val);
+                if (idx >= 0) this.selectedStaffList.splice(idx, 1);
+                else this.selectedStaffList.push(val);
+            }
+            this.currentStaff = this.selectedStaffList.join(', ');
             this.isArchived = false;
             this.updateCategoryButtonLabel();
             this.updateCategoryDropdownState();
             this.updateSearchFilterContext();
-            this.closeDualFilterDropdown();
             this.filterProjects();
         },
 
@@ -614,6 +628,9 @@
             this.toggleStageTabsVisibility(true);
 
             if (type === 'all') {
+                this.selectedDepartments = [];
+                this.selectedCategories = [];
+                this.selectedStaffList = [];
                 this.currentDepartment = '';
                 this.currentCategory = '';
                 this.currentStaff = '';
@@ -625,6 +642,9 @@
                 this.closeDualFilterDropdown();
                 this.filterProjects();
             } else if (type === 'archived') {
+                this.selectedDepartments = [];
+                this.selectedCategories = [];
+                this.selectedStaffList = [];
                 this.currentDepartment = '';
                 this.currentCategory = '';
                 this.currentStaff = '';
@@ -645,19 +665,23 @@
                 allBtn.classList.toggle('active', !hasFilter);
             }
 
+            const depts = Array.isArray(this.selectedDepartments) ? this.selectedDepartments : [];
+            const cats = Array.isArray(this.selectedCategories) ? this.selectedCategories : [];
+            const staffs = Array.isArray(this.selectedStaffList) ? this.selectedStaffList : [];
+
             document.querySelectorAll('#desktopCategoryMenuViewDept [data-dept]').forEach(btn => {
                 const val = btn.getAttribute('data-dept');
-                btn.classList.toggle('active', val === this.currentDepartment);
+                btn.classList.toggle('active', depts.includes(val) || val === this.currentDepartment);
             });
 
             document.querySelectorAll('#desktopCategoryMenuViewType [data-type]').forEach(btn => {
                 const val = btn.getAttribute('data-type');
-                btn.classList.toggle('active', val === this.currentCategory);
+                btn.classList.toggle('active', cats.includes(val) || val === this.currentCategory);
             });
 
             document.querySelectorAll('#desktopCategoryMenuViewStaff [data-staff]').forEach(btn => {
                 const val = btn.getAttribute('data-staff');
-                btn.classList.toggle('active', val === this.currentStaff);
+                btn.classList.toggle('active', staffs.includes(val) || val === this.currentStaff);
             });
         },
 
@@ -766,21 +790,30 @@
                     }
                 }
 
-                // Department filter check
+                // Department filter check (multi-select)
                 let deptMatch = true;
-                if (this.currentDepartment) {
+                if (Array.isArray(this.selectedDepartments) && this.selectedDepartments.length > 0) {
+                    deptMatch = this.selectedDepartments.some(d => dept.toLowerCase() === d.toLowerCase());
+                } else if (this.currentDepartment) {
                     deptMatch = dept.toLowerCase() === this.currentDepartment.toLowerCase();
                 }
 
-                // Project Type / Category filter check
+                // Project Type / Category filter check (multi-select)
                 let catMatch = true;
-                if (this.currentCategory) {
+                if (Array.isArray(this.selectedCategories) && this.selectedCategories.length > 0) {
+                    catMatch = this.selectedCategories.some(c => category.toLowerCase().includes(c.toLowerCase()));
+                } else if (this.currentCategory) {
                     catMatch = category.toLowerCase().includes(this.currentCategory.toLowerCase());
                 }
 
-                // Faculty filter check
+                // Faculty filter check (multi-select)
                 let staffMatch = true;
-                if (this.currentStaff) {
+                if (Array.isArray(this.selectedStaffList) && this.selectedStaffList.length > 0) {
+                    staffMatch = this.selectedStaffList.some(s => {
+                        const cleanStaff = s.toLowerCase().replace(/^(dr\.|prof\.|shri|mr\.|ms\.)\s*/i, '').trim();
+                        return staff.includes(cleanStaff) || staff === s.toLowerCase();
+                    });
+                } else if (this.currentStaff) {
                     const cleanStaff = this.currentStaff.toLowerCase().replace(/^(dr\.|prof\.|shri|mr\.|ms\.)\s*/i, '').trim();
                     staffMatch = staff.includes(cleanStaff) || staff === this.currentStaff.toLowerCase();
                 }
@@ -919,12 +952,13 @@
                 this.activeCriteria = data.criteria || [];
                 this.activeUpdates = data.updates || [];
                 this.activeTeam = data.team || [];
+                this.activeFacultyEvaluations = data.faculty_evaluations || [];
                 this.activeMemberId = null;
 
                 this.renderRightPanelHeader(this.activeProjectData);
                 this.renderOverviewTab(this.activeProjectData, this.activeTeam);
                 this.renderTeamTab(this.activeTeam);
-                this.renderEvaluationTab(this.activeProjectData, this.activeCriteria);
+                this.renderEvaluationTab(this.activeProjectData, this.activeCriteria, this.activeFacultyEvaluations);
                 this.renderUpdatesTab(this.activeUpdates);
             } catch (err) {
                 console.error('Failed to load desktop project details:', err);
@@ -1009,8 +1043,55 @@
             // Allotted Assets Preview
             this.renderAssetsPreview(project);
 
+            // IIBC Project Unique ID & Class Teacher
+            const iibcIdEl = document.getElementById('dtOvIibcId');
+            if (iibcIdEl) {
+                iibcIdEl.textContent = project.registration_reference || `IIBC-${project.id}`;
+            }
+            const ctEl = document.getElementById('dtOvClassTeacher');
+            if (ctEl) {
+                ctEl.textContent = project.class_teacher || 'Not Assigned';
+            }
+
+            // Stage, Approval Status & Total Score Summary (Visible to Students, Faculty, Admins)
+            const ovScore = document.getElementById('dtOverviewTotalScoreBadge');
+            if (ovScore) ovScore.textContent = `Total Marks: ${Number(project.total_score || 0)} / 50`;
+            const ovStage = document.getElementById('dtOverviewCurrentStage');
+            if (ovStage) ovStage.textContent = project.stage || 'Applied';
+            const ovApproval = document.getElementById('dtOverviewApprovalStatus');
+            if (ovApproval) ovApproval.textContent = project.review_decision || project.review_status || 'Pending Review';
+            const ovNote = document.getElementById('dtOverviewProjectNoteText');
+            if (ovNote) ovNote.textContent = project.project_note || project.evaluation_remarks || 'No review notes added yet.';
+
             // Presentation Slide Deck
             this.renderSlideDeck(project);
+        },
+
+        async uploadPitchDeckFile(file) {
+            if (!file || !this.activeProjectId) return;
+            const formData = new FormData();
+            formData.append('pitch_deck', file);
+            try {
+                if (typeof this.showToast === 'function') {
+                    this.showToast('Uploading presentation...');
+                }
+                const res = await fetch(`/api/projects/${this.activeProjectId}/pitch-deck`, {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await res.json();
+                if (!res.ok || !data.success) {
+                    alert(data.error || 'Failed to upload presentation.');
+                    return;
+                }
+                if (typeof this.showToast === 'function') {
+                    this.showToast('Presentation updated successfully!');
+                }
+                await this.loadProjectDetails(this.activeProjectId);
+            } catch (err) {
+                console.error('Upload pitch deck error:', err);
+                alert('Network error while uploading presentation.');
+            }
         },
 
         renderAssetsPreview(project) {
@@ -1333,10 +1414,13 @@
                 const initials = (m.name || 'S').split(' ').map(w => w[0]).join('').substring(0, 2).toUpperCase();
                 const isActive = this.activeMemberId == m.id;
                 const safeId = String(m.id ?? '').replace(/'/g, "\\'");
+                const avatarHtml = m.avatar_img
+                    ? `<img src="${this.escapeHtml(m.avatar_img)}" alt="${this.escapeHtml(m.name || 'Member')}" style="width: 100%; height: 100%; object-fit: cover; border-radius: inherit; display: block;" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';" /><span style="display: none; width: 100%; height: 100%; align-items: center; justify-content: center;">${this.escapeHtml(initials)}</span>`
+                    : this.escapeHtml(initials);
                 return `
                     <div class="guest-item-card ${isActive ? 'is-active-member' : ''}" data-member-id="${this.escapeHtml(m.id)}" onclick="DesktopApp.selectTeamMember('${safeId}')">
                         <div class="guest-left-info">
-                            <div class="guest-num-badge">${this.escapeHtml(initials)}</div>
+                            <div class="guest-num-badge" style="overflow: hidden; padding: 0;">${avatarHtml}</div>
                             <div class="guest-name-col">
                                 <h4>
                                     <span>${this.escapeHtml(m.name || 'Member')}</span>
@@ -1411,7 +1495,53 @@
         },
 
         // Evaluation Tab Rendering
-        renderEvaluationTab(project, criteria) {
+        renderEvaluationTab(project, criteria, facultyEvaluations) {
+            const evalContainer = document.getElementById('dtFacultyEvaluationsBreakdown');
+            if (evalContainer) {
+                const evals = Array.isArray(facultyEvaluations) ? facultyEvaluations : [];
+                if (evals.length === 0) {
+                    evalContainer.innerHTML = `
+                        <div class="details-section-card" style="margin-bottom: 12px; background: #F8FAFC;">
+                            <div style="font-size: 13px; font-weight: 800; color: #0F172A; margin-bottom: 4px;">Faculty Evaluations Breakdown</div>
+                            <div style="font-size: 12px; color: #64748B;">No faculty evaluations submitted yet. Faculty can evaluate this project from Profile → Evaluation (Project ID: <strong>${project.id}</strong>).</div>
+                        </div>
+                    `;
+                } else {
+                    const rowsHtml = evals.map(ev => {
+                        const evalName = this.escapeHtml(ev.evaluator_name || 'Faculty');
+                        const score = Number(ev.total_score || 0);
+                        const dec = this.escapeHtml(ev.review_decision || 'Submitted');
+                        const rem = ev.remarks ? `<div style="font-size: 11.5px; color: #475569; margin-top: 4px;">"${this.escapeHtml(ev.remarks)}"</div>` : '';
+                        return `
+                            <div style="padding: 10px 12px; border: 1px solid #E2E8F0; border-radius: 10px; background: #FFFFFF; margin-bottom: 8px;">
+                                <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px;">
+                                    <div>
+                                        <span style="font-size: 13px; font-weight: 800; color: #0F172A;">${evalName}</span>
+                                        <span style="font-size: 11px; color: #64748B; margin-left: 6px;">(${dec})</span>
+                                    </div>
+                                    <span style="font-size: 12.5px; font-weight: 800; color: #7B1113; background: #FDF2F2; border: 1px solid #FECDD3; padding: 2px 9px; border-radius: 999px;">${score} / 50</span>
+                                </div>
+                                ${rem}
+                            </div>
+                        `;
+                    }).join('');
+                    evalContainer.innerHTML = `
+                        <div class="details-section-card" style="margin-bottom: 12px; background: #F8FAFC;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                                <div>
+                                    <div style="font-size: 13.5px; font-weight: 800; color: #0F172A;">Faculty Evaluations (${evals.length})</div>
+                                    <div style="font-size: 11.5px; color: #64748B;">Individual marks submitted by faculty evaluators</div>
+                                </div>
+                                <div style="font-size: 12.5px; font-weight: 800; color: #15803D; background: #F0FDF4; border: 1px solid #BBF7D0; padding: 4px 10px; border-radius: 999px;">
+                                    Overall Avg: ${Number(project.total_score || 0)} / 50
+                                </div>
+                            </div>
+                            ${rowsHtml}
+                        </div>
+                    `;
+                }
+            }
+
             const tbody = document.getElementById('dtEvaluationRubricBody');
             const list = Array.isArray(criteria) ? criteria : [];
             if (tbody) {
@@ -3077,8 +3207,8 @@
             }
         },
 
-        // 2. Assign Mentor Popup Modal
-        openAssignMentorPopup(pid) {
+        // 2. Assign Mentor Popup Modal (Multi-select with profile photos)
+        async openAssignMentorPopup(pid) {
             const info = this.getProjectInfo(pid);
             if (!info) return;
 
@@ -3091,24 +3221,104 @@
             if (initialsEl) initialsEl.textContent = info.code;
             if (titleEl) titleEl.textContent = info.title;
 
-            const mentorSelect = document.getElementById('desktopMentorSelect');
-            if (mentorSelect && info.mentor) {
-                for (let i = 0; i < mentorSelect.options.length; i++) {
-                    if (mentorSelect.options[i].value.toLowerCase().includes(info.mentor.toLowerCase())) {
-                        mentorSelect.selectedIndex = i;
-                        break;
-                    }
-                }
-            }
+            this.selectedMentorNames = (info.mentor || '')
+                .split(',')
+                .map(s => s.trim())
+                .filter(Boolean);
+
             const notesEl = document.getElementById('desktopMentorNotes');
             if (notesEl) notesEl.value = '';
+            const menu = document.getElementById('desktopMentorDropdownMenu');
+            if (menu) menu.style.display = 'none';
 
             overlay.style.display = 'flex';
             setTimeout(() => {
                 overlay.classList.add('open');
-                if (mentorSelect) mentorSelect.focus();
             }, 10);
-            this.refreshMentorDropdowns(info.mentor || '');
+
+            await this.renderAssignMentorOptions();
+        },
+
+        async renderAssignMentorOptions() {
+            const menu = document.getElementById('desktopMentorDropdownMenu');
+            if (!menu) return;
+            try {
+                const res = await fetch('/api/mentors', { cache: 'no-store' });
+                const data = await res.json();
+                const mentors = Array.isArray(data.mentors) ? data.mentors : [];
+                this._cachedMentorOptions = mentors;
+                this.refreshAssignMentorDropdownUI();
+            } catch (err) {
+                console.error('Failed to load mentors:', err);
+            }
+        },
+
+        toggleAssignMentorDropdown() {
+            const menu = document.getElementById('desktopMentorDropdownMenu');
+            if (!menu) return;
+            menu.style.display = menu.style.display === 'block' ? 'none' : 'block';
+        },
+
+        toggleMentorSelection(mentorName) {
+            if (!Array.isArray(this.selectedMentorNames)) this.selectedMentorNames = [];
+            const idx = this.selectedMentorNames.findIndex(n => n.toLowerCase() === mentorName.toLowerCase());
+            if (idx >= 0) {
+                this.selectedMentorNames.splice(idx, 1);
+            } else {
+                this.selectedMentorNames.push(mentorName);
+            }
+            this.refreshAssignMentorDropdownUI();
+        },
+
+        refreshAssignMentorDropdownUI() {
+            const mentors = Array.isArray(this._cachedMentorOptions) ? this._cachedMentorOptions : [];
+            const selected = Array.isArray(this.selectedMentorNames) ? this.selectedMentorNames : [];
+            const hiddenInput = document.getElementById('desktopMentorSelect');
+            if (hiddenInput) hiddenInput.value = selected.join(', ');
+
+            const labelEl = document.getElementById('desktopMentorSelectedLabel');
+            if (labelEl) {
+                labelEl.textContent = selected.length > 0 ? selected.join(', ') : 'Select faculty mentor(s)...';
+            }
+
+            const pillsEl = document.getElementById('desktopMentorSelectedPills');
+            if (pillsEl) {
+                pillsEl.innerHTML = selected.map(name => {
+                    const safe = name.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+                    return `<span style="display:inline-flex;align-items:center;gap:5px;background:#FDF2F2;border:1px solid #FECDD3;color:#7B1113;font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:999px;">
+                        ${this.escapeHtml(name)}
+                        <button type="button" onclick="DesktopApp.toggleMentorSelection('${safe}')" style="border:none;background:none;color:#7B1113;font-weight:800;cursor:pointer;padding:0;line-height:1;">&times;</button>
+                    </span>`;
+                }).join('');
+            }
+
+            const menu = document.getElementById('desktopMentorDropdownMenu');
+            if (menu) {
+                if (mentors.length === 0) {
+                    menu.innerHTML = '<div style="padding:10px;font-size:12px;color:#64748B;">No faculty mentors found.</div>';
+                } else {
+                    menu.innerHTML = mentors.map(m => {
+                        const isChecked = selected.some(n => n.toLowerCase() === m.name.toLowerCase());
+                        const initials = (m.name || 'F').split(/\s+/).slice(0, 2).map(w => w[0]?.toUpperCase() || '').join('');
+                        const avatar = m.photo_data
+                            ? `<img src="${this.escapeHtml(m.photo_data)}" alt="${this.escapeHtml(m.name)}" style="width:30px;height:30px;border-radius:50%;object-fit:cover;flex-shrink:0;border:1px solid #FECDD3;" />`
+                            : `<div style="width:30px;height:30px;border-radius:50%;background:#7B1113;color:#FFFFFF;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;flex-shrink:0;">${this.escapeHtml(initials)}</div>`;
+                        const safe = m.name.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+                        return `
+                            <div onclick="DesktopApp.toggleMentorSelection('${safe}')" style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 10px;border-radius:8px;cursor:pointer;background:${isChecked ? '#FDF2F2' : 'transparent'};">
+                                <div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;">
+                                    ${avatar}
+                                    <div style="min-width:0;flex:1;">
+                                        <div style="font-size:12.5px;font-weight:700;color:#0F172A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${this.escapeHtml(m.name)}</div>
+                                        <div style="font-size:11px;color:#64748B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${this.escapeHtml(m.designation || m.department || 'Faculty')}</div>
+                                    </div>
+                                </div>
+                                <input type="checkbox" ${isChecked ? 'checked' : ''} style="pointer-events:none;accent-color:#7B1113;width:15px;height:15px;" />
+                            </div>
+                        `;
+                    }).join('');
+                }
+            }
         },
 
         closeAssignMentorPopup() {
@@ -3123,13 +3333,11 @@
             const rawPids = document.getElementById('desktopAssignMentorProjectId')?.value || '';
             const pids = rawPids.split(',').map(s => s.trim()).filter(Boolean);
             const mentor = document.getElementById('desktopMentorSelect')?.value;
-            const domain = document.getElementById('desktopMentorDomain')?.value;
-            const cadence = document.getElementById('desktopMentorCadence')?.value;
             const notes = document.getElementById('desktopMentorNotes')?.value?.trim();
             const submitBtn = document.getElementById('desktopBtnSubmitAssignMentor');
 
             if (pids.length === 0 || !mentor) {
-                alert('Please select a faculty/industry mentor.');
+                alert('Please select at least one faculty mentor.');
                 return;
             }
 
@@ -3146,8 +3354,6 @@
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({
                             mentor_name: mentor,
-                            mentor_domain: domain,
-                            mentor_cadence: cadence,
                             mentor_notes: notes
                         })
                     });
@@ -4701,7 +4907,35 @@
                 });
             });
 
-            const deptList = ['BE', 'Btech', 'BSc Data science', 'Bca', 'Mca', 'Msc', 'Hotel Management'];
+            const deptList = [
+                'Bachelor of Computer Applications (BCA)',
+                'B.Sc. Data Science',
+                'Master of Computer Applications (MCA)',
+                'M.Sc. Data Science',
+                'B.Tech in CSE (Cyber Security)',
+                'B.Tech in Artificial Intelligence & Machine Learning',
+                'B.Tech in Robotics & Automation',
+                'B.Tech in Information Technology',
+                'B.Tech in Computer Engineering',
+                'B.Tech in Artificial Intelligence and Data Science',
+                'B.Tech in Electronics & Telecommunications (EXTC)',
+                'B.Tech in Electronics & Computer Science (E-CS)',
+                'B.Tech in Electrical Engineering',
+                'DSY – Information Technology',
+                'DSY – Computer Science Engineering',
+                'DSY– Artificial Intelligence & Data Science',
+                'DSY– Artificial Intelligence & Machine Learning',
+                'DSY - CSE (Cyber Security)',
+                'M.Tech in Computer Engineering',
+                'M.Tech in Micro Electronics & VLSI Design',
+                'Ph.D Engineering & Technology',
+                'B.E INFT',
+                'B.E CMPN',
+                'B.E EXTC',
+                'B.E ECS',
+                'B.E ELEC',
+                'other option'
+            ];
             const academicYears = [
                 'Final Year (Sem 8)',
                 'Final Year (Sem 7)',
@@ -4741,13 +4975,32 @@
                         </span>
                     </div>
 
+                    <div style="display: flex; align-items: center; gap: 12px; padding: 8px 10px; border: 1px dashed #CBD5E1; border-radius: 10px; background: #F8FAFC; margin-bottom: 10px;">
+                        <div class="popup-member-photo-preview" style="width: 42px; height: 42px; border-radius: 50%; background: #FFFFFF; border: 1px solid #E2E8F0; display: flex; align-items: center; justify-content: center; overflow: hidden; flex-shrink: 0; color: #94A3B8;">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                        </div>
+                        <div style="flex: 1; min-width: 0;">
+                            <div style="font-size: 11.5px; font-weight: 700; color: #0F172A;">Student Profile Photo</div>
+                            <div style="font-size: 10.5px; color: #64748B;">Upload a clear photograph with your face visible.</div>
+                        </div>
+                        <label style="padding: 5px 10px; border-radius: 8px; border: 1px solid #CBD5E1; background: #FFFFFF; font-size: 11px; font-weight: 700; color: #0F172A; cursor: pointer; white-space: nowrap;">
+                            Upload Photo
+                            <input type="file" accept="image/*" class="popup-member-photo-input" style="display: none;" onchange="DesktopApp.handlePopupMemberPhoto(this)" />
+                        </label>
+                        <input type="hidden" class="popup-member-avatar-data" value="" />
+                    </div>
+
                     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
                         <div class="form-group" style="margin: 0;">
-                            <label class="form-label" style="font-size: 11px; margin-bottom: 2px;">Student Full Name *</label>
-                            <input type="text" class="form-input popup-member-name" placeholder="e.g. Rohan Manhotra" value="${memberName}" required style="font-size: 12px; height: 34px; padding: 6px 8px;">
+                            <label class="form-label" style="font-size: 11px; margin-bottom: 2px;">Name *</label>
+                            <input type="text" class="form-input popup-member-name" placeholder="e.g. Gautam Sakelu" value="${memberName}" required style="font-size: 12px; height: 34px; padding: 6px 8px;">
                         </div>
                         <div class="form-group" style="margin: 0;">
-                            <label class="form-label" style="font-size: 11px; margin-bottom: 2px;">Roll No / URN *</label>
+                            <label class="form-label" style="font-size: 11px; margin-bottom: 2px;">Contact Number *</label>
+                            <input type="tel" class="form-input popup-member-phone" placeholder="e.g. 9876543210" ${isLead ? 'required' : ''} style="font-size: 12px; height: 34px; padding: 6px 8px;">
+                        </div>
+                        <div class="form-group" style="margin: 0;">
+                            <label class="form-label" style="font-size: 11px; margin-bottom: 2px;">Roll No. *</label>
                             <input type="text" class="form-input popup-member-roll" placeholder="e.g. 2021-IT-00${i}" value="${memberRoll}" required style="font-size: 12px; height: 34px; padding: 6px 8px;">
                         </div>
                         <div class="form-group" style="margin: 0;">
@@ -4757,7 +5010,11 @@
                             </select>
                         </div>
                         <div class="form-group" style="margin: 0;">
-                            <label class="form-label" style="font-size: 11px; margin-bottom: 2px;">Academic Year</label>
+                            <label class="form-label" style="font-size: 11px; margin-bottom: 2px;">Email Id *</label>
+                            <input type="email" class="form-input popup-member-email" placeholder="e.g. gautam@gmail.com" ${isLead ? 'required' : ''} style="font-size: 12px; height: 34px; padding: 6px 8px;">
+                        </div>
+                        <div class="form-group" style="margin: 0;">
+                            <label class="form-label" style="font-size: 11px; margin-bottom: 2px;">Academic Year *</label>
                             <select class="form-select popup-member-year" style="font-size: 12px; height: 34px; padding: 6px 8px;">
                                 ${yearOptions}
                             </select>
@@ -4822,6 +5079,23 @@
             if (state) state.style.display = 'none';
         },
 
+        handlePopupMemberPhoto(inputEl) {
+            const file = inputEl?.files?.[0];
+            const card = inputEl?.closest('.popup-member-card');
+            const hidden = card?.querySelector('.popup-member-avatar-data');
+            const preview = card?.querySelector('.popup-member-photo-preview');
+            if (!file || !hidden) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+                const url = String(reader.result || '');
+                hidden.value = url;
+                if (preview && url) {
+                    preview.innerHTML = `<img src="${url}" alt="Photo" style="width:100%;height:100%;object-fit:cover;" />`;
+                }
+            };
+            reader.readAsDataURL(file);
+        },
+
         async handlePopupApplySubmit(event) {
             event.preventDefault();
 
@@ -4851,17 +5125,23 @@
                 const roll = card.querySelector('.popup-member-roll')?.value?.trim();
                 const mDept = card.querySelector('.popup-member-dept')?.value || dept;
                 const year = card.querySelector('.popup-member-year')?.value || 'Final Year (Sem 8)';
+                const email = card.querySelector('.popup-member-email')?.value?.trim() || '';
+                const phone = card.querySelector('.popup-member-phone')?.value?.trim() || '';
+                const cls = card.querySelector('.popup-member-class')?.value?.trim() || 'Final Year B.E.';
+                const avatarImg = card.querySelector('.popup-member-avatar-data')?.value || '';
                 const isLead = (idx === 0);
 
                 if (name) {
                     teamMembers.push({
                         name: name,
-                        class: 'Final Year B.E.',
+                        class: cls,
                         roll_number: roll || `2021-IT-00${idx + 1}`,
                         department: mDept,
                         batch: '2021-2025',
                         academic_year: year,
-                        avatar_img: '',
+                        email: email,
+                        phone: phone,
+                        avatar_img: avatarImg,
                         role: isLead ? 'Project Lead & System Architect' : 'Contributor',
                         is_lead: isLead ? 1 : 0
                     });
@@ -4892,8 +5172,17 @@
                 department: dept,
                 team_size: teamMembers.length,
                 mentor_name: mentorName,
+                class_teacher: document.getElementById('popupApplyClassTeacher')?.value?.trim() || '',
+                development_stage: document.getElementById('popupApplyDevStage')?.value || '',
                 category: category,
                 description: document.getElementById('popupApplyDescription')?.value || '',
+                abstract: document.getElementById('popupApplyDescription')?.value || '',
+                problem_statement: document.getElementById('popupApplyProblemStatement')?.value || '',
+                proposed_solution: document.getElementById('popupApplyProposedSolution')?.value || '',
+                objectives: document.getElementById('popupApplyObjectives')?.value || '',
+                innovation: document.getElementById('popupApplyInnovation')?.value || '',
+                technologies: document.getElementById('popupApplyTechnologies')?.value || '',
+                expected_outcomes: document.getElementById('popupApplyExpectedOutcomes')?.value || '',
                 github_url: githubUrl,
                 demo_url: demoUrl,
                 pitch_deck_file: pitchDeckFile,
@@ -4913,6 +5202,16 @@
 
                 if (data.success && data.project) {
                     const newProj = data.project;
+                    const pitchInput = document.getElementById('popupApplyPitchDeckInput');
+                    const pitchFileObj = pitchInput?.files?.[0];
+                    if (pitchFileObj) {
+                        const fd = new FormData();
+                        fd.append('pitch_deck', pitchFileObj);
+                        await fetch(`/api/projects/${newProj.id}/pitch-deck`, {
+                            method: 'POST',
+                            body: fd
+                        }).catch(() => {});
+                    }
 
                     // Show success banner in modal
                     if (notif) {

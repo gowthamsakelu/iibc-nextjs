@@ -10,7 +10,7 @@ export default async function DashboardPage() {
   const user = await getSessionUser();
   if (!user) redirect('/login');
 
-  const data = await getShellData();
+  const data = await getShellData(undefined, user);
 
   return (
     <AppShell
