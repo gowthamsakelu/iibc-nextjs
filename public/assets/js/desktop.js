@@ -13,6 +13,9 @@
         currentCategory: '',
         currentStaff: '',
         isArchived: false,
+        isFacultyDirectoryMode: false,
+        facultyDirectoryList: [],
+        facultySearchQuery: '',
         searchQuery: '',
         selectedProjectIds: new Set(),
         activeProjectData: null,
@@ -207,21 +210,293 @@
             });
         },
 
-        handleSearch(query) {
-            this.searchQuery = (query || '').trim().toLowerCase();
-            const clearBtn = document.getElementById('desktopSearchClearBtn');
-            if (clearBtn) {
-                clearBtn.style.display = this.searchQuery ? 'inline-block' : 'none';
-            }
-            this.filterProjects();
-        },
-
-        clearSearch() {
+        clearSearchInputsOnly() {
+            this.searchQuery = '';
+            this.facultySearchQuery = '';
             const input = document.getElementById('desktopProjectSearchInput');
             if (input) input.value = '';
             const headerSearch = document.getElementById('desktopHeaderSearch');
             if (headerSearch) headerSearch.value = '';
-            this.handleSearch('');
+            const clearBtn = document.getElementById('desktopSearchClearBtn');
+            if (clearBtn) clearBtn.style.display = 'none';
+        },
+
+        updateSearchFilterContext() {
+            const input = document.getElementById('desktopProjectSearchInput');
+            const headerSearch = document.getElementById('desktopHeaderSearch');
+            let placeholder = 'Search projects by title, code, lead...';
+
+            if (this.isFacultyDirectoryMode) {
+                placeholder = 'Search faculty by name, role, or dept...';
+            } else if (this.currentStaff) {
+                const shortName = this.currentStaff.replace(/^(Dr\.|Prof\.|Shri|Mr\.|Ms\.)\s*/i, '').trim();
+                placeholder = `Search projects of ${shortName || this.currentStaff}...`;
+            } else if (this.currentDepartment) {
+                placeholder = `Search ${this.currentDepartment} projects...`;
+            } else if (this.currentCategory) {
+                placeholder = `Search ${this.currentCategory} projects...`;
+            } else if (this.isArchived) {
+                placeholder = 'Search archived projects...';
+            }
+
+            if (input) input.placeholder = placeholder;
+            if (headerSearch && input) headerSearch.placeholder = placeholder;
+        },
+
+        toggleStageTabsVisibility(show) {
+            const tabs = document.getElementById('desktopStageTabsGroup');
+            if (tabs) tabs.style.display = show ? 'flex' : 'none';
+        },
+
+        handleSearch(query) {
+            const q = (query || '').trim().toLowerCase();
+            const clearBtn = document.getElementById('desktopSearchClearBtn');
+            if (clearBtn) {
+                clearBtn.style.display = q ? 'inline-block' : 'none';
+            }
+            if (this.isFacultyDirectoryMode) {
+                this.facultySearchQuery = q;
+                this.renderFacultyCards();
+                return;
+            }
+            this.searchQuery = q;
+            this.filterProjects();
+        },
+
+        clearSearch() {
+            this.clearSearchInputsOnly();
+            if (this.isFacultyDirectoryMode) {
+                this.renderFacultyCards();
+            } else {
+                this.filterProjects();
+            }
+        },
+
+        async openFacultyDirectory(e) {
+            if (e) {
+                e.stopPropagation();
+                e.preventDefault();
+            }
+            this.closeDualFilterDropdown();
+            this.isFacultyDirectoryMode = true;
+            this.currentStaff = '';
+            this.currentDepartment = '';
+            this.currentCategory = '';
+            this.isArchived = false;
+            this.clearSearchInputsOnly();
+
+            this.toggleStageTabsVisibility(false);
+            this.updateCategoryButtonLabel();
+            this.updateCategoryDropdownState();
+            this.updateSearchFilterContext();
+
+            // Hide project cards and empty project notice while showing faculty cards
+            document.querySelectorAll('.desktop-project-card').forEach((card) => {
+                card.style.display = 'none';
+            });
+            const emptyNotice = document.getElementById('desktopProjectsEmptySearch');
+            if (emptyNotice) emptyNotice.style.display = 'none';
+
+            const container = document.getElementById('desktopFacultyCardsContainer');
+            if (container) {
+                container.style.display = 'block';
+                container.innerHTML = `<div style="text-align: center; padding: 28px 16px; color: #64748B; font-size: 13px; font-weight: 600;">Loading faculty directory...</div>`;
+            }
+
+            await this.loadFacultyDirectoryData();
+            if (this.isFacultyDirectoryMode) {
+                this.renderFacultyCards();
+            }
+        },
+
+        async loadFacultyDirectoryData() {
+            try {
+                const [mentorRes, facRes] = await Promise.all([
+                    fetch('/api/mentors', { cache: 'no-store' }).then((r) => r.json()).catch(() => null),
+                    fetch('/api/faculty-registration', { cache: 'no-store' }).then((r) => r.json()).catch(() => null),
+                ]);
+
+                const allowedMentors = Array.isArray(mentorRes?.mentors) ? mentorRes.mentors : [];
+                const regRows = Array.isArray(facRes?.data) ? facRes.data : [];
+
+                const regByName = new Map();
+                regRows.forEach((f) => {
+                    const key = String(f.full_name || '').trim().toLowerCase();
+                    if (key && !regByName.has(key)) regByName.set(key, f);
+                });
+
+                const merged = [];
+                const seen = new Set();
+
+                allowedMentors.forEach((m) => {
+                    const name = String(m.name || '').trim();
+                    if (!name) return;
+                    const key = name.toLowerCase();
+                    if (seen.has(key)) return;
+                    seen.add(key);
+                    const reg = regByName.get(key);
+                    merged.push({
+                        full_name: name,
+                        designation: reg?.designation || m.designation || 'Faculty Mentor',
+                        department: reg?.department || m.department || '',
+                        specialization: reg?.specialization || m.specialization || '',
+                        experience_aum: reg?.experience_aum || '',
+                        photo_data: reg?.photo_data || '',
+                    });
+                });
+
+                this.facultyDirectoryList = merged;
+            } catch (err) {
+                console.error('Failed to load faculty directory:', err);
+                this.facultyDirectoryList = [];
+            }
+        },
+
+        countProjectsForFaculty(facultyName) {
+            const cleanTarget = String(facultyName || '').toLowerCase().replace(/^(dr\.|prof\.|shri|mr\.|ms\.)\s*/i, '').trim();
+            if (!cleanTarget) return 0;
+            let cnt = 0;
+            document.querySelectorAll('.desktop-project-card').forEach((card) => {
+                if (card.getAttribute('data-archived') === '1') return;
+                const mentor = (card.getAttribute('data-staff') || card.getAttribute('data-mentor') || '').toLowerCase();
+                if (mentor && (mentor.includes(cleanTarget) || mentor === String(facultyName).toLowerCase())) {
+                    cnt += 1;
+                }
+            });
+            return cnt;
+        },
+
+        renderFacultyCards() {
+            const container = document.getElementById('desktopFacultyCardsContainer');
+            if (!container) return;
+
+            const q = (this.facultySearchQuery || '').trim().toLowerCase();
+            const list = Array.isArray(this.facultyDirectoryList) ? this.facultyDirectoryList : [];
+            const filtered = q
+                ? list.filter((f) =>
+                    String(f.full_name || '').toLowerCase().includes(q) ||
+                    String(f.designation || '').toLowerCase().includes(q) ||
+                    String(f.department || '').toLowerCase().includes(q) ||
+                    String(f.specialization || '').toLowerCase().includes(q)
+                )
+                : list;
+
+            const headerHtml = `
+                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; padding: 2px 2px 6px 2px; border-bottom: 1px solid #F1F5F9;">
+                    <div>
+                        <div style="font-size: 12px; font-weight: 800; color: #7B1113; text-transform: uppercase; letter-spacing: 0.04em;">
+                            Faculty Members (${filtered.length})
+                        </div>
+                        <div style="font-size: 11px; color: #64748B;">
+                            Click a faculty card to view assigned projects
+                        </div>
+                    </div>
+                    <button type="button" onclick="DesktopApp.selectCategoryFilterOption('all', '')" style="background: #F8FAFC; border: 1px solid #CBD5E1; border-radius: 7px; padding: 4px 8px; font-size: 11px; font-weight: 700; color: #475569; cursor: pointer;">
+                        All Projects
+                    </button>
+                </div>
+            `;
+
+            if (filtered.length === 0) {
+                container.innerHTML = headerHtml + `
+                    <div style="text-align: center; padding: 28px 14px; color: #64748B;">
+                        <p style="font-weight: 700; font-size: 13.5px; color: #0F172A; margin: 0 0 4px 0;">No faculty found</p>
+                        <p style="font-size: 12px; margin: 0;">Try searching a different faculty name or department.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const cardsHtml = filtered.map((f) => {
+                const name = String(f.full_name || '').trim();
+                const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('') || 'FC';
+                const projCount = this.countProjectsForFaculty(name);
+                const subText = [f.designation, f.department].filter(Boolean).join(' • ') || 'Faculty Mentor';
+                const specText = f.specialization ? `${f.specialization}${f.experience_aum ? ' • ' + f.experience_aum : ''}` : (f.experience_aum || '');
+                const safeArg = name.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+
+                const avatarContent = f.photo_data
+                    ? `<img src="${this.escapeHtml(f.photo_data)}" alt="${this.escapeHtml(name)}" style="width: 100%; height: 100%; object-fit: cover; display: block;" />`
+                    : `<span>${this.escapeHtml(initials)}</span>`;
+
+                return `
+                    <div
+                        class="desktop-faculty-card"
+                        role="button"
+                        tabindex="0"
+                        onclick="DesktopApp.selectFacultyCard('${safeArg}')"
+                        onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();DesktopApp.selectFacultyCard('${safeArg}');}"
+                        onmouseenter="this.style.borderColor='#7B1113';this.style.background='#FFFDFC';"
+                        onmouseleave="this.style.borderColor='#E2E8F0';this.style.background='#FFFFFF';"
+                        style="display: flex; align-items: center; gap: 11px; padding: 11px 12px; margin-bottom: 9px; background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 12px; cursor: pointer; transition: all 0.15s ease; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);"
+                    >
+                        <div style="position: relative; width: 42px; height: 42px; min-width: 42px; flex-shrink: 0;">
+                            <div style="width: 42px; height: 42px; border-radius: 50%; overflow: hidden; background: #FDF2F2; border: 1.5px solid #FECDD3; color: #7B1113; display: flex; align-items: center; justify-content: center; font-size: 13.5px; font-weight: 800;">
+                                ${avatarContent}
+                            </div>
+                            <span style="position: absolute; bottom: 0; right: 0; width: 10px; height: 10px; border-radius: 50%; background: #22C55E; border: 2px solid #FFFFFF;"></span>
+                        </div>
+                        <div style="flex: 1; min-width: 0;">
+                            <div style="font-size: 13.5px; font-weight: 700; color: #0F172A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.3;">
+                                ${this.escapeHtml(name)}
+                            </div>
+                            <div style="font-size: 11.5px; color: #64748B; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.35;">
+                                ${this.escapeHtml(subText)}
+                            </div>
+                            ${specText ? `<div style="font-size: 10.5px; color: #7B1113; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px;">${this.escapeHtml(specText)}</div>` : ''}
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
+                            <span style="background: ${projCount > 0 ? '#FDF2F2' : '#F1F5F9'}; color: ${projCount > 0 ? '#7B1113' : '#64748B'}; border: 1px solid ${projCount > 0 ? '#FECACA' : '#E2E8F0'}; font-size: 10.5px; font-weight: 700; padding: 2.5px 8px; border-radius: 9999px; white-space: nowrap;">
+                                ${projCount} ${projCount === 1 ? 'Project' : 'Projects'}
+                            </span>
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="9 18 15 12 9 6"></polyline>
+                            </svg>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            container.innerHTML = headerHtml + cardsHtml;
+        },
+
+        selectFacultyCard(facultyName) {
+            this.isFacultyDirectoryMode = false;
+            this.currentStaff = (facultyName || '').trim();
+            this.isArchived = false;
+            this.clearSearchInputsOnly();
+
+            const facContainer = document.getElementById('desktopFacultyCardsContainer');
+            if (facContainer) facContainer.style.display = 'none';
+
+            this.toggleStageTabsVisibility(true);
+            this.updateCategoryButtonLabel();
+            this.updateCategoryDropdownState();
+            this.updateSearchFilterContext();
+
+            // Switch to All tab so all stages under this faculty are immediately visible
+            const allBtn = document.querySelector('.toolbar-tabs-group .desktop-tab-btn[data-stage="All"]');
+            this.setStageTab('All', allBtn);
+
+            // Auto-select first matching project card if visible
+            const firstMatch = Array.from(document.querySelectorAll('.desktop-project-card')).find((c) => c.style.display !== 'none');
+            if (firstMatch) {
+                const pid = firstMatch.getAttribute('data-id');
+                if (pid && pid != this.activeProjectId) {
+                    this.selectProjectCard({
+                        id: pid,
+                        title: firstMatch.querySelector('h4')?.textContent?.trim() || 'Project',
+                        code: (firstMatch.getAttribute('data-code') || 'PR').toUpperCase(),
+                        category: firstMatch.getAttribute('data-category') || 'Startup',
+                        department: firstMatch.getAttribute('data-department') || 'Incubation',
+                        stage: firstMatch.getAttribute('data-stage') || 'Applied',
+                        pitch_deck_file: firstMatch.getAttribute('data-pitch-file') || '',
+                        pitch_deck_url: firstMatch.getAttribute('data-pitch-url') || '',
+                        pitch_deck_type: firstMatch.getAttribute('data-pitch-type') || '',
+                        pitch_deck_size: Number(firstMatch.getAttribute('data-pitch-size') || 0),
+                    }, firstMatch);
+                }
+            }
         },
 
         // --- Filter Option Dropdown Methods (Imported from Mobile Version) ---
@@ -295,40 +570,62 @@
         },
 
         selectDepartmentOption(dept) {
+            this.isFacultyDirectoryMode = false;
+            const facContainer = document.getElementById('desktopFacultyCardsContainer');
+            if (facContainer) facContainer.style.display = 'none';
+            this.toggleStageTabsVisibility(true);
             this.currentDepartment = (dept || '').trim();
             this.isArchived = false;
             this.updateCategoryButtonLabel();
             this.updateCategoryDropdownState();
+            this.updateSearchFilterContext();
             this.closeDualFilterDropdown();
             this.filterProjects();
         },
 
         selectProjectTypeOption(type) {
+            this.isFacultyDirectoryMode = false;
+            const facContainer = document.getElementById('desktopFacultyCardsContainer');
+            if (facContainer) facContainer.style.display = 'none';
+            this.toggleStageTabsVisibility(true);
             this.currentCategory = (type || '').trim();
             this.isArchived = false;
             this.updateCategoryButtonLabel();
             this.updateCategoryDropdownState();
+            this.updateSearchFilterContext();
             this.closeDualFilterDropdown();
             this.filterProjects();
         },
 
         selectStaffOption(staff) {
+            this.isFacultyDirectoryMode = false;
+            const facContainer = document.getElementById('desktopFacultyCardsContainer');
+            if (facContainer) facContainer.style.display = 'none';
+            this.toggleStageTabsVisibility(true);
             this.currentStaff = (staff || '').trim();
             this.isArchived = false;
             this.updateCategoryButtonLabel();
             this.updateCategoryDropdownState();
+            this.updateSearchFilterContext();
             this.closeDualFilterDropdown();
             this.filterProjects();
         },
 
         selectCategoryFilterOption(type, val) {
+            this.isFacultyDirectoryMode = false;
+            const facContainer = document.getElementById('desktopFacultyCardsContainer');
+            if (facContainer) facContainer.style.display = 'none';
+            this.toggleStageTabsVisibility(true);
+
             if (type === 'all') {
                 this.currentDepartment = '';
                 this.currentCategory = '';
                 this.currentStaff = '';
                 this.isArchived = false;
+                this.clearSearchInputsOnly();
                 this.updateCategoryButtonLabel();
                 this.updateCategoryDropdownState();
+                this.updateSearchFilterContext();
                 this.closeDualFilterDropdown();
                 this.filterProjects();
             } else if (type === 'archived') {
@@ -336,8 +633,10 @@
                 this.currentCategory = '';
                 this.currentStaff = '';
                 this.isArchived = true;
+                this.clearSearchInputsOnly();
                 this.updateCategoryButtonLabel();
                 this.updateCategoryDropdownState();
+                this.updateSearchFilterContext();
                 this.closeDualFilterDropdown();
                 this.filterProjects();
             }
@@ -376,7 +675,9 @@
             const activeFilters = [];
             if (this.currentDepartment) activeFilters.push(this.currentDepartment);
             if (this.currentCategory) activeFilters.push(this.currentCategory);
-            if (this.currentStaff) {
+            if (this.isFacultyDirectoryMode) {
+                activeFilters.push('Faculty');
+            } else if (this.currentStaff) {
                 activeFilters.push(this.currentStaff.replace(/^(Dr\.|Prof\.|Shri|Mr\.|Ms\.)\s*/i, ''));
             }
             if (this.isArchived) activeFilters.push('Archived');
@@ -435,8 +736,16 @@
         },
 
         filterProjects() {
+            if (this.isFacultyDirectoryMode) {
+                this.renderFacultyCards();
+                return;
+            }
             const cards = document.querySelectorAll('.desktop-project-card');
             let visibleCount = 0;
+            let cntNew = 0;
+            let cntAppr = 0;
+            let cntReassess = 0;
+            let cntAll = 0;
 
             cards.forEach(card => {
                 const stageGroup = card.getAttribute('data-stage-group') || '';
@@ -461,14 +770,6 @@
                     }
                 }
 
-                // Stage filter check (New, Approved, Re-Assessment, All)
-                let stageMatch = false;
-                if (this.currentStage === 'All' || this.isArchived) {
-                    stageMatch = true;
-                } else if (stageGroup.toLowerCase() === this.currentStage.toLowerCase()) {
-                    stageMatch = true;
-                }
-
                 // Department filter check
                 let deptMatch = true;
                 if (this.currentDepartment) {
@@ -481,11 +782,11 @@
                     catMatch = category.toLowerCase().includes(this.currentCategory.toLowerCase());
                 }
 
-                // Staff filter check
+                // Faculty filter check
                 let staffMatch = true;
                 if (this.currentStaff) {
                     const cleanStaff = this.currentStaff.toLowerCase().replace(/^(dr\.|prof\.|shri|mr\.|ms\.)\s*/i, '').trim();
-                    staffMatch = staff.includes(cleanStaff) || lead.includes(cleanStaff);
+                    staffMatch = staff.includes(cleanStaff) || staff === this.currentStaff.toLowerCase();
                 }
 
                 // Search query check
@@ -499,6 +800,23 @@
                     }
                 }
 
+                // Accumulate stage tab counts matching active non-stage filters
+                if (deptMatch && catMatch && staffMatch && searchMatch) {
+                    cntAll++;
+                    const sg = stageGroup.toLowerCase();
+                    if (sg === 'approved') cntAppr++;
+                    else if (sg === 're-assessment') cntReassess++;
+                    else cntNew++;
+                }
+
+                // Stage filter check (New, Approved, Re-Assessment, All)
+                let stageMatch = false;
+                if (this.currentStage === 'All' || this.isArchived) {
+                    stageMatch = true;
+                } else if (stageGroup.toLowerCase() === this.currentStage.toLowerCase()) {
+                    stageMatch = true;
+                }
+
                 if (stageMatch && deptMatch && catMatch && staffMatch && searchMatch) {
                     card.style.display = 'block';
                     visibleCount++;
@@ -506,6 +824,16 @@
                     card.style.display = 'none';
                 }
             });
+
+            // Sync stage tab counts dynamically so filtered faculty views show exact stage counts
+            const setTabLabel = (stageKey, label) => {
+                const btn = document.querySelector(`.toolbar-tabs-group .desktop-tab-btn[data-stage="${stageKey}"]`);
+                if (btn) btn.textContent = label;
+            };
+            setTabLabel('New', `New (${cntNew})`);
+            setTabLabel('Approved', `Approved (${cntAppr})`);
+            setTabLabel('Re-Assessment', `Re-Assessment (${cntReassess})`);
+            setTabLabel('All', `All (${cntAll})`);
 
             const emptyNotice = document.getElementById('desktopProjectsEmptySearch');
             if (emptyNotice) {

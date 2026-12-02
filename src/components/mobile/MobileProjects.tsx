@@ -238,7 +238,7 @@ export default function MobileProjects({
                 className="category-dropdown-item has-submenu"
                 onClick={(e) => win.openCategorySubmenu?.('staff', e.nativeEvent)}
               >
-                <span className="category-item-text">Staff</span>
+                <span className="category-item-text">Faculty</span>
                 <span
                   className="category-item-badge"
                   id="categoryStaffActiveBadge"
@@ -410,19 +410,11 @@ export default function MobileProjects({
                 >
                   <polyline points="15 18 9 12 15 6"></polyline>
                 </svg>
-                <span>Staff</span>
+                <span>Faculty</span>
               </div>
               <div className="category-dropdown-scroll no-scrollbar" id="categoryStaffListContainer">
                 {[
-                  { value: '', label: 'All Staff' },
-                  { value: 'Dr. R. K. Sen', label: 'Dr. R. K. Sen' },
-                  { value: 'Prof. Aishwarya Shinde', label: 'Prof. Aishwarya Shinde' },
-                  { value: 'Prof. Meera Iyer', label: 'Prof. Meera Iyer' },
-                  { value: 'Dr. Arvind Kumar', label: 'Dr. Arvind Kumar' },
-                  { value: 'Dr. Kavita Nair', label: 'Dr. Kavita Nair' },
-                  { value: 'Sanjay Singhania', label: 'Sanjay Singhania' },
-                  { value: 'Dr. Anand Barai', label: 'Dr. Anand Barai' },
-                  { value: 'Shri Sunil Rane Sir', label: 'Shri Sunil Rane Sir' },
+                  { value: '', label: 'All Faculty' },
                 ].map((st) => (
                   <button
                     key={st.label}

@@ -502,13 +502,10 @@ export default function DesktopProjects({
                       type="button"
                       className="category-dropdown-item has-submenu"
                       onClick={(e) =>
-                        (window as any).DesktopApp?.openCategorySubmenu(
-                          'staff',
-                          e
-                        )
+                        (window as any).DesktopApp?.openFacultyDirectory(e)
                       }
                     >
-                      <span className="category-item-text">Staff</span>
+                      <span className="category-item-text">Faculty</span>
                       <span
                         className="category-item-badge"
                         id="desktopCategoryStaffActiveBadge"
@@ -690,7 +687,7 @@ export default function DesktopProjects({
                     </div>
                   </div>
 
-                  {/* View 4: Staff Options Submenu */}
+                  {/* View 4: Faculty Options Submenu */}
                   <div
                     id="desktopCategoryMenuViewStaff"
                     className="category-dropdown-view"
@@ -714,49 +711,31 @@ export default function DesktopProjects({
                       >
                         <polyline points="15 18 9 12 15 6"></polyline>
                       </svg>
-                      <span>Staff</span>
+                      <span>Faculty</span>
                     </div>
                     <div
                       className="category-dropdown-scroll no-scrollbar"
                       id="desktopCategoryStaffListContainer"
                     >
-                      {[
-                        { val: '', label: 'All Staff' },
-                        { val: 'Dr. R. K. Sen', label: 'Dr. R. K. Sen' },
-                        {
-                          val: 'Prof. Aishwarya Shinde',
-                          label: 'Prof. Aishwarya Shinde',
-                        },
-                        { val: 'Prof. Meera Iyer', label: 'Prof. Meera Iyer' },
-                        { val: 'Dr. Arvind Kumar', label: 'Dr. Arvind Kumar' },
-                        { val: 'Dr. Kavita Nair', label: 'Dr. Kavita Nair' },
-                        { val: 'Sanjay Singhania', label: 'Sanjay Singhania' },
-                        { val: 'Dr. Anand Barai', label: 'Dr. Anand Barai' },
-                        {
-                          val: 'Shri Sunil Rane Sir',
-                          label: 'Shri Sunil Rane Sir',
-                        },
-                      ].map((s) => (
-                        <button
-                          key={s.val || 'all'}
-                          type="button"
-                          className="category-dropdown-item"
-                          data-staff={s.val}
-                          onClick={() =>
-                            (window as any).DesktopApp?.selectStaffOption(s.val)
-                          }
-                        >
-                          <span>{s.label}</span>
-                        </button>
-                      ))}
+                      <button
+                        type="button"
+                        className="category-dropdown-item"
+                        data-staff=""
+                        onClick={() =>
+                          (window as any).DesktopApp?.selectStaffOption('')
+                        }
+                      >
+                        <span>All Faculty</span>
+                      </button>
                     </div>
                   </div>
                 </div>
               </div>
             </div>
 
-            {/* Stage Options Tabs: New, Approved, Re-Assessment, All (Exact User Request) */}
+            {/* Stage Options Tabs: New, Approved, Re-Assessment, All */}
             <div
+              id="desktopStageTabsGroup"
               className="toolbar-tabs-group"
               style={{
                 display: 'flex',
@@ -1417,6 +1396,9 @@ export default function DesktopProjects({
                 Try adjusting your search query or stage filter.
               </p>
             </div>
+
+            {/* Faculty Cards Directory (Shown when Faculty filter is active) */}
+            <div id="desktopFacultyCardsContainer" style={{ display: 'none' }} />
           </div>
         </div>
 
