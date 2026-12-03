@@ -61,92 +61,203 @@
         students: 'Students',
     };
 
-    function syncSuperAdminViewMode() {
-        const announcePanel = document.getElementById('superAdminAnnouncementMode');
+    const CHANNEL_META = [
+        { key: 'admin_staff', title: 'Admin and Staff — Announcements', sub: 'Broadcast to Admin, Staff & Core Cells' },
+        { key: 'faculty', title: 'Faculty — Announcements', sub: 'Broadcast to Faculty & Mentors' },
+        { key: 'council', title: 'Council — Announcements', sub: 'Broadcast to Council & Student Heads' },
+        { key: 'students', title: 'Students — Announcements', sub: 'Broadcast to All Students' },
+    ];
+
+    let saActiveMainTab = 'announcement'; // 'announcement' | 'chat'
+
+    function ensureChatNodesInHost(inSplitChat) {
+        const sheet = document.getElementById('adminChatSheet');
+        const host = document.getElementById('saChatRightHost');
         const topicBanner = document.getElementById('adminChatTopicBanner');
         const msgContainer = document.getElementById('adminChatMessagesContainer');
         const composerBar = document.getElementById('adminChatComposerBar');
-        const projCtrl = document.getElementById('adminChatProjectCtrlGroup');
-        const backBtn = document.getElementById('saBackToAnnounceBtn');
-        const mainTitle = document.getElementById('adminChatMainTitle');
-        const subtitle = document.getElementById('adminChatHeaderSubtitle');
-        const groupWrap = document.getElementById('superAdminGroupWrap');
-        const peerGroupLabel = document.getElementById('adminChatPeerGroupLabel');
-        const announceTitle = document.getElementById('saAnnounceModeTitle');
+        if (!sheet || !host || !topicBanner || !msgContainer || !composerBar) return;
+
+        if (inSplitChat) {
+            if (topicBanner.parentNode !== host) {
+                host.appendChild(topicBanner);
+                host.appendChild(msgContainer);
+                host.appendChild(composerBar);
+            }
+        } else if (topicBanner.parentNode !== sheet) {
+            sheet.appendChild(topicBanner);
+            sheet.appendChild(msgContainer);
+            sheet.appendChild(composerBar);
+        }
+    }
+
+    function syncSuperAdminViewMode() {
         const sheet = document.getElementById('adminChatSheet');
+        const topHeader = document.getElementById('saTopModeHeader');
+        const splitWs = document.getElementById('saSplitWorkspace');
+        const stdHeader = document.getElementById('standardAdminChatHeader');
+        const tabBtnChat = document.getElementById('saTabBtnChat');
+        const tabBtnAnn = document.getElementById('saTabBtnAnnouncement');
+        const annRight = document.getElementById('saAnnouncementRightView');
+        const chatHost = document.getElementById('saChatRightHost');
+        const chatEmpty = document.getElementById('saChatEmptyPrompt');
+        const chatFilters = document.getElementById('saSidebarChatFilters');
+        const sidebarHeading = document.getElementById('saSidebarHeading');
+        const topicBanner = document.getElementById('adminChatTopicBanner');
+        const msgContainer = document.getElementById('adminChatMessagesContainer');
+        const composerBar = document.getElementById('adminChatComposerBar');
 
         if (!isSuperAdminMode) {
-            if (sheet) sheet.classList.remove('sa-announcement-mode-active');
-            if (mainTitle) mainTitle.textContent = 'Admin Discussion';
-            if (groupWrap) groupWrap.style.display = 'none';
-            if (announcePanel) announcePanel.style.display = 'none';
-            if (backBtn) backBtn.style.display = 'none';
+            ensureChatNodesInHost(false);
+            if (sheet) sheet.classList.remove('sa-split-active', 'sa-announcement-mode-active');
+            if (topHeader) topHeader.style.display = 'none';
+            if (splitWs) splitWs.style.display = 'none';
+            if (stdHeader) stdHeader.style.display = 'block';
             if (topicBanner) topicBanner.style.display = 'flex';
             if (msgContainer) msgContainer.style.display = 'block';
             if (composerBar) composerBar.style.display = 'block';
-            if (projCtrl) projCtrl.style.display = 'block';
             return;
         }
 
-        if (groupWrap) groupWrap.style.display = 'flex';
-        const groupLabel = GROUP_LABELS[selectedGroupKey] || 'Admin and Staff';
-        if (peerGroupLabel) peerGroupLabel.textContent = groupLabel;
-        if (announceTitle) announceTitle.textContent = `Announcement Mode — ${groupLabel}`;
+        if (sheet) {
+            sheet.classList.add('sa-split-active');
+            sheet.classList.remove('sa-announcement-mode-active');
+        }
+        if (topHeader) topHeader.style.display = 'flex';
+        if (splitWs) splitWs.style.display = 'flex';
+        if (stdHeader) stdHeader.style.display = 'none';
 
-        if (isAnnouncementMode) {
-            if (sheet) sheet.classList.add('sa-announcement-mode-active');
-            if (announcePanel) announcePanel.style.display = 'flex';
+        if (tabBtnChat) tabBtnChat.classList.toggle('is-active', saActiveMainTab === 'chat');
+        if (tabBtnAnn) tabBtnAnn.classList.toggle('is-active', saActiveMainTab === 'announcement');
+
+        if (saActiveMainTab === 'announcement') {
+            ensureChatNodesInHost(false);
+            if (annRight) annRight.style.display = 'flex';
+            if (chatHost) chatHost.style.display = 'none';
+            if (chatFilters) chatFilters.style.display = 'none';
             if (topicBanner) topicBanner.style.display = 'none';
             if (msgContainer) msgContainer.style.display = 'none';
             if (composerBar) composerBar.style.display = 'none';
-            if (projCtrl) projCtrl.style.display = 'none';
-            if (backBtn) backBtn.style.display = 'none';
-            if (mainTitle) mainTitle.textContent = "Announcement's";
-            if (subtitle) subtitle.textContent = `Broadcasting to ${groupLabel} • Click any profile icon to start a personal chat`;
+            if (sidebarHeading) {
+                sidebarHeading.innerHTML = `
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#7A1C1C" stroke-width="2.1">
+                        <path d="M3 11l18-5v12L3 14v-3z"></path>
+                        <path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"></path>
+                    </svg>
+                    <span>Announcement Channels (${CHANNEL_META.length})</span>
+                `;
+            }
+            const ch = CHANNEL_META.find(c => c.key === selectedGroupKey) || CHANNEL_META[0];
+            const peers = (chatMeta && chatMeta.groups && chatMeta.groups[ch.key]) ? chatMeta.groups[ch.key] : [];
+            const titleEl = document.getElementById('saChannelHeaderTitle');
+            const subEl = document.getElementById('saChannelHeaderSub');
+            const badgeEl = document.getElementById('saChannelMemberBadge');
+            if (titleEl) titleEl.textContent = ch.title;
+            if (subEl) subEl.textContent = ch.sub;
+            if (badgeEl) badgeEl.textContent = `${peers.length} Members`;
+            renderSaSidebarChannels();
         } else {
-            if (sheet) sheet.classList.remove('sa-announcement-mode-active');
-            if (announcePanel) announcePanel.style.display = 'none';
-            if (topicBanner) topicBanner.style.display = 'flex';
-            if (msgContainer) msgContainer.style.display = 'block';
-            if (composerBar) composerBar.style.display = 'block';
-            if (projCtrl) projCtrl.style.display = 'block';
-            if (backBtn) backBtn.style.display = 'inline-flex';
-            if (mainTitle) mainTitle.textContent = 'Personal Chat';
-            if (subtitle) subtitle.textContent = `Personal discussion with selected ${groupLabel} member`;
+            ensureChatNodesInHost(true);
+            if (annRight) annRight.style.display = 'none';
+            if (chatHost) chatHost.style.display = 'flex';
+            if (chatFilters) chatFilters.style.display = 'flex';
+            if (sidebarHeading) {
+                sidebarHeading.innerHTML = `
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#7A1C1C" stroke-width="2.1">
+                        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                    </svg>
+                    <span>Direct Chats (${escapeHtml(GROUP_LABELS[selectedGroupKey] || 'Admin and Staff')})</span>
+                `;
+            }
+            const hasPeer = selectedPeerId !== null && !Number.isNaN(Number(selectedPeerId));
+            if (chatEmpty) chatEmpty.style.display = hasPeer ? 'none' : 'flex';
+            if (topicBanner) topicBanner.style.display = hasPeer ? 'flex' : 'none';
+            if (msgContainer) msgContainer.style.display = hasPeer ? 'block' : 'none';
+            if (composerBar) composerBar.style.display = hasPeer ? 'block' : 'none';
+            const peers = (chatMeta && chatMeta.groups && chatMeta.groups[selectedGroupKey]) ? chatMeta.groups[selectedGroupKey] : [];
+            renderAdminPeers(peers, currentUserId);
         }
     }
+
+    function renderSaSidebarChannels() {
+        const listEl = document.getElementById('saSidebarList');
+        if (!listEl) return;
+        listEl.innerHTML = CHANNEL_META.map(ch => {
+            const active = ch.key === selectedGroupKey;
+            return `
+                <button type="button" class="sa-sidebar-item ${active ? 'is-active' : ''}" onclick="selectSuperAdminChannel('${ch.key}')">
+                    <span class="sa-item-icon">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                            <circle cx="9" cy="7" r="4"></circle>
+                            <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                        </svg>
+                    </span>
+                    <span class="sa-item-label">${escapeHtml(ch.title)}</span>
+                    <span class="sa-item-chevron">&rsaquo;</span>
+                </button>
+            `;
+        }).join('');
+    }
+
+    window.switchSuperAdminMainTab = async function (tabName) {
+        saActiveMainTab = tabName === 'chat' ? 'chat' : 'announcement';
+        isAnnouncementMode = saActiveMainTab === 'announcement';
+        stopCurrentAudioPlayback();
+        syncSuperAdminViewMode();
+        if (saActiveMainTab === 'announcement') {
+            await loadSuperAdminAnnouncements();
+        } else if (selectedPeerId !== null) {
+            await loadAdminChatMessages();
+        }
+    };
+
+    window.selectSuperAdminChannel = async function (groupKey) {
+        selectedGroupKey = groupKey || 'admin_staff';
+        const groupSelect = document.getElementById('adminChatGroupSelect');
+        if (groupSelect) groupSelect.value = selectedGroupKey;
+        syncSuperAdminViewMode();
+        await loadSuperAdminAnnouncements();
+    };
 
     async function loadSuperAdminAnnouncements() {
         const feed = document.getElementById('saAnnouncementFeed');
         if (!feed) return;
-        feed.innerHTML = '<div style="text-align:center;padding:16px;color:#64748B;font-size:12.5px;">Loading announcements...</div>';
+        feed.innerHTML = '<div style="text-align:center;padding:24px;color:#64748B;font-size:12.5px;">Loading announcements...</div>';
         try {
             const res = await fetch(`/api/announcements?target_group=${encodeURIComponent(selectedGroupKey)}`);
             const data = await res.json();
             const list = Array.isArray(data.announcements) ? data.announcements : [];
             if (list.length === 0) {
-                feed.innerHTML = `<div style="background:#FFFFFF;border:1px solid #E2E8F0;border-radius:12px;padding:22px;text-align:center;color:#64748B;font-size:12.5px;">No announcements yet for ${escapeHtml(GROUP_LABELS[selectedGroupKey] || 'this group')}.</div>`;
+                feed.innerHTML = `<div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:12px;padding:24px;text-align:center;color:#64748B;font-size:12.5px;">No announcements yet for ${escapeHtml(GROUP_LABELS[selectedGroupKey] || 'this group')}.</div>`;
                 return;
             }
-            feed.innerHTML = list.map(item => {
-                const timeStr = item.created_at ? new Date(item.created_at).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'Recent';
+            const todayLabel = new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+            let html = `<div style="display:flex;justify-content:center;margin:2px 0 6px;"><span style="background:#F1F5F9;color:#475569;font-size:11px;font-weight:600;padding:3px 11px;border-radius:999px;">Today, ${escapeHtml(todayLabel)}</span></div>`;
+            html += list.map((item, idx) => {
+                const timeStr = item.created_at ? new Date(item.created_at).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : 'Just now';
+                const cardBg = idx % 2 === 0 ? '#FDF8F4' : '#FDF2F2';
                 return `
-                    <div style="background:#FFFFFF;border:1px solid #E2E8F0;border-radius:12px;padding:13px 15px;display:flex;flex-direction:column;gap:6px;">
-                        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">
-                            <strong style="font-size:13.5px;color:#0F172A;">${escapeHtml(item.title)}</strong>
-                            ${item.is_important ? `<span style="display:inline-flex;align-items:center;gap:4px;background:#FEF2F2;color:#DC2626;border:1px solid #FECACA;border-radius:999px;padding:2px 8px;font-size:10.5px;font-weight:700;white-space:nowrap;"><span style="display:inline-flex;align-items:center;justify-content:center;width:12px;height:12px;border-radius:50%;background:#DC2626;color:#FFFFFF;font-size:9px;font-weight:800;">!</span>Important</span>` : ''}
+                    <div style="background:${cardBg};border:1px solid #F3E8E2;border-radius:12px;padding:12px 14px;display:flex;align-items:flex-start;gap:11px;">
+                        <span style="width:32px;height:32px;border-radius:9px;background:#FFFFFF;border:1px solid #FECACA;color:#7A1C1C;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:2px;">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+                                <path d="M3 11l18-5v12L3 14v-3z"></path>
+                                <path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"></path>
+                            </svg>
+                        </span>
+                        <div style="flex:1;min-width:0;">
+                            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:3px;">
+                                <strong style="font-size:13.5px;color:#7A1C1C;">${escapeHtml(item.title)}</strong>
+                                ${item.is_important ? `<span style="display:inline-flex;align-items:center;gap:4px;background:#FEF2F2;color:#DC2626;border:1px solid #FECACA;border-radius:999px;padding:1px 7px;font-size:10px;font-weight:700;white-space:nowrap;">! Important</span>` : ''}
+                            </div>
+                            <p style="margin:0;font-size:12.5px;line-height:1.5;color:#1E293B;white-space:pre-wrap;">${escapeHtml(item.message)}</p>
                         </div>
-                        <p style="margin:0;font-size:12.5px;line-height:1.5;color:#334155;white-space:pre-wrap;">${escapeHtml(item.message)}</p>
-                        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:6px;border-top:1px solid #F1F5F9;font-size:11px;color:#64748B;">
-                            <span>${item.status === 'Pending Approval' ? '<span style="color:#B45309;background:#FFFBEB;border:1px solid #FDE68A;border-radius:6px;padding:1px 7px;font-weight:600;">Waiting for Admin Approval</span>' : ''}</span>
-                            <span style="display:inline-flex;align-items:center;gap:6px;margin-left:auto;">
-                                <span style="background:#F1F5F9;border:1px solid #E2E8F0;border-radius:4px;padding:1px 6px;font-size:10px;font-weight:600;">Confidential</span>
-                                <span>${escapeHtml(timeStr)}</span>
-                            </span>
-                        </div>
+                        <span style="font-size:11px;color:#64748B;white-space:nowrap;align-self:flex-end;">${escapeHtml(timeStr)}</span>
                     </div>
                 `;
             }).join('');
+            feed.innerHTML = html;
         } catch {
             feed.innerHTML = '<div style="text-align:center;padding:16px;color:#B91C1C;font-size:12.5px;">Could not load announcements.</div>';
         }
@@ -305,6 +416,36 @@
             if (!selectedPeerId || !peerAdmins.some(a => parseInt(a.id, 10) === parseInt(selectedPeerId, 10))) {
                 selectedPeerId = peerAdmins[0] ? peerAdmins[0].id : -101;
             }
+        }
+
+        // In Super Admin Chat tab, render vertical sidebar list inside #saSidebarList
+        if (isSuperAdminMode && saActiveMainTab === 'chat') {
+            const listEl = document.getElementById('saSidebarList');
+            if (!listEl) return;
+            if (peerAdmins.length === 0) {
+                listEl.innerHTML = '<div style="font-size:12px;color:#64748B;padding:12px;text-align:center;">No members found.</div>';
+                return;
+            }
+            listEl.innerHTML = peerAdmins.map(admin => {
+                const isSelected = selectedPeerId !== null && parseInt(admin.id, 10) === parseInt(selectedPeerId, 10);
+                const initials = admin.initials || (admin.name ? admin.name.substring(0, 2).toUpperCase() : 'AD');
+                const isSuper = Boolean(admin.is_super_admin || admin.ring_color === 'gold' || String(admin.name || '').toLowerCase().includes('sunil rane'));
+                return `
+                    <button type="button" class="sa-sidebar-item admin-peer-pill ${isSelected ? 'is-active' : ''}" data-peer-id="${admin.id}" onclick="selectAdminPeer(${admin.id})">
+                        <span class="peer-avatar-wrap ${isSuper ? 'is-super-admin-gold' : ''}" style="width:34px;height:34px;flex-shrink:0;">
+                            ${admin.avatar_img
+                                ? `<img src="${admin.avatar_img}" alt="${escapeHtml(admin.name)}" class="peer-avatar-img">`
+                                : `<div class="peer-avatar-initials avatar-${admin.avatar_color || 'blue'}">${initials}</div>`}
+                        </span>
+                        <span style="flex:1;min-width:0;text-align:left;">
+                            <span style="display:block;font-size:12.5px;font-weight:700;color:#0F172A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(admin.name)}</span>
+                            <span style="display:block;font-size:11px;color:#64748B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(admin.designation || admin.role || '')}</span>
+                        </span>
+                        <span class="sa-item-chevron">&rsaquo;</span>
+                    </button>
+                `;
+            }).join('');
+            return;
         }
 
         if (peerAdmins.length === 0) {

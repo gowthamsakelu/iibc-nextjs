@@ -7987,3 +7987,113 @@
 #adminChatSheet.sa-announcement-mode-active #superAdminAnnouncementMode {
   display: flex !important;
 }
+
+/* Super Admin Split Chat & Announcement Desktop/Mobile Workspace */
+.sa-mode-tab-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 40px;
+  border-radius: 10px;
+  border: 1px solid #E2E8F0;
+  background: #FFFFFF;
+  color: #334155;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.sa-mode-tab-btn.is-active {
+  background: #7A1C1C;
+  border-color: #7A1C1C;
+  color: #FFFFFF;
+  box-shadow: 0 4px 12px rgba(122, 28, 28, 0.22);
+}
+
+.sa-mode-tab-btn.is-active::after {
+  content: '';
+  position: absolute;
+  bottom: -6px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 0;
+  height: 0;
+  border-left: 6px solid transparent;
+  border-right: 6px solid transparent;
+  border-top: 6px solid #7A1C1C;
+}
+
+.sa-sidebar-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: #FFFFFF;
+  color: #1E293B;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.sa-sidebar-item:hover {
+  background: #F8FAFC;
+}
+
+.sa-sidebar-item.is-active {
+  background: #FDF2F2;
+  border-color: #FECACA;
+}
+
+.sa-item-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #FEE2E2;
+  color: #7A1C1C;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.sa-item-label {
+  flex: 1;
+  min-width: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sa-item-chevron {
+  font-size: 16px;
+  color: #94A3B8;
+  flex-shrink: 0;
+}
+
+#saSidebarList .peer-avatar-wrap .peer-avatar-img,
+#saSidebarList .peer-avatar-wrap .peer-avatar-initials {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+@media (max-width: 1023px) {
+  #saSplitWorkspace {
+    flex-direction: column !important;
+    padding: 10px 12px !important;
+  }
+
+  #saSplitSidebar {
+    width: 100% !important;
+    max-height: 210px !important;
+  }
+}
