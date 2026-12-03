@@ -43,11 +43,14 @@ export default function AdminChatSheet() {
                 color: '#7A1C1C',
                 border: '1px solid #FECACA',
                 borderRadius: '9px',
-                padding: '6px 10px',
+                padding: '6px 12px',
                 fontSize: '12px',
                 fontWeight: 600,
                 cursor: 'pointer',
                 whiteSpace: 'nowrap',
+                width: 'auto',
+                maxWidth: 'none',
+                flexShrink: 0,
               }}
             >
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
@@ -62,16 +65,69 @@ export default function AdminChatSheet() {
 
         {/* Selection Controls */}
         <div className="admin-chat-controls-card">
-          {/* 1. Directory Audience Dropdown (Super Admin Only) + Profile Pills */}
-          <div className="admin-ctrl-group" style={{ minWidth: 0 }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap', marginBottom: '6px' }}>
+          {/* 1. Directory Audience Dropdown (Super Admin Only) + Search + Profile Pills */}
+          <div className="admin-ctrl-group" style={{ minWidth: 0, width: '100%' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap', marginBottom: '8px', width: '100%' }}>
               <span className="admin-ctrl-label" style={{ marginBottom: 0 }}>
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
                 <span id="adminChatPeerGroupLabel">Discuss With Admin</span>
               </span>
 
-              {/* 4-Option Dropdown (Super Admin Only) */}
-              <div id="superAdminGroupWrap" style={{ display: 'none', alignItems: 'center', gap: '6px' }}>
+              {/* Right Corner: Working Search Icon + 4-Option Dropdown (Super Admin Only) */}
+              <div id="superAdminGroupWrap" style={{ display: 'none', alignItems: 'center', gap: '8px', marginLeft: 'auto', flexShrink: 0 }}>
+                <div
+                  id="saPeerSearchBox"
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    background: '#FFFFFF',
+                    border: '1px solid #CBD5E1',
+                    borderRadius: '8px',
+                    padding: '0 8px',
+                    height: '30px',
+                  }}
+                >
+                  <button
+                    type="button"
+                    aria-label="Search profiles"
+                    title="Search profiles"
+                    onClick={() => {
+                      const inp = document.getElementById('saPeerSearchInput');
+                      if (inp) inp.focus();
+                    }}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      background: 'transparent',
+                      border: 'none',
+                      padding: 0,
+                      color: '#64748B',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                      <circle cx="11" cy="11" r="8"></circle>
+                      <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                    </svg>
+                  </button>
+                  <input
+                    id="saPeerSearchInput"
+                    type="text"
+                    placeholder="Search..."
+                    onInput={(e) => callWin('handleSuperAdminPeerSearch', (e.target as HTMLInputElement).value)}
+                    style={{
+                      border: 'none',
+                      outline: 'none',
+                      background: 'transparent',
+                      fontSize: '12px',
+                      color: '#0F172A',
+                      width: '105px',
+                    }}
+                  />
+                </div>
+
                 <select
                   id="adminChatGroupSelect"
                   className="admin-proj-select"
@@ -86,7 +142,7 @@ export default function AdminChatSheet() {
                     border: '1px solid #CBD5E1',
                     backgroundColor: '#FFFFFF',
                     color: '#0F172A',
-                    minWidth: '150px',
+                    minWidth: '148px',
                   }}
                 >
                   <option value="admin_staff">Admin and Staff</option>

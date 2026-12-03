@@ -13,6 +13,7 @@
     let isSuperAdminMode = false;
     let selectedGroupKey = 'admin_staff';
     let isAnnouncementMode = false;
+    let peerSearchQuery = '';
     let pollInterval = null;
     let mediaRecorder = null;
     let audioChunks = [];
@@ -150,10 +151,19 @@
         }
     }
 
+    window.handleSuperAdminPeerSearch = function (queryStr) {
+        peerSearchQuery = String(queryStr || '').trim().toLowerCase();
+        const peers = (chatMeta && chatMeta.groups && chatMeta.groups[selectedGroupKey]) ? chatMeta.groups[selectedGroupKey] : (chatMeta?.admins || []);
+        renderAdminPeers(peers, currentUserId);
+    };
+
     window.handleSuperAdminGroupChange = async function (groupKey) {
         selectedGroupKey = groupKey || 'admin_staff';
         selectedPeerId = null;
         isAnnouncementMode = true;
+        peerSearchQuery = '';
+        const searchInp = document.getElementById('saPeerSearchInput');
+        if (searchInp) searchInp.value = '';
         stopCurrentAudioPlayback();
         const peers = (chatMeta && chatMeta.groups && chatMeta.groups[selectedGroupKey]) ? chatMeta.groups[selectedGroupKey] : [];
         renderAdminPeers(peers, currentUserId);
@@ -281,7 +291,13 @@
         if (!container) return;
 
         // Keep restricted leadership & core department directory intact
-        const peerAdmins = Array.isArray(admins) ? admins : [];
+        let peerAdmins = Array.isArray(admins) ? admins : [];
+        if (peerSearchQuery) {
+            peerAdmins = peerAdmins.filter(a => {
+                const hay = `${a.name || ''} ${a.role || ''} ${a.designation || ''}`.toLowerCase();
+                return hay.includes(peerSearchQuery);
+            });
+        }
 
         // In Super Admin default Announcement Mode, no peer is pre-selected until clicked
         if (!isSuperAdminMode) {
