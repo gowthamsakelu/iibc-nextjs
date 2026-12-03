@@ -1,6 +1,30 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { isAdminOrSuperAdmin, isFaculty, isStudent, requireAuth, type AuthUser } from '@/lib/auth';
-import { query, queryOne } from '@/lib/db';
+import { execute, query, queryOne } from '@/lib/db';
+
+let announcementsSchemaReady = false;
+async function ensureAnnouncementsTable() {
+  if (announcementsSchemaReady) return;
+  await execute(`
+    CREATE TABLE IF NOT EXISTS announcements (
+      id SERIAL PRIMARY KEY,
+      title VARCHAR(200) NOT NULL,
+      message TEXT NOT NULL,
+      is_important BOOLEAN NOT NULL DEFAULT TRUE,
+      is_confidential BOOLEAN NOT NULL DEFAULT TRUE,
+      status VARCHAR(40) NOT NULL DEFAULT 'Pending Approval',
+      target_group VARCHAR(50) DEFAULT 'all',
+      created_by_id INT,
+      created_by_role VARCHAR(100),
+      approved_by_id INT,
+      approved_by_name VARCHAR(150),
+      approved_at TIMESTAMP,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    );
+    ALTER TABLE announcements ADD COLUMN IF NOT EXISTS target_group VARCHAR(50) DEFAULT 'all';
+  `);
+  announcementsSchemaReady = true;
+}
 
 function canCreateAnnouncement(user: AuthUser): boolean {
   if (isAdminOrSuperAdmin(user)) return true;
@@ -40,7 +64,9 @@ export async function GET(req: NextRequest) {
   const auth = await requireAuth();
   if ('response' in auth) return auth.response;
 
-  const user = auth.user;
+  try {
+    await ensureAnnouncementsTable();
+    const user = auth.user;
   const creator = canCreateAnnouncement(user);
   const approver = canApproveAnnouncement(user);
   const targetGroup = String(req.nextUrl.searchParams.get('target_group') || '').trim().toLowerCase();
@@ -96,6 +122,13 @@ export async function GET(req: NextRequest) {
     can_approve: approver,
     announcements,
   });
+  } catch (err) {
+    console.error('GET /api/announcements error:', err);
+    return NextResponse.json(
+      { success: false, error: 'Failed to load announcements.' },
+      { status: 500 }
+    );
+  }
 }
 
 export async function POST(req: NextRequest) {
@@ -113,50 +146,61 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const body = await req.json().catch(() => ({}));
-  const title = String(body.title || '').trim();
-  const message = String(body.message || '').trim();
-  const isImportant = body.is_important !== false;
-  const isConfidential = body.is_confidential !== false;
-  const targetGroup = String(body.target_group || 'all').trim().toLowerCase() || 'all';
-  const isSuper =
-    String(user.role || '').toLowerCase().includes('super admin') ||
-    user.emp_id === 'IIBC_SUPERADMIN';
-  const initialStatus = isSuper && body.publish_now === true ? 'Approved' : 'Pending Approval';
+  try {
+    await ensureAnnouncementsTable();
+    const body = await req.json().catch(() => ({}));
+    const title = String(body.title || '').trim();
+    const message = String(body.message || '').trim();
+    const isImportant = body.is_important !== false;
+    const isConfidential = body.is_confidential !== false;
+    const targetGroup = String(body.target_group || 'all').trim().toLowerCase() || 'all';
+    const isSuper =
+      String(user.role || '').toLowerCase().includes('super admin') ||
+      user.emp_id === 'IIBC_SUPERADMIN';
+    const initialStatus = isSuper && body.publish_now === true ? 'Approved' : 'Pending Approval';
+    const approvedAt = initialStatus === 'Approved' ? new Date() : null;
 
-  if (!title || !message) {
+    if (!title || !message) {
+      return NextResponse.json(
+        { success: false, error: 'Announcement title and message are required.' },
+        { status: 422 }
+      );
+    }
+
+    const inserted = await queryOne(
+      `INSERT INTO announcements (
+        title, message, is_important, is_confidential, status, target_group, created_by_id, created_by_role,
+        approved_by_id, approved_by_name, approved_at
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+      RETURNING id, title, message, is_important, is_confidential, status, target_group, approved_at, created_at`,
+      [
+        title.slice(0, 200),
+        message,
+        isImportant,
+        isConfidential,
+        initialStatus,
+        targetGroup.slice(0, 50),
+        user.id,
+        user.designation || user.role || 'Head',
+        initialStatus === 'Approved' ? user.id : null,
+        initialStatus === 'Approved' ? user.name : null,
+        approvedAt,
+      ]
+    );
+
+    return NextResponse.json({
+      success: true,
+      message:
+        initialStatus === 'Approved'
+          ? 'Announcement published live.'
+          : 'Announcement submitted and is Waiting for Admin Approval.',
+      announcement: inserted,
+    });
+  } catch (err) {
+    console.error('POST /api/announcements error:', err);
     return NextResponse.json(
-      { success: false, error: 'Announcement title and message are required.' },
-      { status: 422 }
+      { success: false, error: 'Database error while saving announcement.' },
+      { status: 500 }
     );
   }
-
-  const inserted = await queryOne(
-    `INSERT INTO announcements (
-      title, message, is_important, is_confidential, status, target_group, created_by_id, created_by_role,
-      approved_by_id, approved_by_name, approved_at
-    ) VALUES (
-      $1, $2, $3, $4, $5, $6, $7, $8,
-      $9, $10, CASE WHEN $5 = 'Approved' THEN CURRENT_TIMESTAMP ELSE NULL END
-    )
-    RETURNING id, title, message, is_important, is_confidential, status, target_group, approved_at, created_at`,
-    [
-      title.slice(0, 200),
-      message,
-      isImportant,
-      isConfidential,
-      initialStatus,
-      targetGroup.slice(0, 50),
-      user.id,
-      user.designation || user.role || 'Head',
-      initialStatus === 'Approved' ? user.id : null,
-      initialStatus === 'Approved' ? user.name : null,
-    ]
-  );
-
-  return NextResponse.json({
-    success: true,
-    message: 'Announcement submitted and is Waiting for Admin Approval.',
-    announcement: inserted,
-  });
 }

@@ -214,8 +214,8 @@
                     publish_now: true,
                 }),
             });
-            const data = await res.json();
-            if (data.success) {
+            const data = await res.json().catch(() => ({}));
+            if (res.ok && data.success) {
                 if (titleEl) titleEl.value = '';
                 if (bodyEl) bodyEl.value = '';
                 if (fbEl) {
@@ -249,8 +249,8 @@
     async function initAdminChat() {
         try {
             const res = await fetch('/api/admin-chat/meta');
-            const data = await res.json();
-            if (data.success) {
+            const data = await res.json().catch(() => ({}));
+            if (res.ok && data.success) {
                 chatMeta = data;
                 currentUserId = data.current_user ? data.current_user.id : 23;
                 isSuperAdminMode = Boolean(data.is_super_admin);
