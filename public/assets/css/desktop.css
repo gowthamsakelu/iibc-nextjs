@@ -6844,9 +6844,9 @@
 
   #desktopChatModalOverlay #adminChatSheet .admin-chat-controls-card {
     display: grid !important;
-    grid-template-columns: auto minmax(0, 1fr) !important;
+    grid-template-columns: minmax(0, 1fr) minmax(240px, 320px) !important;
     align-items: center !important;
-    gap: 18px !important;
+    gap: 10px 18px !important;
     padding: 10px 14px !important;
     margin-top: 10px !important;
   }

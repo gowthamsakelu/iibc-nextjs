@@ -169,7 +169,14 @@ export default function MobileMore({}: MobileMoreProps) {
             <button
               type="button"
               className="more-nav-link"
-              onClick={() => win.SheetManager?.open('notificationsSheet')}
+              onClick={() => {
+                const w = win as unknown as { openAnnouncementsPanel?: (compose?: boolean) => void };
+                if (typeof w.openAnnouncementsPanel === 'function') {
+                  w.openAnnouncementsPanel(false);
+                } else {
+                  win.SheetManager?.open('notificationsSheet');
+                }
+              }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                 <svg

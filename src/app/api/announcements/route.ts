@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { isAdminOrSuperAdmin, requireAuth, type AuthUser } from '@/lib/auth';
+import { isAdminOrSuperAdmin, isFaculty, isStudent, requireAuth, type AuthUser } from '@/lib/auth';
 import { query, queryOne } from '@/lib/db';
 
 function canCreateAnnouncement(user: AuthUser): boolean {
@@ -45,11 +45,19 @@ export async function GET(req: NextRequest) {
   const approver = canApproveAnnouncement(user);
   const targetGroup = String(req.nextUrl.searchParams.get('target_group') || '').trim().toLowerCase();
 
-  const groupFilterSql =
-    targetGroup && targetGroup !== 'all'
-      ? `AND (COALESCE(target_group, 'all') = $1 OR COALESCE(target_group, 'all') = 'all')`
-      : '';
-  const groupParams = targetGroup && targetGroup !== 'all' ? [targetGroup] : [];
+  let groupFilterSql = '';
+  let groupParams: unknown[] = [];
+
+  if (targetGroup && targetGroup !== 'all') {
+    groupFilterSql = `AND (COALESCE(target_group, 'all') = $1 OR COALESCE(target_group, 'all') = 'all')`;
+    groupParams = [targetGroup];
+  } else if (isStudent(user)) {
+    groupFilterSql = `AND COALESCE(target_group, 'all') IN ('all', 'students')`;
+  } else if (isFaculty(user)) {
+    groupFilterSql = creator
+      ? `AND COALESCE(target_group, 'all') IN ('all', 'faculty', 'council')`
+      : `AND COALESCE(target_group, 'all') IN ('all', 'faculty')`;
+  }
 
   const rows =
     creator || approver
