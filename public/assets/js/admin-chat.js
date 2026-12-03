@@ -68,7 +68,7 @@
         const composerBar = document.getElementById('adminChatComposerBar');
         const projCtrl = document.getElementById('adminChatProjectCtrlGroup');
         const backBtn = document.getElementById('saBackToAnnounceBtn');
-        const modeBadge = document.getElementById('adminChatModeBadgeText');
+        const mainTitle = document.getElementById('adminChatMainTitle');
         const subtitle = document.getElementById('adminChatHeaderSubtitle');
         const groupWrap = document.getElementById('superAdminGroupWrap');
         const peerGroupLabel = document.getElementById('adminChatPeerGroupLabel');
@@ -77,6 +77,7 @@
 
         if (!isSuperAdminMode) {
             if (sheet) sheet.classList.remove('sa-announcement-mode-active');
+            if (mainTitle) mainTitle.textContent = 'Admin Discussion';
             if (groupWrap) groupWrap.style.display = 'none';
             if (announcePanel) announcePanel.style.display = 'none';
             if (backBtn) backBtn.style.display = 'none';
@@ -100,7 +101,7 @@
             if (composerBar) composerBar.style.display = 'none';
             if (projCtrl) projCtrl.style.display = 'none';
             if (backBtn) backBtn.style.display = 'none';
-            if (modeBadge) modeBadge.textContent = 'Announcement Mode';
+            if (mainTitle) mainTitle.textContent = "Announcement's";
             if (subtitle) subtitle.textContent = `Broadcasting to ${groupLabel} • Click any profile icon to start a personal chat`;
         } else {
             if (sheet) sheet.classList.remove('sa-announcement-mode-active');
@@ -110,7 +111,7 @@
             if (composerBar) composerBar.style.display = 'block';
             if (projCtrl) projCtrl.style.display = 'block';
             if (backBtn) backBtn.style.display = 'inline-flex';
-            if (modeBadge) modeBadge.textContent = 'Personal Chat';
+            if (mainTitle) mainTitle.textContent = 'Personal Chat';
             if (subtitle) subtitle.textContent = `Personal discussion with selected ${groupLabel} member`;
         }
     }
