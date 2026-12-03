@@ -7919,6 +7919,36 @@
   #adminChatSheet .admin-peer-pill {
     flex-shrink: 0;
   }
+
+  #adminChatSheet #superAdminGroupWrap {
+    width: 100%;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+  }
+
+  #adminChatSheet #saPeerSearchBox {
+    flex: 1 1 110px;
+    max-width: 160px;
+  }
+
+  #adminChatSheet #saPeerSearchInput {
+    width: 100% !important;
+  }
+
+  #adminChatSheet.sa-announcement-mode-active #superAdminAnnouncementMode {
+    display: flex !important;
+    flex: 1 1 0 !important;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+    padding: 12px 14px !important;
+  }
+
+  #announcementPcPopup {
+    top: 64px !important;
+    left: 12px !important;
+    right: 12px !important;
+    width: auto !important;
+  }
 }
 
 /* Global Super Admin Golden Circular Ring (#D4AF37 / gold gradient) */

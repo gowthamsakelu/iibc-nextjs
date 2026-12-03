@@ -52,6 +52,7 @@ export default function MobileProjects({
   initialStaff = '',
 }: MobileProjectsProps) {
   const roleLower = (user?.role || '').toLowerCase().trim();
+  const isStudentUser = roleLower === 'student';
   const isAdminUser =
     roleLower === 'super admin' ||
     roleLower === 'super administrator' ||
@@ -442,7 +443,8 @@ export default function MobileProjects({
         )}
       </section>
 
-      {/* Filter Pills Row (New, Approved, Re-Assessment, All or Mentoring, Rejected, Completed, All) */}
+      {/* Filter Pills Row (Hidden on mobile for Student login) */}
+      {!isStudentUser && (
       <section
         className="pills-scroll-container no-scrollbar"
         id="pillsScrollContainer"
@@ -538,6 +540,7 @@ export default function MobileProjects({
           )}
         </div>
       </section>
+      )}
 
       {/* Selection Action Bar (Inspired by Ruyi Travels Reference) */}
       <section id="selectionActionBar" className="selection-action-bar" style={{ display: 'none' }}>
@@ -713,14 +716,16 @@ export default function MobileProjects({
             <p style={{ fontSize: '13px', color: '#64748B', marginBottom: '16px' }}>
               Try adjusting your search query or stage filter.
             </p>
-            <button
-              type="button"
-              className="btn-primary-large"
-              onClick={() => win.SheetManager?.open('addProjectOptionsSheet')}
-              style={{ maxWidth: '200px', margin: '0 auto', height: '40px', fontSize: '13.5px' }}
-            >
-              + Apply Project
-            </button>
+            {!isStudentUser && (
+              <button
+                type="button"
+                className="btn-primary-large"
+                onClick={() => win.SheetManager?.open('addProjectOptionsSheet')}
+                style={{ maxWidth: '200px', margin: '0 auto', height: '40px', fontSize: '13.5px' }}
+              >
+                + Apply Project
+              </button>
+            )}
           </div>
         ) : (
           projects.map((project) => {
@@ -860,28 +865,30 @@ export default function MobileProjects({
         )}
       </main>
 
-      {/* Floating Message / Discussion Button (Screen 1 & Image Reference - Placed above + Add button) */}
-      <button
-        type="button"
-        className="fab-admin-chat-btn"
-        onClick={() => win.openAdminChatSheet?.()}
-        title="Admin Project Discussion"
-        aria-label="Admin Project Discussion"
-      >
-        <svg
-          width="20"
-          height="20"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2.3"
-          strokeLinecap="round"
-          strokeLinejoin="round"
+      {/* Floating Message / Discussion Button (Hidden for Student login) */}
+      {!isStudentUser && (
+        <button
+          type="button"
+          className="fab-admin-chat-btn"
+          onClick={() => win.openAdminChatSheet?.()}
+          title="Admin Project Discussion"
+          aria-label="Admin Project Discussion"
         >
-          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
-        </svg>
-        <span className="chat-badge-pulse" id="adminChatPulseDot"></span>
-      </button>
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.3"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+          </svg>
+          <span className="chat-badge-pulse" id="adminChatPulseDot"></span>
+        </button>
+      )}
 
       {/* Floating Action Button (+ Add) (Screen 1 & Image Reference) */}
       <button

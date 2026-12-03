@@ -430,17 +430,16 @@ export default function AnnouncementsPanel() {
             alignItems: 'center',
             justifyContent: 'space-between',
             gap: '10px',
-            padding: '16px 20px',
+            padding: '14px 18px',
             borderBottom: '1px solid #E2E8F0',
             background: '#FFFFFF',
-            flexWrap: 'wrap',
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
             <div
               style={{
-                width: '36px',
-                height: '36px',
+                width: '34px',
+                height: '34px',
                 borderRadius: '10px',
                 background: '#FEF2F2',
                 border: '1px solid #FECACA',
@@ -451,63 +450,35 @@ export default function AnnouncementsPanel() {
                 flexShrink: 0,
               }}
             >
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
                 <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
               </svg>
             </div>
-            <div>
-              <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: '#0F172A' }}>
-                Announcements
-              </h3>
-              <p style={{ margin: '2px 0 0', fontSize: '12px', color: '#64748B' }}>
-                Official IIBC notices &amp; confidential circulars
-              </p>
-            </div>
+            <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: '#0F172A' }}>
+              Announcements
+            </h3>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            {canCreate && (
-              <button
-                type="button"
-                onClick={() => {
-                  setShowComposer((v) => !v);
-                  setFeedback(null);
-                }}
-                style={{
-                  background: '#7A1C1C',
-                  color: '#FFFFFF',
-                  border: 'none',
-                  borderRadius: '9px',
-                  padding: '8px 12px',
-                  fontSize: '12.5px',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  whiteSpace: 'nowrap',
-                }}
-              >
-                {showComposer ? 'Close Composer' : '+ New Announcement'}
-              </button>
-            )}
-            <button
-              type="button"
-              aria-label="Close Announcements"
-              onClick={() => setOpen(false)}
-              style={{
-                width: '32px',
-                height: '32px',
-                borderRadius: '8px',
-                border: '1px solid #E2E8F0',
-                background: '#F8FAFC',
-                color: '#475569',
-                fontSize: '18px',
-                lineHeight: 1,
-                cursor: 'pointer',
-              }}
-            >
-              &times;
-            </button>
-          </div>
+          <button
+            type="button"
+            aria-label="Close Announcements"
+            onClick={() => setOpen(false)}
+            style={{
+              width: '32px',
+              height: '32px',
+              borderRadius: '8px',
+              border: '1px solid #E2E8F0',
+              background: '#F8FAFC',
+              color: '#475569',
+              fontSize: '18px',
+              lineHeight: 1,
+              cursor: 'pointer',
+              flexShrink: 0,
+            }}
+          >
+            &times;
+          </button>
         </div>
 
         {/* Body */}
@@ -813,7 +784,7 @@ export default function AnnouncementsPanel() {
                       </p>
                     </div>
 
-                    {/* Below Bubble: Date & Timing + Confidential + Approval Actions */}
+                    {/* Below Bubble: Date & Timing + Approval Actions */}
                     <div
                       style={{
                         display: 'flex',
@@ -828,21 +799,6 @@ export default function AnnouncementsPanel() {
                         <span style={{ fontSize: '11px', color: '#64748B', fontWeight: 500 }}>
                           {formatAnnouncementTime(item.created_at)}
                         </span>
-                        {item.is_confidential && (
-                          <span
-                            style={{
-                              fontSize: '10px',
-                              fontWeight: 600,
-                              color: '#64748B',
-                              background: '#F1F5F9',
-                              border: '1px solid #E2E8F0',
-                              borderRadius: '4px',
-                              padding: '1px 5px',
-                            }}
-                          >
-                            Confidential
-                          </span>
-                        )}
                         {isPending && (
                           <span
                             style={{

@@ -27,31 +27,7 @@ async function ensureAnnouncementsTable() {
 }
 
 function canCreateAnnouncement(user: AuthUser): boolean {
-  if (isAdminOrSuperAdmin(user)) return true;
-  const name = String(user.name || '').toLowerCase();
-  const email = String(user.email || '').toLowerCase();
-  const role = String(user.role || '').toLowerCase();
-  const designation = String(user.designation || '').toLowerCase();
-  const empId = String(user.emp_id || '').toUpperCase();
-
-  if (
-    empId === 'ADM-001' ||
-    name.includes('gautam') ||
-    email.includes('gautam') ||
-    designation === 'gs' ||
-    designation.includes('general secretary')
-  ) {
-    return true;
-  }
-
-  return (
-    role.includes('head') ||
-    role.includes('hod') ||
-    designation.includes('head') ||
-    designation.includes('hod') ||
-    designation.includes('director') ||
-    designation.includes('dean')
-  );
+  return isAdminOrSuperAdmin(user);
 }
 
 function canApproveAnnouncement(user: AuthUser): boolean {

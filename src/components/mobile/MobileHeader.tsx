@@ -21,8 +21,8 @@ export default function MobileHeader({
   headerUserInitials,
 }: MobileHeaderProps) {
   const resolvedTotal = counts?.All ?? totalCount ?? 36;
-  const resolvedTitle = pageTitle ?? 'IIBC Incubation';
-  const resolvedSubtitle = pageSubtitle ?? `Projects • ${resolvedTotal} Total`;
+  const resolvedTitle = pageTitle ?? 'Atharva University Mumbai';
+  const resolvedSubtitle = pageSubtitle ?? 'powered by IIBC';
   const resolvedInitials = user?.avatar_initials ?? headerUserInitials ?? 'AB';
   const roleLower = (user?.role || '').toLowerCase().trim();
   const isAdminUser =
@@ -42,22 +42,22 @@ export default function MobileHeader({
         <div
           className="brand-icon-box"
           style={{
-            padding: 0,
+            padding: '2px',
             overflow: 'hidden',
-            background: '#7B1113',
-            border: '1.5px solid rgba(235, 167, 60, 0.45)',
-            boxShadow: '0 3px 8px rgba(123, 17, 19, 0.3)',
+            background: '#FFFFFF',
+            border: '1.5px solid rgba(212, 175, 55, 0.55)',
+            boxShadow: '0 2px 6px rgba(15, 23, 42, 0.12)',
           }}
         >
           <img
-            src="/assets/images/iibc_emblem.jpg"
-            alt="IIBC"
-            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+            src="/assets/images/aum_header_logo.jpg"
+            alt="Atharva University Mumbai"
+            style={{ width: '100%', height: '100%', objectFit: 'contain' }}
           />
         </div>
         <div className="brand-text">
           <h1>{resolvedTitle}</h1>
-          <p>{resolvedSubtitle}</p>
+          <p style={{ fontSize: '10.5px' }}>{resolvedSubtitle}</p>
         </div>
       </div>
 
