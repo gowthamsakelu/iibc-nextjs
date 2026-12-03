@@ -9,8 +9,8 @@ export default function AdminChatSheet() {
 
       {/* Header Section */}
       <div className="admin-chat-header" style={{ flexShrink: 0 }}>
-        <div className="admin-chat-header-main">
-          <div className="admin-chat-title-wrap">
+        <div className="admin-chat-header-main" style={{ gap: '10px', flexWrap: 'wrap' }}>
+          <div className="admin-chat-title-wrap" style={{ minWidth: 0, flex: '1 1 220px' }}>
             <div className="admin-chat-title-row">
               <span className="admin-chat-icon-badge">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
@@ -18,10 +18,10 @@ export default function AdminChatSheet() {
               <h3 className="admin-chat-title">Admin Discussion</h3>
               <span className="admin-chat-live-badge">
                 <span className="pulse-dot"></span>
-                Admin Direct
+                <span id="adminChatModeBadgeText">Admin Direct</span>
               </span>
             </div>
-            <p className="admin-chat-subtitle">Direct discussion between admins linked to specific startup projects</p>
+            <p className="admin-chat-subtitle" id="adminChatHeaderSubtitle">Direct discussion between admins linked to specific startup projects</p>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
             <button
@@ -34,7 +34,7 @@ export default function AdminChatSheet() {
                   win.openAnnouncementsPanel?.(true);
                 }, 120);
               }}
-              title="Draft student-wide announcement (requires Admin approval)"
+              title="Open Announcements Board"
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
@@ -43,7 +43,7 @@ export default function AdminChatSheet() {
                 color: '#7A1C1C',
                 border: '1px solid #FECACA',
                 borderRadius: '9px',
-                padding: '6px 11px',
+                padding: '6px 10px',
                 fontSize: '12px',
                 fontWeight: 600,
                 cursor: 'pointer',
@@ -54,27 +54,56 @@ export default function AdminChatSheet() {
                 <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
                 <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
               </svg>
-              <span>Broadcast Announcement</span>
+              <span>Announcements</span>
             </button>
             <button type="button" className="sheet-close-btn" data-close-sheet="adminChatSheet" onClick={() => callWin('closeAdminChatSheet')} style={{ width: '32px', height: '32px', borderRadius: '50%', background: '#F1F5F9', color: '#475569', border: 'none', fontSize: '20px', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 }}>&times;</button>
           </div>
         </div>
 
-        {/* 2 Selection Controls: 1) Admin Colleague, 2) Target Project */}
+        {/* Selection Controls */}
         <div className="admin-chat-controls-card">
-          {/* 1. Select Admin Colleague */}
-          <div className="admin-ctrl-group">
-            <span className="admin-ctrl-label">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
-              <span>Discuss With Admin</span>
-            </span>
+          {/* 1. Directory Audience Dropdown (Super Admin Only) + Profile Pills */}
+          <div className="admin-ctrl-group" style={{ minWidth: 0 }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap', marginBottom: '6px' }}>
+              <span className="admin-ctrl-label" style={{ marginBottom: 0 }}>
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                <span id="adminChatPeerGroupLabel">Discuss With Admin</span>
+              </span>
+
+              {/* 4-Option Dropdown (Super Admin Only) */}
+              <div id="superAdminGroupWrap" style={{ display: 'none', alignItems: 'center', gap: '6px' }}>
+                <select
+                  id="adminChatGroupSelect"
+                  className="admin-proj-select"
+                  defaultValue="admin_staff"
+                  onChange={(e) => callWin('handleSuperAdminGroupChange', e.target.value)}
+                  style={{
+                    height: '30px',
+                    padding: '2px 26px 2px 10px',
+                    fontSize: '12px',
+                    fontWeight: 600,
+                    borderRadius: '8px',
+                    border: '1px solid #CBD5E1',
+                    backgroundColor: '#FFFFFF',
+                    color: '#0F172A',
+                    minWidth: '150px',
+                  }}
+                >
+                  <option value="admin_staff">Admin and Staff</option>
+                  <option value="faculty">Faculty</option>
+                  <option value="council">Council</option>
+                  <option value="students">Students</option>
+                </select>
+              </div>
+            </div>
+
             <div className="admin-peers-scroll" id="adminPeerPillsContainer">
               {/* Populated dynamically via JS */}
             </div>
           </div>
 
-          {/* 2. Select Project to discuss */}
-          <div className="admin-ctrl-group" style={{ marginTop: '8px' }}>
+          {/* 2. Select Project to discuss (shown in personal chat mode) */}
+          <div className="admin-ctrl-group" id="adminChatProjectCtrlGroup" style={{ marginTop: '8px' }}>
             <span className="admin-ctrl-label">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
               <span>Selected Project Context</span>
@@ -88,14 +117,147 @@ export default function AdminChatSheet() {
         </div>
       </div>
 
-      {/* Active Project Topic Indicator Banner */}
+      {/* Super Admin Default Announcement Mode Panel (Shown until a profile icon is clicked) */}
+      <div
+        id="superAdminAnnouncementMode"
+        className="scrollable"
+        style={{
+          display: 'none',
+          flex: '1 1 0',
+          minHeight: 0,
+          overflowY: 'auto',
+          padding: '16px 20px',
+          background: '#F8FAFC',
+          flexDirection: 'column',
+          gap: '14px',
+        }}
+      >
+        <div
+          style={{
+            background: '#FFFFFF',
+            border: '1px solid #E2E8F0',
+            borderRadius: '14px',
+            padding: '16px',
+            boxShadow: '0 1px 3px rgba(15, 23, 42, 0.04)',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap', marginBottom: '10px' }}>
+            <div>
+              <h4 id="saAnnounceModeTitle" style={{ margin: 0, fontSize: '14.5px', fontWeight: 700, color: '#0F172A' }}>
+                Announcement Mode — Admin and Staff
+              </h4>
+              <p style={{ margin: '2px 0 0', fontSize: '12px', color: '#64748B' }}>
+                Click any profile icon above to open a personal chat.
+              </p>
+            </div>
+            <span
+              style={{
+                fontSize: '11px',
+                fontWeight: 700,
+                color: '#7A1C1C',
+                background: '#FEF2F2',
+                border: '1px solid #FECACA',
+                borderRadius: '999px',
+                padding: '3px 10px',
+              }}
+            >
+              Announcement Mode
+            </span>
+          </div>
+
+          <div id="saAnnounceFeedback" style={{ display: 'none', marginBottom: '10px', padding: '8px 12px', borderRadius: '8px', fontSize: '12px', fontWeight: 600 }}></div>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '9px' }}>
+            <input
+              type="text"
+              id="saAnnounceTitleInput"
+              maxLength={180}
+              placeholder="Announcement headline..."
+              style={{
+                width: '100%',
+                padding: '9px 12px',
+                borderRadius: '8px',
+                border: '1px solid #CBD5E1',
+                fontSize: '13px',
+                outline: 'none',
+                boxSizing: 'border-box',
+              }}
+            />
+            <textarea
+              id="saAnnounceBodyInput"
+              rows={3}
+              placeholder="Write official announcement for the selected group..."
+              style={{
+                width: '100%',
+                padding: '9px 12px',
+                borderRadius: '8px',
+                border: '1px solid #CBD5E1',
+                fontSize: '13px',
+                resize: 'vertical',
+                outline: 'none',
+                fontFamily: 'inherit',
+                boxSizing: 'border-box',
+              }}
+            />
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap' }}>
+              <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: '#475569', cursor: 'pointer' }}>
+                <input type="checkbox" id="saAnnounceImportantCheck" defaultChecked />
+                <span>Mark as <strong>Important</strong></span>
+              </label>
+              <button
+                type="button"
+                id="saAnnounceSubmitBtn"
+                onClick={() => callWin('submitSuperAdminAnnouncement')}
+                style={{
+                  background: '#7A1C1C',
+                  color: '#FFFFFF',
+                  border: 'none',
+                  borderRadius: '8px',
+                  padding: '8px 16px',
+                  fontSize: '12.5px',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                }}
+              >
+                Send Announcement
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div id="saAnnouncementFeed" style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+          {/* Populated dynamically */}
+        </div>
+      </div>
+
+      {/* Active Project Topic Indicator Banner (Personal Chat Mode) */}
       <div className="admin-chat-topic-banner" id="adminChatTopicBanner" style={{ flexShrink: 0 }}>
         <div className="topic-left">
           <span className="topic-indicator-dot"></span>
           <span className="topic-label">PROJECT:</span>
           <span className="topic-project-title" id="adminChatTopicTitle">EcoCharge AI - Smart EV Fleet Management</span>
         </div>
-        <span className="topic-stage-pill" id="adminChatTopicStage">Approved</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+          <button
+            type="button"
+            id="saBackToAnnounceBtn"
+            onClick={() => callWin('exitSuperAdminPersonalChat')}
+            style={{
+              display: 'none',
+              background: '#FFFFFF',
+              color: '#7A1C1C',
+              border: '1px solid #FECACA',
+              borderRadius: '999px',
+              padding: '3px 10px',
+              fontSize: '11px',
+              fontWeight: 600,
+              cursor: 'pointer',
+            }}
+          >
+            &larr; Announcement Mode
+          </button>
+          <span className="topic-stage-pill" id="adminChatTopicStage">Approved</span>
+        </div>
       </div>
 
       {/* Chat Messages Scroll Container */}
@@ -109,7 +271,7 @@ export default function AdminChatSheet() {
       </div>
 
       {/* Bottom Composer Bar */}
-      <div className="admin-chat-composer" style={{ flexShrink: 0 }}>
+      <div className="admin-chat-composer" id="adminChatComposerBar" style={{ flexShrink: 0 }}>
         {/* Recording Mode Banner */}
         <div id="adminChatRecordingBanner" className="chat-recording-banner" style={{ display: 'none' }}>
           <div className="rec-pulsing-badge">

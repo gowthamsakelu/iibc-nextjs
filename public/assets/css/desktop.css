@@ -7934,3 +7934,19 @@
   border: 2px solid #FFFFFF;
   border-radius: 50%;
 }
+
+/* Super Admin Announcement Mode: hide personal chat UI until a profile icon is clicked */
+#adminChatSheet.sa-announcement-mode-active #adminChatTopicBanner,
+#adminChatSheet.sa-announcement-mode-active #adminChatMessagesContainer,
+#adminChatSheet.sa-announcement-mode-active #adminChatComposerBar,
+#adminChatSheet.sa-announcement-mode-active #adminChatProjectCtrlGroup {
+  display: none !important;
+}
+
+#adminChatSheet.sa-announcement-mode-active .admin-chat-controls-card {
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+
+#adminChatSheet.sa-announcement-mode-active #superAdminAnnouncementMode {
+  display: flex !important;
+}

@@ -36,29 +36,38 @@ function canApproveAnnouncement(user: AuthUser): boolean {
   return name.includes('sudhakar');
 }
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   const auth = await requireAuth();
   if ('response' in auth) return auth.response;
 
   const user = auth.user;
   const creator = canCreateAnnouncement(user);
   const approver = canApproveAnnouncement(user);
+  const targetGroup = String(req.nextUrl.searchParams.get('target_group') || '').trim().toLowerCase();
+
+  const groupFilterSql =
+    targetGroup && targetGroup !== 'all'
+      ? `AND (COALESCE(target_group, 'all') = $1 OR COALESCE(target_group, 'all') = 'all')`
+      : '';
+  const groupParams = targetGroup && targetGroup !== 'all' ? [targetGroup] : [];
 
   const rows =
     creator || approver
       ? await query(
-          `SELECT id, title, message, is_important, is_confidential, status, approved_at, created_at
+          `SELECT id, title, message, is_important, is_confidential, status, target_group, approved_at, created_at
            FROM announcements
-           WHERE status <> 'Rejected'
+           WHERE status <> 'Rejected' ${groupFilterSql}
            ORDER BY CASE WHEN status = 'Pending Approval' THEN 0 ELSE 1 END, id DESC
-           LIMIT 50`
+           LIMIT 50`,
+          groupParams
         )
       : await query(
-          `SELECT id, title, message, is_important, is_confidential, status, approved_at, created_at
+          `SELECT id, title, message, is_important, is_confidential, status, target_group, approved_at, created_at
            FROM announcements
-           WHERE status = 'Approved'
+           WHERE status = 'Approved' ${groupFilterSql}
            ORDER BY id DESC
-           LIMIT 50`
+           LIMIT 50`,
+          groupParams
         );
 
   const announcements = rows.map((r) => ({
@@ -68,6 +77,7 @@ export async function GET() {
     is_important: Boolean(r.is_important),
     is_confidential: r.is_confidential !== false,
     status: String(r.status || 'Pending Approval'),
+    target_group: String(r.target_group || 'all'),
     approved_at: r.approved_at || null,
     created_at: r.created_at || null,
   }));
@@ -100,6 +110,11 @@ export async function POST(req: NextRequest) {
   const message = String(body.message || '').trim();
   const isImportant = body.is_important !== false;
   const isConfidential = body.is_confidential !== false;
+  const targetGroup = String(body.target_group || 'all').trim().toLowerCase() || 'all';
+  const isSuper =
+    String(user.role || '').toLowerCase().includes('super admin') ||
+    user.emp_id === 'IIBC_SUPERADMIN';
+  const initialStatus = isSuper && body.publish_now === true ? 'Approved' : 'Pending Approval';
 
   if (!title || !message) {
     return NextResponse.json(
@@ -108,19 +123,26 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  // Always enters Waiting for Admin Approval workflow (never publishes live immediately)
   const inserted = await queryOne(
     `INSERT INTO announcements (
-      title, message, is_important, is_confidential, status, created_by_id, created_by_role
-    ) VALUES ($1, $2, $3, $4, 'Pending Approval', $5, $6)
-    RETURNING id, title, message, is_important, is_confidential, status, approved_at, created_at`,
+      title, message, is_important, is_confidential, status, target_group, created_by_id, created_by_role,
+      approved_by_id, approved_by_name, approved_at
+    ) VALUES (
+      $1, $2, $3, $4, $5, $6, $7, $8,
+      $9, $10, CASE WHEN $5 = 'Approved' THEN CURRENT_TIMESTAMP ELSE NULL END
+    )
+    RETURNING id, title, message, is_important, is_confidential, status, target_group, approved_at, created_at`,
     [
       title.slice(0, 200),
       message,
       isImportant,
       isConfidential,
+      initialStatus,
+      targetGroup.slice(0, 50),
       user.id,
       user.designation || user.role || 'Head',
+      initialStatus === 'Approved' ? user.id : null,
+      initialStatus === 'Approved' ? user.name : null,
     ]
   );
 
