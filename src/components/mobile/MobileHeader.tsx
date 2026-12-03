@@ -104,9 +104,11 @@ export default function MobileHeader({
         <button
           type="button"
           className="btn-icon-header"
-          onClick={() => openSheet('notificationsSheet')}
-          title="Notifications & Board Alerts"
-          aria-label="Notifications"
+          onClick={() =>
+            (window as unknown as { openAnnouncementsPanel?: (compose?: boolean) => void }).openAnnouncementsPanel?.(false)
+          }
+          title="Announcements"
+          aria-label="Announcements"
         >
           <svg
             width="20"

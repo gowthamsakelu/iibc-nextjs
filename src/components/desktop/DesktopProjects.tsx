@@ -1634,6 +1634,18 @@ export default function DesktopProjects({
                 >
                   Updates (<span id="dtUpdatesCountBadge">0</span>)
                 </button>
+                <button
+                  id="dtTabBtnFunding"
+                  type="button"
+                  className="dt-tab-btn"
+                  data-dt-tab="funding"
+                  style={{ display: 'none' }}
+                  onClick={() =>
+                    (window as any).DesktopApp?.switchDetailTab('funding')
+                  }
+                >
+                  Funding Details
+                </button>
               </nav>
 
               {/* Scrollable Body Container (components/ sheet-body-scroll desktop-body-scroll) */}
@@ -3001,6 +3013,20 @@ export default function DesktopProjects({
                     className="timeline-stream-container"
                   >
                     {/* Injected dynamically matching mobile version */}
+                  </div>
+                </div>
+
+                {/* ==================== 5. CONDITIONAL FUNDING DETAILS TAB (Hidden by Default) ==================== */}
+                <div
+                  id="dtTab-funding"
+                  className="dt-tab-pane"
+                  style={{ display: 'none' }}
+                >
+                  <div
+                    id="dtFundingTimelineContainer"
+                    className="timeline-stream-container"
+                  >
+                    {/* Revealed only when Funding Allocated: Yes */}
                   </div>
                 </div>
               </div>

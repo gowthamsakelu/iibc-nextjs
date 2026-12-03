@@ -414,6 +414,31 @@ export async function getProjectDetail(id: number, viewer?: AuthUser | null) {
     [id]
   );
 
+  const fundingGrants = await query(
+    `SELECT id, project_id, grant_title, amount_disbursed, milestone, status, disbursed_at
+     FROM funding_grants
+     WHERE project_id = $1
+     ORDER BY id DESC`,
+    [id]
+  ).catch(() => []);
+
+  const hasMonetaryAsset =
+    Array.isArray(project.allotted_assets) &&
+    project.allotted_assets.some((a) => {
+      const rec = a as unknown as Record<string, unknown>;
+      const amt = Number(rec?.amount || 0);
+      const label = String(rec?.type || rec?.category || rec?.name || rec?.title || '');
+      return amt > 0 || /fund|grant|seed|money|capital/i.test(label);
+    });
+  const fundingAllocated =
+    fundingGrants.length > 0 || Number(project.funding_amount || 0) > 0 || hasMonetaryAsset;
+
+  const projectWithFunding = {
+    ...project,
+    funding_grants: fundingGrants,
+    funding_allocated: fundingAllocated,
+  };
+
   const team = await query(
     `SELECT * FROM team_members WHERE project_id = $1 ORDER BY is_lead DESC, id ASC`,
     [id]
@@ -477,7 +502,7 @@ export async function getProjectDetail(id: number, viewer?: AuthUser | null) {
       })
     : updates;
 
-  return { project, criteria, updates: safeUpdates, team, faculty_evaluations: facultyEvaluations };
+  return { project: projectWithFunding, criteria, updates: safeUpdates, team, faculty_evaluations: facultyEvaluations, funding_grants: fundingGrants };
 }
 
 export async function createProject(data: Record<string, unknown>, authorName = 'Admin', creator?: AuthUser | null) {

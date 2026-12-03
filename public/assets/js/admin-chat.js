@@ -82,28 +82,26 @@
         const container = document.getElementById('adminPeerPillsContainer');
         if (!container) return;
 
-        // Filter out current user from recipients list if other admins exist
-        let peerAdmins = admins.filter(a => parseInt(a.id, 10) !== parseInt(myId, 10));
-        if (peerAdmins.length === 0) {
-            peerAdmins = admins; // fallback if single admin test account
-        }
+        // Keep restricted leadership & core department directory intact
+        const peerAdmins = Array.isArray(admins) ? admins : [];
 
         // Set default peer if not set or invalid
         if (!selectedPeerId || !peerAdmins.some(a => parseInt(a.id, 10) === parseInt(selectedPeerId, 10))) {
-            selectedPeerId = peerAdmins[0] ? peerAdmins[0].id : 24;
+            selectedPeerId = peerAdmins[0] ? peerAdmins[0].id : -101;
         }
 
         let html = '';
         peerAdmins.forEach(admin => {
             const isSelected = parseInt(admin.id, 10) === parseInt(selectedPeerId, 10);
             const initials = admin.initials || (admin.name ? admin.name.substring(0, 2).toUpperCase() : 'AD');
+            const isSuper = Boolean(admin.is_super_admin || admin.ring_color === 'gold' || String(admin.name || '').toLowerCase() === 'super admin');
 
             html += `
-                <div class="admin-peer-pill admin-peer-item ${isSelected ? 'is-active' : ''}" 
+                <div class="admin-peer-pill admin-peer-item ${isSelected ? 'is-active' : ''} ${isSuper ? 'is-super-admin-item' : ''}" 
                      data-peer-id="${admin.id}" 
                      onclick="selectAdminPeer(${admin.id})"
-                     title="${escapeHtml(admin.name)}">
-                    <div class="peer-avatar-wrap">
+                     title="${escapeHtml(admin.name)}${admin.designation ? ' • ' + escapeHtml(admin.designation) : ''}">
+                    <div class="peer-avatar-wrap ${isSuper ? 'is-super-admin-gold' : ''}">
                         ${admin.avatar_img 
                             ? `<img src="${admin.avatar_img}" alt="${escapeHtml(admin.name)}" class="peer-avatar-img">` 
                             : `<div class="peer-avatar-initials avatar-${admin.avatar_color || 'blue'}">${initials}</div>`}

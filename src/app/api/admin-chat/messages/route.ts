@@ -17,7 +17,7 @@ export async function GET(req: NextRequest) {
   }
 
   const rows =
-    peerId > 0
+    peerId !== 0
       ? await query(
           `SELECT id, project_id, sender_id, sender_name, receiver_id, receiver_name, message, audio_url, audio_duration, created_at
            FROM admin_project_discussions

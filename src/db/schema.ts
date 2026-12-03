@@ -393,6 +393,24 @@ CREATE TABLE IF NOT EXISTS faculty_registrations (
 CREATE INDEX IF NOT EXISTS idx_faculty_reg_email ON faculty_registrations(email);
 CREATE INDEX IF NOT EXISTS idx_faculty_reg_dept ON faculty_registrations(department);
 CREATE INDEX IF NOT EXISTS idx_faculty_reg_empid ON faculty_registrations(emp_id);
+
+-- 12. ANNOUNCEMENTS (ROLE-GATED CREATION & ADMIN APPROVAL FLOW)
+CREATE TABLE IF NOT EXISTS announcements (
+  id SERIAL PRIMARY KEY,
+  title VARCHAR(200) NOT NULL,
+  message TEXT NOT NULL,
+  is_important BOOLEAN NOT NULL DEFAULT TRUE,
+  is_confidential BOOLEAN NOT NULL DEFAULT TRUE,
+  status VARCHAR(40) NOT NULL DEFAULT 'Pending Approval',
+  created_by_id INT,
+  created_by_role VARCHAR(100),
+  approved_by_id INT,
+  approved_by_name VARCHAR(150),
+  approved_at TIMESTAMP,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_announcements_status ON announcements(status, created_at DESC);
 `;
 
 export async function ensureSchema(pool: Pool): Promise<void> {

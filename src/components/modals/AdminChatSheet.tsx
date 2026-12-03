@@ -23,7 +23,41 @@ export default function AdminChatSheet() {
             </div>
             <p className="admin-chat-subtitle">Direct discussion between admins linked to specific startup projects</p>
           </div>
-          <button type="button" className="sheet-close-btn" data-close-sheet="adminChatSheet" onClick={() => callWin('closeAdminChatSheet')} style={{ width: '32px', height: '32px', borderRadius: '50%', background: '#F1F5F9', color: '#475569', border: 'none', fontSize: '20px', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 }}>&times;</button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+            <button
+              type="button"
+              id="adminBroadcastAnnouncementBtn"
+              onClick={() => {
+                callWin('closeAdminChatSheet');
+                setTimeout(() => {
+                  const win = window as unknown as { openAnnouncementsPanel?: (compose?: boolean) => void };
+                  win.openAnnouncementsPanel?.(true);
+                }, 120);
+              }}
+              title="Draft student-wide announcement (requires Admin approval)"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                background: '#FEF2F2',
+                color: '#7A1C1C',
+                border: '1px solid #FECACA',
+                borderRadius: '9px',
+                padding: '6px 11px',
+                fontSize: '12px',
+                fontWeight: 600,
+                cursor: 'pointer',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+              </svg>
+              <span>Broadcast Announcement</span>
+            </button>
+            <button type="button" className="sheet-close-btn" data-close-sheet="adminChatSheet" onClick={() => callWin('closeAdminChatSheet')} style={{ width: '32px', height: '32px', borderRadius: '50%', background: '#F1F5F9', color: '#475569', border: 'none', fontSize: '20px', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 }}>&times;</button>
+          </div>
         </div>
 
         {/* 2 Selection Controls: 1) Admin Colleague, 2) Target Project */}

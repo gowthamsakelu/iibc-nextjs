@@ -1091,6 +1091,7 @@ async function openProjectDetails(projectId, initialTab = 'tab-overview') {
         await renderOverviewTab(currentProject);
         renderEvaluationTab(currentProject, currentProjectCriteria);
         renderUpdatesTab(currentProjectUpdates);
+        renderFundingTab(currentProject);
         renderTeamTab(currentProjectTeam);
 
         // Switch to chosen initial tab
@@ -2858,6 +2859,83 @@ function toggleTimelineMarksBreakdown(updateId) {
 /**
  * Render Updates Tab
  */
+function renderFundingTab(project) {
+    const tabBtn = document.getElementById('mobileTabBtnFunding');
+    const container = document.getElementById('mobileFundingTimelineContainer');
+    if (!tabBtn || !container || !project) return;
+
+    const grants = Array.isArray(project.funding_grants) ? project.funding_grants : [];
+    const fundingAmt = Number(project.funding_amount || 0);
+    const assets = Array.isArray(project.allotted_assets) ? project.allotted_assets : [];
+    const monetaryAssets = assets.filter(a => Number(a?.amount || 0) > 0 || /fund|grant|seed|money|capital/i.test(String(a?.type || a?.category || a?.name || a?.title || '')));
+    const isAllocated = Boolean(project.funding_allocated || grants.length > 0 || fundingAmt > 0 || monetaryAssets.length > 0);
+
+    if (!isAllocated) {
+        tabBtn.style.display = 'none';
+        container.innerHTML = '';
+        if (tabBtn.classList.contains('active') && typeof switchTab === 'function') {
+            switchTab('tab-overview');
+        }
+        return;
+    }
+
+    tabBtn.style.display = 'inline-flex';
+    const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    let html = '';
+
+    if (fundingAmt > 0) {
+        html += `
+            <div class="timeline-item">
+                <div class="timeline-dot-col"><div class="timeline-dot dot-emerald"></div><div class="timeline-line"></div></div>
+                <div class="timeline-card">
+                    <div class="timeline-card-header">
+                        <span class="timeline-title">Total Funding Allocated</span>
+                        <span class="timeline-badge badge-emerald">Funding Allocated: Yes</span>
+                    </div>
+                    <p class="timeline-desc" style="font-size:15px;font-weight:700;color:#0F172A;margin-top:4px;">₹${fundingAmt.toLocaleString('en-IN')}</p>
+                    <div class="timeline-meta">IIBC Incubation Seed &amp; Grant Pool</div>
+                </div>
+            </div>
+        `;
+    }
+
+    grants.forEach(g => {
+        const amt = Number(g.amount_disbursed || 0);
+        const dateStr = g.disbursed_at ? new Date(g.disbursed_at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : 'Scheduled';
+        html += `
+            <div class="timeline-item">
+                <div class="timeline-dot-col"><div class="timeline-dot dot-blue"></div><div class="timeline-line"></div></div>
+                <div class="timeline-card">
+                    <div class="timeline-card-header">
+                        <span class="timeline-title">${esc(g.grant_title || 'Incubation Grant')}</span>
+                        <span class="timeline-badge badge-blue">${esc(g.status || 'Disbursed')}</span>
+                    </div>
+                    <p class="timeline-desc">${amt > 0 ? `<strong>₹${amt.toLocaleString('en-IN')}</strong> • ` : ''}${esc(g.milestone || 'Approved milestone tranche')}</p>
+                    <div class="timeline-meta">${esc(dateStr)}</div>
+                </div>
+            </div>
+        `;
+    });
+
+    monetaryAssets.forEach(a => {
+        const amt = Number(a.amount || 0);
+        html += `
+            <div class="timeline-item">
+                <div class="timeline-dot-col"><div class="timeline-dot dot-amber"></div><div class="timeline-line"></div></div>
+                <div class="timeline-card">
+                    <div class="timeline-card-header">
+                        <span class="timeline-title">${esc(a.name || a.title || 'Allocated Fund')}</span>
+                        <span class="timeline-badge badge-amber">Allocated</span>
+                    </div>
+                    <p class="timeline-desc">${amt > 0 ? `<strong>₹${amt.toLocaleString('en-IN')}</strong>` : esc(a.notes || a.description || 'Approved funding allocation')}</p>
+                </div>
+            </div>
+        `;
+    });
+
+    container.innerHTML = html || '<div class="timeline-empty">Funding details recorded.</div>';
+}
+
 function renderUpdatesTab(updates) {
     const container = document.getElementById('updatesTimelineContainer');
     if (!container) return;

@@ -421,9 +421,10 @@ export default function DesktopHeader({
                   type="button"
                   id="desktopHeaderBellBtn"
                   className="icon-bell-btn"
-                  title="Notifications"
+                  title="Announcements"
+                  aria-label="Announcements"
                   onClick={() =>
-                    alert('You have 3 active startup review notifications.')
+                    (window as unknown as { openAnnouncementsPanel?: (compose?: boolean) => void }).openAnnouncementsPanel?.(false)
                   }
                   style={{
                     background: '#FFFFFF',

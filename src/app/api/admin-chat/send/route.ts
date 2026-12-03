@@ -56,17 +56,28 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  if (projectId <= 0 || receiverId <= 0) {
+  if (projectId <= 0 || receiverId === 0) {
     return NextResponse.json({ success: false, error: 'Project and recipient are required' }, { status: 422 });
   }
   if (!message && !audioData) {
     return NextResponse.json({ success: false, error: 'Message or voice note is required' }, { status: 422 });
   }
 
-  const receiver = await queryOne<{ id: number; name: string }>(
-    `SELECT id, name FROM users WHERE id = $1 LIMIT 1`,
-    [receiverId]
-  );
+  const VIRTUAL_CHANNELS: Record<number, string> = {
+    [-101]: 'Super Admin',
+    [-102]: 'Rane Sir',
+    [-103]: 'Finance',
+    [-104]: 'Operations',
+    [-105]: 'IIBC',
+  };
+
+  const receiver =
+    receiverId < 0 && VIRTUAL_CHANNELS[receiverId]
+      ? { id: receiverId, name: VIRTUAL_CHANNELS[receiverId] }
+      : await queryOne<{ id: number; name: string }>(
+          `SELECT id, name FROM users WHERE id = $1 LIMIT 1`,
+          [receiverId]
+        );
   if (!receiver) {
     return NextResponse.json({ success: false, error: 'Recipient not found' }, { status: 404 });
   }

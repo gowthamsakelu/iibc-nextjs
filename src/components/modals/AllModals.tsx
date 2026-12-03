@@ -16,6 +16,7 @@ import EditOverviewSheet from './EditOverviewSheet';
 import EditTeamMemberSheet from './EditTeamMemberSheet';
 import FilterSheet, { FilterSheetProps } from './FilterSheet';
 import NotificationsSheet from './NotificationsSheet';
+import AnnouncementsPanel from './AnnouncementsPanel';
 import PickerSheet from './PickerSheet';
 import PitchDeckGuidelinesSheet from './PitchDeckGuidelinesSheet';
 import ProjectSummarySheet from './ProjectSummarySheet';
@@ -68,6 +69,7 @@ export default function AllModals({
       <EditTeamMemberSheet />
       <FilterSheet filters={filters} />
       <NotificationsSheet notifications={notifications} />
+      <AnnouncementsPanel />
       <PickerSheet />
       <PitchDeckGuidelinesSheet />
       <ProjectSummarySheet />

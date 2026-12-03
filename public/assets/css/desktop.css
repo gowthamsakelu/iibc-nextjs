@@ -6889,6 +6889,19 @@
     padding: 12px 20px !important;
   }
 
+  /* Super Admin Golden Ring & Leadership Directory Styling */
+  #adminChatSheet .peer-avatar-wrap.is-super-admin-gold {
+    padding: 2.5px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #D4AF37 0%, #FDE047 50%, #B8860B 100%);
+    box-shadow: 0 0 0 2px rgba(212, 175, 55, 0.25), 0 4px 10px rgba(212, 175, 55, 0.28);
+  }
+  #adminChatSheet .peer-avatar-wrap.is-super-admin-gold .peer-avatar-img,
+  #adminChatSheet .peer-avatar-wrap.is-super-admin-gold .peer-avatar-initials {
+    border: 2px solid #FFFFFF;
+    border-radius: 50%;
+  }
+
   /* Desktop 3-Column Presentation Layout (100% Zoom Fit: Slide Left | 2x3 Mini Slides Middle | 3 Options Right) */
   .desktop-projects-right-panel .dt-presentation-grid {
     display: flex;
@@ -7883,4 +7896,41 @@
   #dtAddUserModalOverlay {
     display: none !important;
   }
+
+  #adminChatSheet .admin-chat-header-main {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  #adminChatSheet #adminBroadcastAnnouncementBtn {
+    padding: 5px 9px !important;
+    font-size: 11px !important;
+  }
+
+  #adminChatSheet #adminPeerPillsContainer {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    gap: 8px;
+    padding-bottom: 4px;
+  }
+
+  #adminChatSheet .admin-peer-pill {
+    flex-shrink: 0;
+  }
+}
+
+/* Global Super Admin Golden Circular Ring (#D4AF37 / gold gradient) */
+#adminChatSheet .peer-avatar-wrap.is-super-admin-gold {
+  padding: 2.5px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #D4AF37 0%, #FDE047 50%, #B8860B 100%);
+  box-shadow: 0 0 0 2px rgba(212, 175, 55, 0.25), 0 4px 10px rgba(212, 175, 55, 0.28);
+}
+
+#adminChatSheet .peer-avatar-wrap.is-super-admin-gold .peer-avatar-img,
+#adminChatSheet .peer-avatar-wrap.is-super-admin-gold .peer-avatar-initials {
+  border: 2px solid #FFFFFF;
+  border-radius: 50%;
 }
