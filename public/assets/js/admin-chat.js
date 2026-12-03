@@ -593,8 +593,13 @@
         }
 
         if (p && stageEl) {
-            stageEl.textContent = p.stage;
-            stageEl.className = `topic-stage-pill stage-${(p.stage || '').toLowerCase().replace(/[\s-]/g, '')}`;
+            if (isSuperAdminMode && saActiveMainTab === 'chat') {
+                stageEl.style.display = 'none';
+            } else {
+                stageEl.style.display = 'inline-flex';
+                stageEl.textContent = p.stage;
+                stageEl.className = `topic-stage-pill stage-${(p.stage || '').toLowerCase().replace(/[\s-]/g, '')}`;
+            }
         }
     }
 
