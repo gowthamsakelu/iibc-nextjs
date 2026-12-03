@@ -161,54 +161,65 @@
                 });
             }
 
-            // Keyboard navigation for modals & live presentation
-            document.addEventListener('keydown', (e) => {
-                const presOv = document.getElementById('desktopPresentationStageOverlay');
-                const isPresenting = presOv && presOv.style.display === 'block';
-                if (isPresenting) {
-                    if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {
-                        e.preventDefault();
-                        this.navigatePresentation(1);
-                        return;
+            // Keyboard navigation for modals & live presentation (bind once)
+            if (!this._keyListenersBound) {
+                this._keyListenersBound = true;
+                document.addEventListener('keydown', (e) => {
+                    const presOv = document.getElementById('desktopPresentationStageOverlay');
+                    const isPresenting = presOv && presOv.style.display === 'block';
+                    if (isPresenting) {
+                        if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            if (document.activeElement && document.activeElement.tagName === 'BUTTON') {
+                                document.activeElement.blur();
+                            }
+                            this.navigatePresentation(1);
+                            return;
+                        }
+                        if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            if (document.activeElement && document.activeElement.tagName === 'BUTTON') {
+                                document.activeElement.blur();
+                            }
+                            this.navigatePresentation(-1);
+                            return;
+                        }
                     }
-                    if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
-                        e.preventDefault();
-                        this.navigatePresentation(-1);
-                        return;
+                    if (e.key === 'Escape') {
+                        this.exitPresentation();
+                        this.closeApplyPopup();
+                        this.closeCommentPopup();
+                        this.closeAssignMentorPopup();
+                        this.closeUpdateStagePopup();
+                        this.closeArchivePopup();
+                        this.closeScheduleMeetingPopup();
+                        this.closeProjectSummaryPopup();
+                        this.closeEditOverviewModal();
+                        this.closeAddTeamModal();
+                        this.closeEditTeamMemberModal();
+                        this.closeChatModal();
+                        this.closeAssetsModal();
+                        this.closeSlideViewer();
+                        this.closeCardActionMenu();
+                        this.closeTeamMemberActionMenu();
+                        this.closeDtUserActionMenu();
+                        this.closeAddUserModal();
+                        this.closeDualFilterDropdown();
+                        this.closeAllDesktopSelects();
+                        this.closeDeadlinePicker();
+                        this.closeSelectionPillMenu();
                     }
-                }
-                if (e.key === 'Escape') {
-                    this.exitPresentation();
-                    this.closeApplyPopup();
-                    this.closeCommentPopup();
-                    this.closeAssignMentorPopup();
-                    this.closeUpdateStagePopup();
-                    this.closeArchivePopup();
-                    this.closeScheduleMeetingPopup();
-                    this.closeProjectSummaryPopup();
-                    this.closeEditOverviewModal();
-                    this.closeAddTeamModal();
-                    this.closeEditTeamMemberModal();
-                    this.closeChatModal();
-                    this.closeAssetsModal();
-                    this.closeSlideViewer();
-                    this.closeCardActionMenu();
-                    this.closeTeamMemberActionMenu();
-                    this.closeDtUserActionMenu();
-                    this.closeAddUserModal();
-                    this.closeDualFilterDropdown();
-                    this.closeAllDesktopSelects();
-                    this.closeDeadlinePicker();
-                    this.closeSelectionPillMenu();
-                }
-            });
+                });
 
-            document.addEventListener('fullscreenchange', () => {
-                const presOv = document.getElementById('desktopPresentationStageOverlay');
-                if (!document.fullscreenElement && presOv && presOv.style.display === 'block') {
-                    this.exitPresentation();
-                }
-            });
+                document.addEventListener('fullscreenchange', () => {
+                    const presOv = document.getElementById('desktopPresentationStageOverlay');
+                    if (!document.fullscreenElement && presOv && presOv.style.display === 'block') {
+                        this.exitPresentation();
+                    }
+                });
+            }
         },
 
         clearSearchInputsOnly() {
@@ -537,7 +548,7 @@
             if (staffView) staffView.style.display = (viewName === 'staff') ? 'flex' : 'none';
         },
 
-        openCategorySubmenu(type, e) {
+        async openCategorySubmenu(type, e) {
             if (e) {
                 e.stopPropagation();
                 e.preventDefault();
@@ -548,8 +559,93 @@
                 this.showCategoryView('type');
             } else if (type === 'staff') {
                 this.showCategoryView('staff');
+                const searchEl = document.getElementById('desktopFacultySubmenuSearch');
+                if (searchEl) {
+                    searchEl.value = '';
+                    setTimeout(() => searchEl.focus(), 20);
+                }
+                if (!Array.isArray(this.facultyDirectoryList) || this.facultyDirectoryList.length === 0) {
+                    const listEl = document.getElementById('desktopCategoryStaffListContainer');
+                    if (listEl) {
+                        listEl.innerHTML = `<div style="padding: 14px 12px; font-size: 12px; color: #64748B; text-align: center;">Loading faculty...</div>`;
+                    }
+                    await this.loadFacultyDirectoryData();
+                }
+                this.renderFacultySubmenuItems('');
             }
             this.updateCategoryDropdownState();
+        },
+
+        filterFacultySubmenu(query) {
+            this.renderFacultySubmenuItems(query || '');
+        },
+
+        renderFacultySubmenuItems(query = '') {
+            const listEl = document.getElementById('desktopCategoryStaffListContainer');
+            if (!listEl) return;
+
+            const q = String(query || '').trim().toLowerCase();
+            const list = Array.isArray(this.facultyDirectoryList) ? this.facultyDirectoryList : [];
+            const filtered = q
+                ? list.filter((f) =>
+                    String(f.full_name || '').toLowerCase().includes(q) ||
+                    String(f.designation || '').toLowerCase().includes(q) ||
+                    String(f.department || '').toLowerCase().includes(q)
+                )
+                : list;
+
+            let html = '';
+            if (!q || 'all faculty'.includes(q)) {
+                const isAllActive = !this.currentStaff;
+                html += `
+                    <button
+                        type="button"
+                        class="category-dropdown-item${isAllActive ? ' active' : ''}"
+                        data-staff=""
+                        onclick="DesktopApp.selectStaffOption('')"
+                        style="display: flex; align-items: center; gap: 9px;"
+                    >
+                        <span style="width: 26px; height: 26px; min-width: 26px; border-radius: 50%; background: #F1F5F9; border: 1px solid #CBD5E1; color: #475569; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800;">All</span>
+                        <span style="font-weight: 600;">All Faculty</span>
+                    </button>
+                `;
+            }
+
+            if (filtered.length === 0) {
+                html += `<div style="padding: 12px 10px; font-size: 12px; color: #64748B; text-align: center;">No matching faculty found</div>`;
+            } else {
+                html += filtered.map((f) => {
+                    const name = String(f.full_name || '').trim();
+                    const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('') || 'FC';
+                    const isActive = this.currentStaff && this.currentStaff.toLowerCase() === name.toLowerCase();
+                    const sub = f.department || f.designation || '';
+                    const safeArg = name.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+
+                    const avatarHtml = f.photo_data
+                        ? `<img src="${this.escapeHtml(f.photo_data)}" alt="${this.escapeHtml(name)}" style="width: 100%; height: 100%; object-fit: cover; object-position: center 20%; display: block;" />`
+                        : `<span>${this.escapeHtml(initials)}</span>`;
+
+                    return `
+                        <button
+                            type="button"
+                            class="category-dropdown-item${isActive ? ' active' : ''}"
+                            data-staff="${this.escapeHtml(name)}"
+                            onclick="DesktopApp.selectStaffOption('${safeArg}')"
+                            style="display: flex; align-items: center; gap: 9px; padding: 6px 10px;"
+                        >
+                            <span style="width: 28px; height: 28px; min-width: 28px; border-radius: 50%; overflow: hidden; background: #FDF2F2; border: 1.5px solid #FECDD3; color: #7B1113; display: inline-flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 800; flex-shrink: 0;">
+                                ${avatarHtml}
+                            </span>
+                            <span style="display: flex; flex-direction: column; min-width: 0; text-align: left; flex: 1;">
+                                <span style="font-size: 12.5px; font-weight: 600; color: inherit; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.25;">${this.escapeHtml(name)}</span>
+                                ${sub ? `<span style="font-size: 10.5px; color: #64748B; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.2;">${this.escapeHtml(sub)}</span>` : ''}
+                            </span>
+                        </button>
+                    `;
+                }).join('');
+            }
+
+            listEl.innerHTML = html;
         },
 
         backToCategoryMainMenu(e) {
@@ -1328,12 +1424,25 @@
             this.goToSlide(this.currentSlideIndex + delta);
         },
 
+        _viewportSeq: {},
+        _viewportTasks: {},
+
         async renderPdfSlideToTarget(pageNum, viewportId, counterId) {
             const vp = document.getElementById(viewportId);
             const cnt = document.getElementById(counterId);
             if (!vp || !this.activePdfDoc) return;
+
+            const nextSeq = (this._viewportSeq[viewportId] || 0) + 1;
+            this._viewportSeq[viewportId] = nextSeq;
+            if (this._viewportTasks[viewportId]) {
+                try { this._viewportTasks[viewportId].cancel(); } catch (_) { }
+                this._viewportTasks[viewportId] = null;
+            }
+
             if (cnt) cnt.textContent = `Slide ${pageNum} of ${this.activePdfDoc.numPages}`;
             const page = await this.activePdfDoc.getPage(pageNum);
+            if (this._viewportSeq[viewportId] !== nextSeq) return;
+
             const baseViewport = page.getViewport({ scale: 1 });
             const isStage = viewportId === 'dtPresentationStageViewport';
             const isViewer = viewportId === 'dtSlideViewerViewport';
@@ -1350,7 +1459,15 @@
                 ctx.fillStyle = '#FFFFFF';
                 ctx.fillRect(0, 0, canvas.width, canvas.height);
             }
-            await page.render({ canvasContext: ctx, viewport }).promise;
+            const renderTask = page.render({ canvasContext: ctx, viewport });
+            this._viewportTasks[viewportId] = renderTask;
+            try {
+                await renderTask.promise;
+            } catch (err) {
+                if (err?.name === 'RenderingCancelledException') return;
+                throw err;
+            }
+            if (this._viewportSeq[viewportId] !== nextSeq) return;
             vp.innerHTML = '';
             vp.appendChild(canvas);
         },
@@ -1415,8 +1532,8 @@
                 const isActive = this.activeMemberId == m.id;
                 const safeId = String(m.id ?? '').replace(/'/g, "\\'");
                 const avatarHtml = m.avatar_img
-                    ? `<img src="${this.escapeHtml(m.avatar_img)}" alt="${this.escapeHtml(m.name || 'Member')}" style="width: 100%; height: 100%; object-fit: cover; border-radius: inherit; display: block;" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';" /><span style="display: none; width: 100%; height: 100%; align-items: center; justify-content: center;">${this.escapeHtml(initials)}</span>`
-                    : this.escapeHtml(initials);
+                    ? `<img src="${this.escapeHtml(m.avatar_img)}" alt="${this.escapeHtml(m.name || 'Member')}" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='flex';" style="width: 100%; height: 100%; object-fit: cover; object-position: center 20%; border-radius: inherit; display: block;" /><span style="display: none; width: 100%; height: 100%; align-items: center; justify-content: center;">${this.escapeHtml(initials)}</span>`
+                    : `<span>${this.escapeHtml(initials)}</span>`;
                 return `
                     <div class="guest-item-card ${isActive ? 'is-active-member' : ''}" data-member-id="${this.escapeHtml(m.id)}" onclick="DesktopApp.selectTeamMember('${safeId}')">
                         <div class="guest-left-info">

@@ -513,7 +513,10 @@ export default function DesktopProjects({
                       type="button"
                       className="category-dropdown-item has-submenu"
                       onClick={(e) =>
-                        (window as any).DesktopApp?.openFacultyDirectory(e)
+                        (window as any).DesktopApp?.openCategorySubmenu(
+                          'staff',
+                          e
+                        )
                       }
                     >
                       <span className="category-item-text">Faculty</span>
@@ -723,6 +726,37 @@ export default function DesktopProjects({
                         <polyline points="15 18 9 12 15 6"></polyline>
                       </svg>
                       <span>Faculty</span>
+                    </div>
+                    <div
+                      style={{
+                        padding: '6px 8px',
+                        borderBottom: '1px solid #F1F5F9',
+                        background: '#FFFDFB',
+                      }}
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <input
+                        type="search"
+                        id="desktopFacultySubmenuSearch"
+                        placeholder="Search faculty..."
+                        onInput={(e) =>
+                          (window as any).DesktopApp?.filterFacultySubmenu(
+                            e.currentTarget.value
+                          )
+                        }
+                        style={{
+                          width: '100%',
+                          height: '30px',
+                          padding: '0 9px',
+                          border: '1px solid #E2E8F0',
+                          borderRadius: '7px',
+                          fontSize: '12px',
+                          color: '#0F172A',
+                          outline: 'none',
+                          background: '#FFFFFF',
+                          boxSizing: 'border-box',
+                        }}
+                      />
                     </div>
                     <div
                       className="category-dropdown-scroll no-scrollbar"
@@ -1410,9 +1444,6 @@ export default function DesktopProjects({
                 Try adjusting your search query or stage filter.
               </p>
             </div>
-
-            {/* Faculty Cards Directory (Shown when Faculty filter is active) */}
-            <div id="desktopFacultyCardsContainer" style={{ display: 'none' }} />
           </div>
         </div>
 
@@ -8789,13 +8820,52 @@ export default function DesktopProjects({
           aria-modal="true"
           onClick={(e) => e.stopPropagation()}
         >
-          <header className="asg-header fu-header">
+          <header
+            className="asg-header fu-header"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '12px',
+            }}
+          >
             <div style={{ minWidth: 0, flex: 1 }}>
               <h3 id="dtSlideViewerTitle">Pitch Presentation Viewer</h3>
               <p className="fu-sub" id="dtSlideViewerSub">
                 Slide 1
               </p>
             </div>
+            <button
+              type="button"
+              id="dtBtnViewerPresent"
+              onClick={() => {
+                const startSlide = (window as any).DesktopApp?.viewerSlideIdx || 1;
+                (window as any).DesktopApp?.closeSlideViewer();
+                setTimeout(() => {
+                  (window as any).DesktopApp?.startPresentation(startSlide);
+                }, 40);
+              }}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                padding: '7px 14px',
+                borderRadius: '8px',
+                background: 'linear-gradient(135deg, #7B1113 0%, #5A0005 100%)',
+                color: '#FFFFFF',
+                border: '1px solid #EBA73C',
+                fontSize: '12.5px',
+                fontWeight: 700,
+                cursor: 'pointer',
+                flexShrink: 0,
+                boxShadow: '0 2px 8px rgba(123, 17, 19, 0.22)',
+              }}
+            >
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+                <polygon points="6 4 20 12 6 20 6 4" />
+              </svg>
+              <span>Present</span>
+            </button>
           </header>
           <div className="fu-body no-scrollbar" style={{ padding: '18px 24px' }}>
             <div
