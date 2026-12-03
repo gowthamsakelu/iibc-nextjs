@@ -85,36 +85,49 @@ export async function GET(req: NextRequest) {
       : `AND COALESCE(target_group, 'all') IN ('all', 'faculty')`;
   }
 
-  const rows =
-    creator || approver
-      ? await query(
-          `SELECT id, title, message, is_important, is_confidential, status, target_group, approved_at, created_at
-           FROM announcements
-           WHERE status <> 'Rejected' ${groupFilterSql}
-           ORDER BY CASE WHEN status = 'Pending Approval' THEN 0 ELSE 1 END, id DESC
-           LIMIT 50`,
-          groupParams
-        )
-      : await query(
-          `SELECT id, title, message, is_important, is_confidential, status, target_group, approved_at, created_at
-           FROM announcements
-           WHERE status = 'Approved' ${groupFilterSql}
-           ORDER BY id DESC
-           LIMIT 50`,
-          groupParams
-        );
+    const rows =
+      creator || approver
+        ? await query(
+            `SELECT a.id, a.title, a.message, a.is_important, a.is_confidential, a.status, a.target_group,
+                    a.created_by_role, u.avatar_img AS sender_avatar, a.approved_at, a.created_at
+             FROM announcements a
+             LEFT JOIN users u ON u.id = a.created_by_id
+             WHERE a.status <> 'Rejected' ${groupFilterSql}
+             ORDER BY CASE WHEN a.status = 'Pending Approval' THEN 0 ELSE 1 END, a.id DESC
+             LIMIT 50`,
+            groupParams
+          )
+        : await query(
+            `SELECT a.id, a.title, a.message, a.is_important, a.is_confidential, a.status, a.target_group,
+                    a.created_by_role, u.avatar_img AS sender_avatar, a.approved_at, a.created_at
+             FROM announcements a
+             LEFT JOIN users u ON u.id = a.created_by_id
+             WHERE a.status = 'Approved' ${groupFilterSql}
+             ORDER BY a.id DESC
+             LIMIT 50`,
+            groupParams
+          );
 
-  const announcements = rows.map((r) => ({
-    id: Number(r.id),
-    title: String(r.title || ''),
-    message: String(r.message || ''),
-    is_important: Boolean(r.is_important),
-    is_confidential: r.is_confidential !== false,
-    status: String(r.status || 'Pending Approval'),
-    target_group: String(r.target_group || 'all'),
-    approved_at: r.approved_at || null,
-    created_at: r.created_at || null,
-  }));
+    const announcements = rows.map((r) => {
+      const roleStr = String(r.created_by_role || '').toLowerCase();
+      const isSuperSender = roleStr.includes('super admin') || roleStr.includes('chancellor');
+      const fallbackAvatar = isSuperSender
+        ? '/assets/images/atharva_university_logo.jpg'
+        : '/assets/images/iibc_logo.png';
+      return {
+        id: Number(r.id),
+        title: String(r.title || ''),
+        message: String(r.message || ''),
+        is_important: Boolean(r.is_important),
+        is_confidential: r.is_confidential !== false,
+        status: String(r.status || 'Pending Approval'),
+        target_group: String(r.target_group || 'all'),
+        sender_avatar: (r.sender_avatar ? String(r.sender_avatar) : null) || fallbackAvatar,
+        is_super_sender: isSuperSender,
+        approved_at: r.approved_at || null,
+        created_at: r.created_at || null,
+      };
+    });
 
   return NextResponse.json({
     success: true,
