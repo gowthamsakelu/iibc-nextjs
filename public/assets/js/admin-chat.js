@@ -109,7 +109,9 @@
 
         if (!isSuperAdminMode) {
             ensureChatNodesInHost(false);
-            if (sheet) sheet.classList.remove('sa-split-active', 'sa-announcement-mode-active');
+            if (sheet) sheet.classList.remove('sa-split-active', 'sa-in-announcement', 'sa-chat-no-peer', 'sa-announcement-mode-active');
+            const bannerProjSel = document.getElementById('saBannerProjectSelect');
+            if (bannerProjSel) bannerProjSel.style.display = 'none';
             if (topHeader) topHeader.style.display = 'none';
             if (splitWs) splitWs.style.display = 'none';
             if (stdHeader) stdHeader.style.display = 'block';
@@ -132,6 +134,10 @@
 
         if (saActiveMainTab === 'announcement') {
             ensureChatNodesInHost(false);
+            if (sheet) {
+                sheet.classList.add('sa-in-announcement');
+                sheet.classList.remove('sa-chat-no-peer');
+            }
             if (annRight) annRight.style.display = 'flex';
             if (chatHost) chatHost.style.display = 'none';
             if (chatFilters) chatFilters.style.display = 'none';
@@ -158,24 +164,29 @@
             renderSaSidebarChannels();
         } else {
             ensureChatNodesInHost(true);
+            if (sheet) sheet.classList.remove('sa-in-announcement');
             if (annRight) annRight.style.display = 'none';
             if (chatHost) chatHost.style.display = 'flex';
-            if (chatFilters) chatFilters.style.display = 'flex';
+            if (chatFilters) chatFilters.style.display = 'none';
+            const chatPeers = (chatMeta && chatMeta.groups && chatMeta.groups.admin_staff) ? chatMeta.groups.admin_staff : (chatMeta?.admins || []);
             if (sidebarHeading) {
                 sidebarHeading.innerHTML = `
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#7A1C1C" stroke-width="2.1">
                         <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
                     </svg>
-                    <span>Direct Chats (${escapeHtml(GROUP_LABELS[selectedGroupKey] || 'Admin and Staff')})</span>
+                    <span>Direct Chats (${chatPeers.length})</span>
                 `;
             }
             const hasPeer = selectedPeerId !== null && !Number.isNaN(Number(selectedPeerId));
+            if (sheet) sheet.classList.toggle('sa-chat-no-peer', !hasPeer);
             if (chatEmpty) chatEmpty.style.display = hasPeer ? 'none' : 'flex';
             if (topicBanner) topicBanner.style.display = hasPeer ? 'flex' : 'none';
             if (msgContainer) msgContainer.style.display = hasPeer ? 'block' : 'none';
             if (composerBar) composerBar.style.display = hasPeer ? 'block' : 'none';
-            const peers = (chatMeta && chatMeta.groups && chatMeta.groups[selectedGroupKey]) ? chatMeta.groups[selectedGroupKey] : [];
-            renderAdminPeers(peers, currentUserId);
+            const bannerProjSel = document.getElementById('saBannerProjectSelect');
+            if (bannerProjSel) bannerProjSel.style.display = hasPeer ? 'inline-block' : 'none';
+            renderAdminPeers(chatPeers, currentUserId);
+            updateTopicBanner();
         }
     }
 
@@ -431,14 +442,14 @@
                 const initials = admin.initials || (admin.name ? admin.name.substring(0, 2).toUpperCase() : 'AD');
                 const isSuper = Boolean(admin.is_super_admin || admin.ring_color === 'gold' || String(admin.name || '').toLowerCase().includes('sunil rane'));
                 return `
-                    <button type="button" class="sa-sidebar-item admin-peer-pill ${isSelected ? 'is-active' : ''}" data-peer-id="${admin.id}" onclick="selectAdminPeer(${admin.id})">
-                        <span class="peer-avatar-wrap ${isSuper ? 'is-super-admin-gold' : ''}" style="width:34px;height:34px;flex-shrink:0;">
+                    <button type="button" class="sa-sidebar-item sa-member-card ${isSelected ? 'is-active' : ''}" data-peer-id="${admin.id}" onclick="selectAdminPeer(${admin.id})">
+                        <span class="peer-avatar-wrap ${isSuper ? 'is-super-admin-gold' : ''}" style="width:36px;height:36px;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;">
                             ${admin.avatar_img
                                 ? `<img src="${admin.avatar_img}" alt="${escapeHtml(admin.name)}" class="peer-avatar-img">`
-                                : `<div class="peer-avatar-initials avatar-${admin.avatar_color || 'blue'}">${initials}</div>`}
+                                : `<div class="peer-avatar-initials avatar-${admin.avatar_color || 'blue'}" style="display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#FFFFFF;">${initials}</div>`}
                         </span>
                         <span style="flex:1;min-width:0;text-align:left;">
-                            <span style="display:block;font-size:12.5px;font-weight:700;color:#0F172A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(admin.name)}</span>
+                            <span style="display:block;font-size:13px;font-weight:700;color:#0F172A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(admin.name)}</span>
                             <span style="display:block;font-size:11px;color:#64748B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(admin.designation || admin.role || '')}</span>
                         </span>
                         <span class="sa-item-chevron">&rsaquo;</span>
@@ -519,7 +530,9 @@
             html += `<option value="${p.id}" ${isSel ? 'selected' : ''}>${escapeHtml(p.title)}${dept} (${p.stage})</option>`;
         });
 
-        select.innerHTML = html;
+        if (select) select.innerHTML = html;
+        const bannerProjSel = document.getElementById('saBannerProjectSelect');
+        if (bannerProjSel) bannerProjSel.innerHTML = html;
         updateTopicBanner();
     }
 
@@ -528,6 +541,10 @@
      */
     window.handleAdminChatProjectChange = async function (projId) {
         selectedProjectId = parseInt(projId, 10);
+        const select = document.getElementById('adminChatProjectSelect');
+        const bannerProjSel = document.getElementById('saBannerProjectSelect');
+        if (select) select.value = String(selectedProjectId);
+        if (bannerProjSel) bannerProjSel.value = String(selectedProjectId);
         updateTopicBanner();
         stopCurrentAudioPlayback();
         await loadAdminChatMessages();
@@ -539,14 +556,27 @@
     function updateTopicBanner() {
         if (!chatMeta || !chatMeta.projects) return;
         const p = chatMeta.projects.find(x => parseInt(x.id, 10) === parseInt(selectedProjectId, 10));
-        if (p) {
-            const titleEl = document.getElementById('adminChatTopicTitle');
-            const stageEl = document.getElementById('adminChatTopicStage');
-            if (titleEl) titleEl.textContent = p.title;
-            if (stageEl) {
-                stageEl.textContent = p.stage;
-                stageEl.className = `topic-stage-pill stage-${(p.stage || '').toLowerCase().replace(/[\s-]/g, '')}`;
+        const titleEl = document.getElementById('adminChatTopicTitle');
+        const prefixEl = document.getElementById('adminChatTopicPrefix');
+        const stageEl = document.getElementById('adminChatTopicStage');
+
+        if (isSuperAdminMode && saActiveMainTab === 'chat') {
+            const allPeers = (chatMeta.groups && chatMeta.groups.admin_staff) ? chatMeta.groups.admin_staff : (chatMeta.admins || []);
+            const peer = allPeers.find(a => parseInt(a.id, 10) === parseInt(selectedPeerId, 10));
+            if (prefixEl) prefixEl.textContent = peer ? 'CHAT WITH:' : 'PROJECT:';
+            if (titleEl) {
+                titleEl.textContent = peer
+                    ? `${peer.name}${peer.designation ? ' • ' + peer.designation : ''}`
+                    : (p ? p.title : 'Select Member');
             }
+        } else {
+            if (prefixEl) prefixEl.textContent = 'PROJECT:';
+            if (titleEl && p) titleEl.textContent = p.title;
+        }
+
+        if (p && stageEl) {
+            stageEl.textContent = p.stage;
+            stageEl.className = `topic-stage-pill stage-${(p.stage || '').toLowerCase().replace(/[\s-]/g, '')}`;
         }
     }
 

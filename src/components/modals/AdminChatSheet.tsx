@@ -55,35 +55,6 @@ export default function AdminChatSheet() {
             <div id="saSidebarHeading" style={{ display: 'flex', alignItems: 'center', gap: '7px', fontSize: '13.5px', fontWeight: 700, color: '#0F172A' }}>
               <span>Announcement Channels (4)</span>
             </div>
-
-            {/* Group filter + Search (Shown in Chat tab) */}
-            <div id="saSidebarChatFilters" style={{ display: 'none', flexDirection: 'column', gap: '7px' }}>
-              <select
-                id="adminChatGroupSelect"
-                className="admin-proj-select"
-                defaultValue="admin_staff"
-                onChange={(e) => callWin('handleSuperAdminGroupChange', e.target.value)}
-                style={{ width: '100%', height: '32px', fontSize: '12px', fontWeight: 600, borderRadius: '8px', border: '1px solid #CBD5E1', padding: '2px 8px' }}
-              >
-                <option value="admin_staff">Admin and Staff</option>
-                <option value="faculty">Faculty</option>
-                <option value="council">Council</option>
-                <option value="students">Students</option>
-              </select>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: '8px', padding: '0 9px', height: '31px' }}>
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#64748B" strokeWidth="2.2">
-                  <circle cx="11" cy="11" r="8"></circle>
-                  <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                </svg>
-                <input
-                  id="saPeerSearchInput"
-                  type="text"
-                  placeholder="Search member..."
-                  onInput={(e) => callWin('handleSuperAdminPeerSearch', (e.target as HTMLInputElement).value)}
-                  style={{ border: 'none', outline: 'none', background: 'transparent', fontSize: '12px', width: '100%', color: '#0F172A' }}
-                />
-              </div>
-            </div>
           </div>
 
           <div id="saSidebarList" className="scrollable" style={{ flex: 1, overflowY: 'auto', padding: '8px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
@@ -231,13 +202,34 @@ export default function AdminChatSheet() {
       </div>
 
       {/* Active Project Topic Indicator Banner */}
-      <div className="admin-chat-topic-banner" id="adminChatTopicBanner" style={{ flexShrink: 0 }}>
-        <div className="topic-left">
+      <div className="admin-chat-topic-banner" id="adminChatTopicBanner" style={{ flexShrink: 0, justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap' }}>
+        <div className="topic-left" id="saSelectedPeerHeader" style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
           <span className="topic-indicator-dot"></span>
-          <span className="topic-label">PROJECT:</span>
+          <span className="topic-label" id="adminChatTopicPrefix">PROJECT:</span>
           <span className="topic-project-title" id="adminChatTopicTitle">EcoCharge AI - Smart EV Fleet Management</span>
         </div>
-        <span className="topic-stage-pill" id="adminChatTopicStage">Approved</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+          <select
+            id="saBannerProjectSelect"
+            className="admin-proj-select"
+            onChange={(e) => callWin('handleAdminChatProjectChange', e.target.value)}
+            style={{
+              display: 'none',
+              height: '30px',
+              padding: '2px 24px 2px 10px',
+              fontSize: '12px',
+              fontWeight: 600,
+              borderRadius: '8px',
+              border: '1px solid #CBD5E1',
+              backgroundColor: '#FFFFFF',
+              color: '#0F172A',
+              maxWidth: '250px',
+            }}
+          >
+            {/* Populated dynamically via JS */}
+          </select>
+          <span className="topic-stage-pill" id="adminChatTopicStage">Approved</span>
+        </div>
       </div>
 
       {/* Chat Messages Scroll Container */}

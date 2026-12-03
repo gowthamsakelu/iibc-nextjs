@@ -8026,19 +8026,38 @@
   border-top: 6px solid #7A1C1C;
 }
 
+#saSidebarList button.sa-sidebar-item,
 .sa-sidebar-item {
-  width: 100%;
-  display: flex;
-  align-items: center;
+  width: 100% !important;
+  height: auto !important;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
   gap: 10px;
-  padding: 9px 10px;
+  padding: 9px 11px !important;
   border-radius: 10px;
-  border: 1px solid transparent;
+  border: 1px solid #F1F5F9;
   background: #FFFFFF;
   color: #1E293B;
   cursor: pointer;
-  text-align: left;
+  text-align: left !important;
   transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+#desktopChatModalOverlay #adminChatSheet.sa-split-active.sa-in-announcement #adminChatTopicBanner,
+#desktopChatModalOverlay #adminChatSheet.sa-split-active.sa-in-announcement #adminChatMessagesContainer,
+#desktopChatModalOverlay #adminChatSheet.sa-split-active.sa-in-announcement #adminChatComposerBar,
+#adminChatSheet.sa-split-active.sa-in-announcement #adminChatTopicBanner,
+#adminChatSheet.sa-split-active.sa-in-announcement #adminChatMessagesContainer,
+#adminChatSheet.sa-split-active.sa-in-announcement #adminChatComposerBar,
+#desktopChatModalOverlay #adminChatSheet.sa-chat-no-peer #adminChatTopicBanner,
+#desktopChatModalOverlay #adminChatSheet.sa-chat-no-peer #adminChatMessagesContainer,
+#desktopChatModalOverlay #adminChatSheet.sa-chat-no-peer #adminChatComposerBar,
+#adminChatSheet.sa-chat-no-peer #adminChatTopicBanner,
+#adminChatSheet.sa-chat-no-peer #adminChatMessagesContainer,
+#adminChatSheet.sa-chat-no-peer #adminChatComposerBar {
+  display: none !important;
 }
 
 .sa-sidebar-item:hover {
