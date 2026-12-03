@@ -558,19 +558,37 @@
         const p = chatMeta.projects.find(x => parseInt(x.id, 10) === parseInt(selectedProjectId, 10));
         const titleEl = document.getElementById('adminChatTopicTitle');
         const prefixEl = document.getElementById('adminChatTopicPrefix');
+        const dotEl = document.getElementById('adminChatTopicDot');
+        const avatarWrap = document.getElementById('saChatHeaderAvatarWrap');
+        const avatarInner = document.getElementById('saChatHeaderAvatarInner');
+        const onlineText = document.getElementById('saChatHeaderOnlineText');
         const stageEl = document.getElementById('adminChatTopicStage');
 
         if (isSuperAdminMode && saActiveMainTab === 'chat') {
             const allPeers = (chatMeta.groups && chatMeta.groups.admin_staff) ? chatMeta.groups.admin_staff : (chatMeta.admins || []);
             const peer = allPeers.find(a => parseInt(a.id, 10) === parseInt(selectedPeerId, 10));
-            if (prefixEl) prefixEl.textContent = peer ? 'CHAT WITH:' : 'PROJECT:';
+            if (prefixEl) prefixEl.style.display = 'none';
+            if (dotEl) dotEl.style.display = 'none';
+            if (onlineText) onlineText.style.display = peer ? 'block' : 'none';
+            if (avatarWrap) avatarWrap.style.display = peer ? 'block' : 'none';
+            if (peer && avatarInner) {
+                const isSuper = Boolean(peer.is_super_admin || peer.ring_color === 'gold' || String(peer.name || '').toLowerCase().includes('sunil rane'));
+                avatarInner.style.border = isSuper ? '2px solid #D4AF37' : 'none';
+                if (peer.avatar_img) {
+                    avatarInner.innerHTML = `<img src="${peer.avatar_img}" alt="${escapeHtml(peer.name)}" style="width:100%;height:100%;object-fit:cover;display:block;">`;
+                } else {
+                    const initials = peer.initials || (peer.name ? peer.name.substring(0, 2).toUpperCase() : 'AD');
+                    avatarInner.textContent = initials;
+                }
+            }
             if (titleEl) {
-                titleEl.textContent = peer
-                    ? `${peer.name}${peer.designation ? ' • ' + peer.designation : ''}`
-                    : (p ? p.title : 'Select Member');
+                titleEl.textContent = peer ? peer.name : (p ? p.title : 'Select Member');
             }
         } else {
-            if (prefixEl) prefixEl.textContent = 'PROJECT:';
+            if (prefixEl) { prefixEl.style.display = 'inline'; prefixEl.textContent = 'PROJECT:'; }
+            if (dotEl) dotEl.style.display = 'inline-block';
+            if (onlineText) onlineText.style.display = 'none';
+            if (avatarWrap) avatarWrap.style.display = 'none';
             if (titleEl && p) titleEl.textContent = p.title;
         }
 

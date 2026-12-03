@@ -85,8 +85,8 @@ export async function GET() {
       u.role.toLowerCase().includes('super admin') ||
       u.emp_id === 'IIBC_SUPERADMIN'
   );
-  const opsUser = findUser((u) => u.name.toLowerCase().includes('operations'));
-  const iibcUser = findUser((u) => u.name.toLowerCase().includes('iibc'));
+  const anandUser = findUser((u) => u.name.toLowerCase().includes('anand'));
+  const sudhakarUser = findUser((u) => u.name.toLowerCase().includes('sudhakar'));
   const financeUser = findUser((u) => u.name.toLowerCase().includes('finance'));
 
   const coreAdminStaff: DirectoryChannel[] = [
@@ -94,7 +94,7 @@ export async function GET() {
       id: sunilRaneUser ? Number(sunilRaneUser.id) : -101,
       name: 'Shree Sunil Rane',
       role: 'Super Admin',
-      designation: 'Super Admin • Founder & Chancellor',
+      designation: 'Super Admin',
       initials: 'SR',
       avatar_color: 'gold',
       avatar_img: (sunilRaneUser && resolveAvatar(sunilRaneUser)) || '/assets/images/atharva_university_logo.jpg',
@@ -102,29 +102,29 @@ export async function GET() {
       ring_color: 'gold',
     },
     {
-      id: opsUser ? Number(opsUser.id) : -104,
-      name: 'Operations',
-      role: 'Staff & Operations',
-      designation: 'Incubation Operations',
-      initials: 'OP',
-      avatar_color: 'blue',
-      avatar_img: (opsUser && resolveAvatar(opsUser)) || null,
+      id: anandUser ? Number(anandUser.id) : -106,
+      name: 'Anand Barai (IIBC)',
+      role: 'IIBC',
+      designation: 'IIBC',
+      initials: 'AB',
+      avatar_color: 'maroon',
+      avatar_img: (anandUser && resolveAvatar(anandUser)) || null,
     },
     {
-      id: iibcUser ? Number(iibcUser.id) : -105,
-      name: 'IIBC',
-      role: 'Core Cell',
-      designation: 'Innovation & Incubation Cell',
-      initials: 'II',
-      avatar_color: 'maroon',
-      avatar_img: (iibcUser && resolveAvatar(iibcUser)) || '/assets/images/iibc_logo.png',
+      id: sudhakarUser ? Number(sudhakarUser.id) : -107,
+      name: 'Sudhakar Jadhav (T&PO)',
+      role: 'T&PO',
+      designation: 'T&PO',
+      initials: 'SJ',
+      avatar_color: 'blue',
+      avatar_img: (sudhakarUser && resolveAvatar(sudhakarUser)) || null,
     },
     {
       id: financeUser ? Number(financeUser.id) : -103,
-      name: 'Finance',
-      role: 'Finance Desk',
-      designation: 'Finance & Grants',
-      initials: 'FN',
+      name: 'Finance & Funding',
+      role: 'Finance and Funding',
+      designation: 'Finance and Funding',
+      initials: 'FF',
       avatar_color: 'emerald',
       avatar_img: (financeUser && resolveAvatar(financeUser)) || null,
     },

@@ -64,11 +64,13 @@ export async function POST(req: NextRequest) {
   }
 
   const VIRTUAL_CHANNELS: Record<number, string> = {
-    [-101]: 'Super Admin',
+    [-101]: 'Shree Sunil Rane',
     [-102]: 'Rane Sir',
-    [-103]: 'Finance',
+    [-103]: 'Finance & Funding',
     [-104]: 'Operations',
     [-105]: 'IIBC',
+    [-106]: 'Anand Barai (IIBC)',
+    [-107]: 'Sudhakar Jadhav (T&PO)',
   };
 
   const receiver =

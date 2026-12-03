@@ -201,12 +201,22 @@ export default function AdminChatSheet() {
         </div>
       </div>
 
-      {/* Active Project Topic Indicator Banner */}
-      <div className="admin-chat-topic-banner" id="adminChatTopicBanner" style={{ flexShrink: 0, justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap' }}>
-        <div className="topic-left" id="saSelectedPeerHeader" style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
-          <span className="topic-indicator-dot"></span>
-          <span className="topic-label" id="adminChatTopicPrefix">PROJECT:</span>
-          <span className="topic-project-title" id="adminChatTopicTitle">EcoCharge AI - Smart EV Fleet Management</span>
+      {/* Active Chat / Project Header Banner */}
+      <div className="admin-chat-topic-banner" id="adminChatTopicBanner" style={{ flexShrink: 0, justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap', background: '#FFFFFF', borderBottom: '1px solid #F1F5F9', padding: '10px 16px' }}>
+        <div className="topic-left" id="saSelectedPeerHeader" style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+          {/* Clean Img-1 style Avatar + Online dot + Name + Online */}
+          <div id="saChatHeaderAvatarWrap" style={{ position: 'relative', width: '38px', height: '38px', flexShrink: 0, display: 'none' }}>
+            <div id="saChatHeaderAvatarInner" style={{ width: '100%', height: '100%', borderRadius: '50%', overflow: 'hidden', background: '#FCE7F3', color: '#7A1C1C', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: '13px' }}>AB</div>
+            <span style={{ position: 'absolute', bottom: '0px', right: '0px', width: '10px', height: '10px', borderRadius: '50%', background: '#10B981', border: '2px solid #FFFFFF' }}></span>
+          </div>
+          <div style={{ minWidth: 0 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <span className="topic-indicator-dot" id="adminChatTopicDot"></span>
+              <span className="topic-label" id="adminChatTopicPrefix">PROJECT:</span>
+              <span className="topic-project-title" id="adminChatTopicTitle" style={{ fontSize: '14px', fontWeight: 700, color: '#0F172A' }}>EcoCharge AI - Smart EV Fleet Management</span>
+            </div>
+            <span id="saChatHeaderOnlineText" style={{ display: 'none', fontSize: '12px', color: '#64748B', fontWeight: 500 }}>Online</span>
+          </div>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
           <select
@@ -215,8 +225,8 @@ export default function AdminChatSheet() {
             onChange={(e) => callWin('handleAdminChatProjectChange', e.target.value)}
             style={{
               display: 'none',
-              height: '30px',
-              padding: '2px 24px 2px 10px',
+              height: '32px',
+              padding: '2px 26px 2px 10px',
               fontSize: '12px',
               fontWeight: 600,
               borderRadius: '8px',
