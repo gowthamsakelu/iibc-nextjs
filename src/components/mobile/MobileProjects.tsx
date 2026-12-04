@@ -900,8 +900,9 @@ export default function MobileProjects({
       <button
         type="button"
         className="fab-apply-btn"
-        onClick={() => win.SheetManager?.open('addProjectOptionsSheet')}
+        onClick={() => (window as unknown as { SheetManager?: { open: (id: string) => void } }).SheetManager?.open('addProjectOptionsSheet')}
         title="Add / Apply Project"
+        style={{ touchAction: 'manipulation' }}
       >
         <svg
           width="18"

@@ -238,6 +238,13 @@ const SheetManager = {
     MobileSelectPicker.init();
 });
 
+if (typeof window !== 'undefined') {
+    window.SheetManager = SheetManager;
+    if (typeof MobileSelectPicker !== 'undefined') {
+        window.MobileSelectPicker = MobileSelectPicker;
+    }
+}
+
 /**
  * Wraps select elements across the entire page with dedicated down-arrow buttons
  */
