@@ -8106,13 +8106,42 @@
 }
 
 @media (max-width: 1023px) {
+  #saTopModeHeader {
+    padding: 10px 12px 8px !important;
+  }
+
+  .sa-mode-tab-btn {
+    height: 36px;
+    font-size: 12.5px;
+  }
+
   #saSplitWorkspace {
     flex-direction: column !important;
-    padding: 10px 12px !important;
+    padding: 8px 10px !important;
+    gap: 8px !important;
+    overflow: hidden !important;
   }
 
   #saSplitSidebar {
     width: 100% !important;
-    max-height: 210px !important;
+    max-height: 165px !important;
+    flex-shrink: 0 !important;
+  }
+
+  #saSplitMainPane {
+    flex: 1 1 0 !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+  }
+
+  #adminChatSheet.sa-split-active #adminChatTopicBanner {
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+    padding: 8px 12px !important;
+  }
+
+  #adminChatSheet.sa-split-active #saBannerProjectSelect {
+    width: 100% !important;
+    max-width: 100% !important;
   }
 }

@@ -20,9 +20,9 @@ async function ensureAnnouncementsTable() {
       approved_by_name VARCHAR(150),
       approved_at TIMESTAMP,
       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    );
-    ALTER TABLE announcements ADD COLUMN IF NOT EXISTS target_group VARCHAR(50) DEFAULT 'all';
+    )
   `);
+  await execute(`ALTER TABLE announcements ADD COLUMN IF NOT EXISTS target_group VARCHAR(50) DEFAULT 'all'`).catch(() => {});
   announcementsSchemaReady = true;
 }
 
@@ -59,6 +59,8 @@ export async function GET(req: NextRequest) {
     groupFilterSql = creator
       ? `AND COALESCE(target_group, 'all') IN ('all', 'faculty', 'council')`
       : `AND COALESCE(target_group, 'all') IN ('all', 'faculty')`;
+  } else if (String(user.role || '').toLowerCase().trim() === 'staff') {
+    groupFilterSql = `AND COALESCE(target_group, 'all') IN ('all', 'admin_staff')`;
   }
 
     const rows =

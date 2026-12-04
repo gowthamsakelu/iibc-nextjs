@@ -865,8 +865,8 @@ export default function MobileProjects({
         )}
       </main>
 
-      {/* Floating Message / Discussion Button (Hidden for Student login) */}
-      {!isStudentUser && (
+      {/* Floating Message / Discussion Button (Admin & Super Admin only) */}
+      {isAdminUser && (
         <button
           type="button"
           className="fab-admin-chat-btn"

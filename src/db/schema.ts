@@ -414,21 +414,31 @@ CREATE INDEX IF NOT EXISTS idx_announcements_status ON announcements(status, cre
 `;
 
 export async function ensureSchema(pool: Pool): Promise<void> {
-  await pool.query(SCHEMA_SQL);
-  await pool.query(`
-    ALTER TABLE team_members ADD COLUMN IF NOT EXISTS phone VARCHAR(50);
-    ALTER TABLE team_members ADD COLUMN IF NOT EXISTS academic_year VARCHAR(50);
-    ALTER TABLE team_members ADD COLUMN IF NOT EXISTS batch VARCHAR(50);
-    ALTER TABLE team_members ADD COLUMN IF NOT EXISTS roll_number VARCHAR(50);
-    ALTER TABLE team_members ADD COLUMN IF NOT EXISTS student_id VARCHAR(50);
-    ALTER TABLE team_members ADD COLUMN IF NOT EXISTS class VARCHAR(100);
-    ALTER TABLE team_members ADD COLUMN IF NOT EXISTS course VARCHAR(100);
-    ALTER TABLE registration_documents ADD COLUMN IF NOT EXISTS file_data TEXT;
-    ALTER TABLE evaluations ADD COLUMN IF NOT EXISTS evaluator_name VARCHAR(150);
-    ALTER TABLE evaluations ADD COLUMN IF NOT EXISTS scores_json JSONB DEFAULT '[]'::jsonb;
-    ALTER TABLE projects ADD COLUMN IF NOT EXISTS class_teacher VARCHAR(150);
-    ALTER TABLE announcements ADD COLUMN IF NOT EXISTS target_group VARCHAR(50) DEFAULT 'all';
-  `).catch(() => {});
+  const statements = SCHEMA_SQL.split(';')
+    .map((s) => s.trim())
+    .filter((s) => s.length > 0);
+  for (const stmt of statements) {
+    await pool.query(stmt);
+  }
+
+  const alterStatements = [
+    'ALTER TABLE team_members ADD COLUMN IF NOT EXISTS phone VARCHAR(50)',
+    'ALTER TABLE team_members ADD COLUMN IF NOT EXISTS academic_year VARCHAR(50)',
+    'ALTER TABLE team_members ADD COLUMN IF NOT EXISTS batch VARCHAR(50)',
+    'ALTER TABLE team_members ADD COLUMN IF NOT EXISTS roll_number VARCHAR(50)',
+    'ALTER TABLE team_members ADD COLUMN IF NOT EXISTS student_id VARCHAR(50)',
+    'ALTER TABLE team_members ADD COLUMN IF NOT EXISTS class VARCHAR(100)',
+    'ALTER TABLE team_members ADD COLUMN IF NOT EXISTS course VARCHAR(100)',
+    'ALTER TABLE registration_documents ADD COLUMN IF NOT EXISTS file_data TEXT',
+    'ALTER TABLE evaluations ADD COLUMN IF NOT EXISTS evaluator_name VARCHAR(150)',
+    "ALTER TABLE evaluations ADD COLUMN IF NOT EXISTS scores_json JSONB DEFAULT '[]'::jsonb",
+    'ALTER TABLE projects ADD COLUMN IF NOT EXISTS class_teacher VARCHAR(150)',
+    "ALTER TABLE announcements ADD COLUMN IF NOT EXISTS target_group VARCHAR(50) DEFAULT 'all'",
+  ];
+  for (const stmt of alterStatements) {
+    await pool.query(stmt).catch(() => {});
+  }
+
   await pool.query(`
     DO $$ BEGIN
       ALTER TABLE project_registrations ALTER COLUMN ip_address TYPE VARCHAR(255);

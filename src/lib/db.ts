@@ -1,6 +1,8 @@
-import { Pool, PoolClient, QueryResultRow } from '@neondatabase/serverless';
+import { Pool, PoolClient, QueryResultRow, neonConfig } from '@neondatabase/serverless';
 import { ensureSchema } from '@/db/schema';
 import { seedDatabaseIfEmpty } from '@/db/seed';
+
+neonConfig.poolQueryViaFetch = true;
 
 declare global {
   var __neonPool: Pool | undefined;
@@ -82,7 +84,17 @@ export async function execute(
 export async function withTransaction<T>(fn: (client: PoolClient) => Promise<T>): Promise<T> {
   await ensureDbReady();
   const pool = getPool();
-  const client = await pool.connect();
+  let client: PoolClient;
+  try {
+    client = await pool.connect();
+  } catch {
+    // Fallback to HTTP pool.query when WebSocket connect is blocked/unavailable
+    const httpClient = {
+      query: (sql: string, params?: unknown[]) => pool.query(sql, params),
+      release: () => {},
+    } as unknown as PoolClient;
+    return fn(httpClient);
+  }
   try {
     await client.query('BEGIN');
     const result = await fn(client);

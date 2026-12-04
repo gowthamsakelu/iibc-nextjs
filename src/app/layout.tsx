@@ -31,10 +31,10 @@ export default function RootLayout({
         <link rel="stylesheet" href="/assets/css/app.css" />
         <link rel="stylesheet" href="/assets/css/animations.css" />
         <link rel="stylesheet" href="/assets/css/desktop.css" />
-        <script src="/assets/vendor/pdfjs/pdf.min.js" defer />
       </head>
       <body>
         {children}
+        <Script src="/assets/vendor/pdfjs/pdf.min.js" strategy="afterInteractive" />
         <Script id="pdfjs-worker-init" strategy="afterInteractive">
           {`if (window.pdfjsLib) { window.pdfjsLib.GlobalWorkerOptions.workerSrc = '/assets/vendor/pdfjs/pdf.worker.min.js'; }`}
         </Script>
