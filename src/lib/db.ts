@@ -4,6 +4,35 @@ import { seedDatabaseIfEmpty } from '@/db/seed';
 
 neonConfig.poolQueryViaFetch = true;
 
+function isTransientDbError(err: unknown): boolean {
+  const msg = String((err as { message?: string })?.message || err || '').toLowerCase();
+  const code = String((err as { cause?: { code?: string }; code?: string })?.cause?.code || (err as { code?: string })?.code || '').toUpperCase();
+  return (
+    msg.includes('fetch failed') ||
+    msg.includes('connect timeout') ||
+    code === 'UND_ERR_CONNECT_TIMEOUT' ||
+    code === 'ECONNRESET' ||
+    code === 'ETIMEDOUT'
+  );
+}
+
+async function withDbRetry<T>(fn: () => Promise<T>, retries = 2): Promise<T> {
+  let lastErr: unknown;
+  for (let i = 0; i <= retries; i++) {
+    try {
+      return await fn();
+    } catch (err) {
+      lastErr = err;
+      if (i < retries && isTransientDbError(err)) {
+        await new Promise((r) => setTimeout(r, 250 * (i + 1)));
+        continue;
+      }
+      throw err;
+    }
+  }
+  throw lastErr;
+}
+
 declare global {
   var __neonPool: Pool | undefined;
   var __dbInitPromise: Promise<void> | undefined;
@@ -36,14 +65,14 @@ export async function ensureDbReady(): Promise<void> {
   if (!globalThis.__dbInitPromise) {
     globalThis.__dbInitPromise = (async () => {
       const pool = getPool();
-      const check = await pool
-        .query<{ cnt: string }>(
+      const check = await withDbRetry(() =>
+        pool.query<{ cnt: string }>(
           `SELECT COUNT(*)::text AS cnt
            FROM information_schema.tables
            WHERE table_schema = 'public'
              AND table_name IN ('users', 'projects', 'announcements')`
         )
-        .catch(() => null);
+      ).catch(() => null);
       const tableCount = Number(check?.rows?.[0]?.cnt || 0);
       if (tableCount < 3) {
         await ensureSchema(pool);
@@ -66,7 +95,7 @@ export async function query<T extends QueryResultRow = QueryResultRow>(
     await ensureDbReady();
   }
   const pool = getPool();
-  const res = await pool.query<T>(sql, params);
+  const res = await withDbRetry(() => pool.query<T>(sql, params));
   return res.rows;
 }
 
@@ -88,7 +117,7 @@ export async function execute(
     await ensureDbReady();
   }
   const pool = getPool();
-  const res = await pool.query(sql, params);
+  const res = await withDbRetry(() => pool.query(sql, params));
   return res.rowCount ?? 0;
 }
 
