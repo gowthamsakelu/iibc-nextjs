@@ -371,10 +371,51 @@ export async function getProjectDetail(id: number, viewer?: AuthUser | null) {
 
   const project = formatProject(row);
 
-  let criteria = await query(
-    `SELECT * FROM project_evaluation_criteria WHERE project_id = $1 ORDER BY sort_order ASC, id ASC`,
-    [id]
-  );
+  const studentViewer = isStudent(viewer);
+
+  let [criteria, updates, fundingGrants, team, docs, facultyEvaluations] = await Promise.all([
+    query(
+      `SELECT * FROM project_evaluation_criteria WHERE project_id = $1 ORDER BY sort_order ASC, id ASC`,
+      [id]
+    ),
+    query(
+      `SELECT * FROM project_updates WHERE project_id = $1 ORDER BY id DESC`,
+      [id]
+    ),
+    query(
+      `SELECT id, project_id, grant_title, amount_disbursed, milestone, status, disbursed_at
+       FROM funding_grants
+       WHERE project_id = $1
+       ORDER BY id DESC`,
+      [id]
+    ).catch(() => []),
+    query(
+      `SELECT * FROM team_members WHERE project_id = $1 ORDER BY is_lead DESC, id ASC`,
+      [id]
+    ),
+    query(
+      `SELECT id, original_name, stored_filename, file_path, file_size, mime_type, document_type, created_at
+       FROM registration_documents
+       WHERE project_id = $1
+          OR registration_id IN (SELECT id FROM project_registrations WHERE project_id = $1)
+       ORDER BY id DESC`,
+      [id]
+    ),
+    studentViewer
+      ? Promise.resolve([])
+      : query(
+          `SELECT e.id, e.project_id, e.evaluator_id,
+                  COALESCE(e.evaluator_name, u.name, 'Faculty Evaluator') AS evaluator_name,
+                  u.designation AS evaluator_designation,
+                  u.department AS evaluator_department,
+                  e.review_stage, e.review_decision, e.total_score, e.remarks, e.scores_json, e.evaluated_at
+           FROM evaluations e
+           LEFT JOIN users u ON u.id = e.evaluator_id
+           WHERE e.project_id = $1
+           ORDER BY e.evaluated_at DESC, e.id DESC`,
+          [id]
+        ).catch(() => []),
+  ]);
 
   // If project has no criteria rows yet, initialize from template
   if (criteria.length === 0) {
@@ -409,19 +450,6 @@ export async function getProjectDetail(id: number, viewer?: AuthUser | null) {
     }
   }
 
-  const updates = await query(
-    `SELECT * FROM project_updates WHERE project_id = $1 ORDER BY id DESC`,
-    [id]
-  );
-
-  const fundingGrants = await query(
-    `SELECT id, project_id, grant_title, amount_disbursed, milestone, status, disbursed_at
-     FROM funding_grants
-     WHERE project_id = $1
-     ORDER BY id DESC`,
-    [id]
-  ).catch(() => []);
-
   const hasMonetaryAsset =
     Array.isArray(project.allotted_assets) &&
     project.allotted_assets.some((a) => {
@@ -439,22 +467,8 @@ export async function getProjectDetail(id: number, viewer?: AuthUser | null) {
     funding_allocated: fundingAllocated,
   };
 
-  const team = await query(
-    `SELECT * FROM team_members WHERE project_id = $1 ORDER BY is_lead DESC, id ASC`,
-    [id]
-  );
-
-  const docs = await query(
-    `SELECT id, original_name, stored_filename, file_path, file_size, mime_type, document_type, created_at
-     FROM registration_documents
-     WHERE project_id = $1
-        OR registration_id IN (SELECT id FROM project_registrations WHERE project_id = $1)
-     ORDER BY id DESC`,
-    [id]
-  );
-
-  if (!project.class_teacher) {
-    const leadClass = String((team.find((m) => m.is_lead) || team[0])?.class || project.department || '').trim();
+  if (!projectWithFunding.class_teacher) {
+    const leadClass = String((team.find((m) => m.is_lead) || team[0])?.class || projectWithFunding.department || '').trim();
     if (leadClass) {
       const ctRow = await queryOne<{ full_name: string }>(
         `SELECT full_name FROM faculty_registrations
@@ -462,34 +476,18 @@ export async function getProjectDetail(id: number, viewer?: AuthUser | null) {
            AND COALESCE(class_teacher_of, '') <> ''
            AND (LOWER(TRIM(class_teacher_of)) = LOWER(TRIM($1)) OR LOWER(TRIM(department)) = LOWER(TRIM($2)))
          ORDER BY id DESC LIMIT 1`,
-        [leadClass, project.department || '']
+        [leadClass, projectWithFunding.department || '']
       ).catch(() => null);
       if (ctRow?.full_name) {
-        project.class_teacher = ctRow.full_name;
+        projectWithFunding.class_teacher = ctRow.full_name;
       }
     }
   }
 
   if (docs.length > 0) {
-    project.documents = docs;
+    projectWithFunding.documents = docs;
   }
-  applyPitchDeckDoc(project, docs);
-
-  const studentViewer = isStudent(viewer);
-  const facultyEvaluations = studentViewer
-    ? []
-    : await query(
-        `SELECT e.id, e.project_id, e.evaluator_id,
-                COALESCE(e.evaluator_name, u.name, 'Faculty Evaluator') AS evaluator_name,
-                u.designation AS evaluator_designation,
-                u.department AS evaluator_department,
-                e.review_stage, e.review_decision, e.total_score, e.remarks, e.scores_json, e.evaluated_at
-         FROM evaluations e
-         LEFT JOIN users u ON u.id = e.evaluator_id
-         WHERE e.project_id = $1
-         ORDER BY e.evaluated_at DESC, e.id DESC`,
-        [id]
-      ).catch(() => []);
+  applyPitchDeckDoc(projectWithFunding, docs);
 
   const safeUpdates = studentViewer
     ? updates.map((u) => {

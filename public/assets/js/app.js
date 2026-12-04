@@ -1073,6 +1073,16 @@ function initProjectCardClicks() {
  */
 async function openProjectDetails(projectId, initialTab = 'tab-overview') {
     try {
+        const cardEl = document.querySelector(`.project-card[data-id="${projectId}"]`);
+        const previewTitle = cardEl?.querySelector('.project-title')?.textContent?.trim();
+        const headerTitleEl = document.getElementById('detailProjectTitle');
+        if (previewTitle && headerTitleEl) {
+            headerTitleEl.textContent = previewTitle;
+        }
+        if (typeof SheetManager !== 'undefined') {
+            SheetManager.open('projectDetailSheet');
+        }
+
         const res = await fetch(`/api/projects/${projectId}`);
         const data = await res.json();
 
@@ -1102,6 +1112,7 @@ async function openProjectDetails(projectId, initialTab = 'tab-overview') {
         console.error('Error fetching project:', err);
     }
 }
+window.openProjectDetails = openProjectDetails;
 
 /**
  * Helper to get status pill CSS class for any project stage

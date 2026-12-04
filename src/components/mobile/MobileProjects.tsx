@@ -760,8 +760,8 @@ export default function MobileProjects({
                 data-stage={project.stage}
                 data-review-decision={(project.review_decision ?? '').toLowerCase()}
                 data-archived={isArchived ? '1' : '0'}
-                onClick={() => win.openProjectDetails?.(project.id)}
-                style={{ cursor: 'pointer', display: isHidden ? 'none' : undefined }}
+                onClick={() => (window as unknown as { openProjectDetails?: (id: number) => void }).openProjectDetails?.(project.id)}
+                style={{ cursor: 'pointer', touchAction: 'manipulation', display: isHidden ? 'none' : undefined }}
               >
                 {/* Left Column: Avatar + Checkbox below */}
                 <div className="row-lead-col">
@@ -786,7 +786,13 @@ export default function MobileProjects({
                 </div>
 
                 {/* Middle Column: Title + Category, Tagline, User meta, Calendar meta */}
-                <div className="card-info-col" onClick={() => win.openProjectDetails?.(project.id)}>
+                <div
+                  className="card-info-col"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    (window as unknown as { openProjectDetails?: (id: number) => void }).openProjectDetails?.(project.id);
+                  }}
+                >
                   <div className="row-name-line">
                     <h3 className="card-title project-title">{project.title}</h3>
                     <span className={`card-type-badge ${badgeInfo.className}`}>{badgeInfo.label}</span>
