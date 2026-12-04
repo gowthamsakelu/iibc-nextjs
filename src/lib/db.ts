@@ -36,8 +36,19 @@ export async function ensureDbReady(): Promise<void> {
   if (!globalThis.__dbInitPromise) {
     globalThis.__dbInitPromise = (async () => {
       const pool = getPool();
-      await ensureSchema(pool);
-      await seedDatabaseIfEmpty(pool);
+      const check = await pool
+        .query<{ cnt: string }>(
+          `SELECT COUNT(*)::text AS cnt
+           FROM information_schema.tables
+           WHERE table_schema = 'public'
+             AND table_name IN ('users', 'projects', 'announcements')`
+        )
+        .catch(() => null);
+      const tableCount = Number(check?.rows?.[0]?.cnt || 0);
+      if (tableCount < 3) {
+        await ensureSchema(pool);
+        await seedDatabaseIfEmpty(pool);
+      }
     })().catch((err) => {
       globalThis.__dbInitPromise = undefined;
       throw err;
