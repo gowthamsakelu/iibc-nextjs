@@ -1446,7 +1446,7 @@ export default function MobileUsers({ initialUsers, counts }: MobileUsersProps) 
           >
             <img
               id="udAvatarImg"
-              src={activeUserData?.avatar_img || ''}
+              src={activeUserData?.avatar_img || undefined}
               alt=""
               className="user-detail-avatar-img"
               style={{ display: activeUserData?.avatar_img ? 'block' : 'none' }}
@@ -2164,7 +2164,7 @@ export default function MobileUsers({ initialUsers, counts }: MobileUsersProps) 
                       <div className="permission-feature-name">{f.label}</div>
                       {PERMISSION_ACTIONS.map((act) => (
                         <div key={act} className="permission-toggle-cell">
-                          <label className="switch-toggle">
+                          <label className="switch-toggle" style={{ touchAction: 'manipulation', cursor: 'pointer' }}>
                             <input
                               type="checkbox"
                               data-mod={group.mod}

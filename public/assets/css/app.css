@@ -5501,20 +5501,23 @@ body.selection-active .btn-card-menu,
 .permission-matrix-wrap {
     border: 1px solid #E2E8F0;
     border-radius: 12px;
-    overflow: hidden;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
     background: #FFFFFF;
 }
 
 .permission-grid-header {
     display: grid;
-    grid-template-columns: 140px repeat(5, 1fr);
+    grid-template-columns: minmax(104px, 1.4fr) repeat(5, minmax(38px, 1fr));
+    min-width: 304px;
     background: #F8FAFC;
     border-bottom: 1px solid #E2E8F0;
-    padding: 9px 10px;
-    font-size: 9.5px;
+    padding: 9px 8px;
+    font-size: 9px;
     font-weight: 700;
     color: #64748B;
-    letter-spacing: 0.5px;
+    letter-spacing: 0.4px;
     text-transform: uppercase;
 }
 
@@ -5535,9 +5538,10 @@ body.selection-active .btn-card-menu,
 
 .permission-feature-row {
     display: grid;
-    grid-template-columns: 140px repeat(5, 1fr);
+    grid-template-columns: minmax(104px, 1.4fr) repeat(5, minmax(38px, 1fr));
+    min-width: 304px;
     align-items: center;
-    padding: 7px 10px;
+    padding: 7px 8px;
     border-bottom: 1px solid #F1F5F9;
 }
 
