@@ -93,7 +93,7 @@ function LoginFormInner() {
       style={{
         margin: 0,
         minHeight: '100vh',
-        background: 'linear-gradient(135deg, #FBF6F3 0%, #F4ECE7 50%, #FFFFFF 100%)',
+        background: '#FFFFFF',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',

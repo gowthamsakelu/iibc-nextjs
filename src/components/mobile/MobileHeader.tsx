@@ -21,8 +21,8 @@ export default function MobileHeader({
   headerUserInitials,
 }: MobileHeaderProps) {
   const resolvedTotal = counts?.All ?? totalCount ?? 36;
-  const resolvedTitle = pageTitle ?? 'Atharva University Mumbai';
-  const resolvedSubtitle = pageSubtitle ?? 'powered by IIBC';
+  const resolvedTitle = 'Atharva University Mumbai';
+  const resolvedSubtitle = 'Powered By IIBC';
   const resolvedInitials = user?.avatar_initials ?? headerUserInitials ?? 'AB';
   const roleLower = (user?.role || '').toLowerCase().trim();
   const isAdminUser =

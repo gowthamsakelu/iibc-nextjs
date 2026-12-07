@@ -313,7 +313,93 @@ function showCategoryView(viewName) {
     if (staffView) staffView.style.display = (viewName === 'staff') ? 'flex' : 'none';
 }
 
-function openCategorySubmenu(type, e) {
+let mobileFacultyDirectoryList = [];
+
+async function loadMobileFacultyDirectoryData() {
+    try {
+        const res = await fetch('/api/faculty-registration', { cache: 'no-store' });
+        const data = await res.json();
+        if (data && data.success && Array.isArray(data.faculty)) {
+            mobileFacultyDirectoryList = data.faculty.filter(f => (f.status || 'Active') === 'Active');
+            return;
+        }
+    } catch {
+        // fallback below
+    }
+    try {
+        const res = await fetch('/api/mentors', { cache: 'no-store' });
+        const data = await res.json();
+        if (data && data.success && Array.isArray(data.mentors)) {
+            mobileFacultyDirectoryList = data.mentors.map(m => ({
+                full_name: m.name,
+                designation: m.designation || m.role || 'Faculty',
+                department: m.department || '',
+                photo_data: m.avatar_img || null,
+            }));
+        }
+    } catch {
+        mobileFacultyDirectoryList = [];
+    }
+}
+
+function renderMobileFacultySubmenuItems(query = '') {
+    const listEl = document.getElementById('categoryStaffListContainer');
+    if (!listEl) return;
+
+    const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    const q = String(query || '').trim().toLowerCase();
+    const list = Array.isArray(mobileFacultyDirectoryList) ? mobileFacultyDirectoryList : [];
+    const filtered = q
+        ? list.filter((f) =>
+            String(f.full_name || '').toLowerCase().includes(q) ||
+            String(f.designation || '').toLowerCase().includes(q) ||
+            String(f.department || '').toLowerCase().includes(q)
+        )
+        : list;
+
+    let html = '';
+    if (!q || 'all faculty'.includes(q)) {
+        const isAllActive = !currentActiveStaff;
+        html += `
+            <button type="button" class="category-dropdown-item${isAllActive ? ' active' : ''}" data-staff="" onclick="selectStaffOption('')" style="display:flex;align-items:center;gap:9px;">
+                <span style="width:26px;height:26px;min-width:26px;border-radius:50%;background:#F1F5F9;border:1px solid #CBD5E1;color:#475569;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;">All</span>
+                <span style="font-weight:600;">All Faculty</span>
+            </button>
+        `;
+    }
+
+    if (filtered.length === 0) {
+        html += `<div style="padding:12px 10px;font-size:12px;color:#64748B;text-align:center;">No matching faculty found</div>`;
+    } else {
+        html += filtered.map((f) => {
+            const name = String(f.full_name || '').trim();
+            const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('') || 'FC';
+            const isActive = currentActiveStaff && currentActiveStaff.toLowerCase() === name.toLowerCase();
+            const sub = f.department || f.designation || '';
+            const safeArg = name.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+            const avatarHtml = f.photo_data
+                ? `<img src="${esc(f.photo_data)}" alt="${esc(name)}" style="width:100%;height:100%;object-fit:cover;object-position:center 20%;display:block;" />`
+                : `<span>${esc(initials)}</span>`;
+            return `
+                <button type="button" class="category-dropdown-item${isActive ? ' active' : ''}" data-staff="${esc(name)}" onclick="selectStaffOption('${safeArg}')" style="display:flex;align-items:center;gap:9px;">
+                    <span style="width:26px;height:26px;min-width:26px;border-radius:50%;overflow:hidden;background:#FEF2F2;border:1px solid #FECACA;color:#7B1113;display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;">${avatarHtml}</span>
+                    <span style="flex:1;min-width:0;text-align:left;">
+                        <span style="display:block;font-size:12.5px;font-weight:600;color:#0F172A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(name)}</span>
+                        ${sub ? `<span style="display:block;font-size:10.5px;color:#64748B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(sub)}</span>` : ''}
+                    </span>
+                </button>
+            `;
+        }).join('');
+    }
+    listEl.innerHTML = html;
+}
+
+function filterMobileFacultySubmenu(query) {
+    renderMobileFacultySubmenuItems(query || '');
+}
+window.filterMobileFacultySubmenu = filterMobileFacultySubmenu;
+
+async function openCategorySubmenu(type, e) {
     if (e) {
         e.stopPropagation();
         e.preventDefault();
@@ -324,9 +410,24 @@ function openCategorySubmenu(type, e) {
         showCategoryView('type');
     } else if (type === 'staff') {
         showCategoryView('staff');
+        const searchEl = document.getElementById('mobileFacultySubmenuSearch');
+        if (searchEl) searchEl.value = '';
+        if (!Array.isArray(mobileFacultyDirectoryList) || mobileFacultyDirectoryList.length === 0) {
+            const listEl = document.getElementById('categoryStaffListContainer');
+            if (listEl) listEl.innerHTML = `<div style="padding:14px 12px;font-size:12px;color:#64748B;text-align:center;">Loading faculty...</div>`;
+            await loadMobileFacultyDirectoryData();
+        }
+        renderMobileFacultySubmenuItems('');
     }
     updateCategoryDropdownState();
 }
+window.openCategorySubmenu = openCategorySubmenu;
+window.toggleDualFilterDropdown = toggleDualFilterDropdown;
+window.backToCategoryMainMenu = backToCategoryMainMenu;
+window.selectDepartmentOption = selectDepartmentOption;
+window.selectProjectTypeOption = selectProjectTypeOption;
+window.selectStaffOption = selectStaffOption;
+window.selectCategoryFilterOption = selectCategoryFilterOption;
 
 function backToCategoryMainMenu(e) {
     if (e) {
@@ -1101,7 +1202,6 @@ async function openProjectDetails(projectId, initialTab = 'tab-overview') {
         await renderOverviewTab(currentProject);
         renderEvaluationTab(currentProject, currentProjectCriteria);
         renderUpdatesTab(currentProjectUpdates);
-        renderFundingTab(currentProject);
         renderTeamTab(currentProjectTeam);
 
         // Switch to chosen initial tab
@@ -2870,83 +2970,6 @@ function toggleTimelineMarksBreakdown(updateId) {
 /**
  * Render Updates Tab
  */
-function renderFundingTab(project) {
-    const tabBtn = document.getElementById('mobileTabBtnFunding');
-    const container = document.getElementById('mobileFundingTimelineContainer');
-    if (!tabBtn || !container || !project) return;
-
-    const grants = Array.isArray(project.funding_grants) ? project.funding_grants : [];
-    const fundingAmt = Number(project.funding_amount || 0);
-    const assets = Array.isArray(project.allotted_assets) ? project.allotted_assets : [];
-    const monetaryAssets = assets.filter(a => Number(a?.amount || 0) > 0 || /fund|grant|seed|money|capital/i.test(String(a?.type || a?.category || a?.name || a?.title || '')));
-    const isAllocated = Boolean(project.funding_allocated || grants.length > 0 || fundingAmt > 0 || monetaryAssets.length > 0);
-
-    if (!isAllocated) {
-        tabBtn.style.display = 'none';
-        container.innerHTML = '';
-        if (tabBtn.classList.contains('active') && typeof switchTab === 'function') {
-            switchTab('tab-overview');
-        }
-        return;
-    }
-
-    tabBtn.style.display = 'inline-flex';
-    const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-    let html = '';
-
-    if (fundingAmt > 0) {
-        html += `
-            <div class="timeline-item">
-                <div class="timeline-dot-col"><div class="timeline-dot dot-emerald"></div><div class="timeline-line"></div></div>
-                <div class="timeline-card">
-                    <div class="timeline-card-header">
-                        <span class="timeline-title">Total Funding Allocated</span>
-                        <span class="timeline-badge badge-emerald">Funding Allocated: Yes</span>
-                    </div>
-                    <p class="timeline-desc" style="font-size:15px;font-weight:700;color:#0F172A;margin-top:4px;">₹${fundingAmt.toLocaleString('en-IN')}</p>
-                    <div class="timeline-meta">IIBC Incubation Seed &amp; Grant Pool</div>
-                </div>
-            </div>
-        `;
-    }
-
-    grants.forEach(g => {
-        const amt = Number(g.amount_disbursed || 0);
-        const dateStr = g.disbursed_at ? new Date(g.disbursed_at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : 'Scheduled';
-        html += `
-            <div class="timeline-item">
-                <div class="timeline-dot-col"><div class="timeline-dot dot-blue"></div><div class="timeline-line"></div></div>
-                <div class="timeline-card">
-                    <div class="timeline-card-header">
-                        <span class="timeline-title">${esc(g.grant_title || 'Incubation Grant')}</span>
-                        <span class="timeline-badge badge-blue">${esc(g.status || 'Disbursed')}</span>
-                    </div>
-                    <p class="timeline-desc">${amt > 0 ? `<strong>₹${amt.toLocaleString('en-IN')}</strong> • ` : ''}${esc(g.milestone || 'Approved milestone tranche')}</p>
-                    <div class="timeline-meta">${esc(dateStr)}</div>
-                </div>
-            </div>
-        `;
-    });
-
-    monetaryAssets.forEach(a => {
-        const amt = Number(a.amount || 0);
-        html += `
-            <div class="timeline-item">
-                <div class="timeline-dot-col"><div class="timeline-dot dot-amber"></div><div class="timeline-line"></div></div>
-                <div class="timeline-card">
-                    <div class="timeline-card-header">
-                        <span class="timeline-title">${esc(a.name || a.title || 'Allocated Fund')}</span>
-                        <span class="timeline-badge badge-amber">Allocated</span>
-                    </div>
-                    <p class="timeline-desc">${amt > 0 ? `<strong>₹${amt.toLocaleString('en-IN')}</strong>` : esc(a.notes || a.description || 'Approved funding allocation')}</p>
-                </div>
-            </div>
-        `;
-    });
-
-    container.innerHTML = html || '<div class="timeline-empty">Funding details recorded.</div>';
-}
-
 function renderUpdatesTab(updates) {
     const container = document.getElementById('updatesTimelineContainer');
     if (!container) return;

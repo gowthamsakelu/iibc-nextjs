@@ -29,12 +29,13 @@ export default function FilterSheet({ filters }: FilterSheetProps) {
           <label className="form-label" htmlFor="filterDepartment">Department</label>
           <select id="filterDepartment" name="department" className="form-select" defaultValue={filters?.department || ''}>
             <option value="">All Departments</option>
-            <option value="B.E. (IT)">B.E. (IT)</option>
-            <option value="B.E. (CS)">B.E. (CS)</option>
-            <option value="BCA">BCA</option>
-            <option value="B.E. (ECE)">B.E. (ECE)</option>
-            <option value="B.E. (Mechanical)">B.E. (Mechanical)</option>
-            <option value="MBA">MBA</option>
+            <option value="BE">BE</option>
+            <option value="Btech">Btech</option>
+            <option value="BSc Data science">BSc Data science</option>
+            <option value="Bca">Bca</option>
+            <option value="Mca">Mca</option>
+            <option value="Msc">Msc</option>
+            <option value="Hotel Management">Hotel Management</option>
           </select>
         </div>
 
@@ -42,13 +43,12 @@ export default function FilterSheet({ filters }: FilterSheetProps) {
           <label className="form-label" htmlFor="filterCategory">Category</label>
           <select id="filterCategory" name="category" className="form-select" defaultValue={filters?.category || ''}>
             <option value="">All Categories</option>
-            <option value="AI / Productivity">AI / Productivity</option>
-            <option value="AI / Healthcare">AI / Healthcare</option>
-            <option value="AI / Travel">AI / Travel</option>
-            <option value="Campus Tech">Campus Tech</option>
-            <option value="CleanTech / IoT">CleanTech / IoT</option>
-            <option value="EdTech">EdTech</option>
+            <option value="AI / SAAS">AI / SAAS</option>
+            <option value="CleanTech">CleanTech</option>
+            <option value="Healthcare">Healthcare</option>
             <option value="FinTech">FinTech</option>
+            <option value="EdTech">EdTech</option>
+            <option value="Other">Other</option>
           </select>
         </div>
 

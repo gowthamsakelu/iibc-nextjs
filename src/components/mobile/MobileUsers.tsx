@@ -438,17 +438,38 @@ export default function MobileUsers({ initialUsers, counts }: MobileUsersProps) 
     }
   }
 
-  function openUserDetailsSheet(userId: number) {
+  async function openUserDetailsSheet(userId: number) {
     const u = users.find((item) => item.id === userId);
-    if (!u) return;
-    const cloned = JSON.parse(JSON.stringify(u)) as UserRecord;
-    setActiveUserId(userId);
-    setActiveUserData(cloned);
-    setPermRole(cloned.role || 'Student');
-    setPermissions(buildPermissionMatrix(cloned.permissions, cloned.role || 'Student'));
+    if (u) {
+      const cloned = JSON.parse(JSON.stringify(u)) as UserRecord;
+      setActiveUserId(userId);
+      setActiveUserData(cloned);
+      setPermRole(cloned.role || 'Student');
+      setPermissions(buildPermissionMatrix(cloned.permissions, cloned.role || 'Student'));
+      syncEditFieldsFromUser(cloned);
+    }
     setIsEditMode(false);
     setIsUserInfoExpanded(false);
     setIsDetailsSheetOpen(true);
+    (window as unknown as { SheetManager?: { open: (id: string) => void } }).SheetManager?.open('userDetailsSheet');
+
+    try {
+      const res = await fetch(`/api/users/${userId}`, { cache: 'no-store' });
+      const data = await res.json();
+      if (data?.success && data.user) {
+        const fresh = data.user as UserRecord;
+        setActiveUserId(fresh.id);
+        setActiveUserData(JSON.parse(JSON.stringify(fresh)));
+        setPermRole(fresh.role || 'Student');
+        setPermissions(buildPermissionMatrix(fresh.permissions, fresh.role || 'Student'));
+        syncEditFieldsFromUser(fresh);
+        setUsers((prev) =>
+          sortWithSuperAdminFirst(prev.map((item) => (item.id === fresh.id ? fresh : item)))
+        );
+      }
+    } catch {
+      // keep local fallback
+    }
   }
 
   function syncEditFieldsFromUser(u: UserRecord) {
@@ -1550,7 +1571,10 @@ export default function MobileUsers({ initialUsers, counts }: MobileUsersProps) 
             type="button"
             className="sheet-close-btn"
             data-close-sheet="userDetailsSheet"
-            onClick={() => setIsDetailsSheetOpen(false)}
+            onClick={() => {
+              setIsDetailsSheetOpen(false);
+              (window as unknown as { SheetManager?: { close: (id: string) => void } }).SheetManager?.close('userDetailsSheet');
+            }}
             style={{
               width: '32px',
               height: '32px',

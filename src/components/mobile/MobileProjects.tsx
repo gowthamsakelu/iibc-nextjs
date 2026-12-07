@@ -139,7 +139,7 @@ export default function MobileProjects({
             type="button"
             id="categoryFilterDropdownBtn"
             className="mobile-select-filter-btn"
-            onClick={(e) => win.toggleDualFilterDropdown?.(e.nativeEvent)}
+            onClick={(e) => (window as unknown as { toggleDualFilterDropdown?: (ev: Event) => void }).toggleDualFilterDropdown?.(e.nativeEvent)}
             aria-expanded="false"
             aria-haspopup="true"
           >
@@ -189,14 +189,14 @@ export default function MobileProjects({
                 type="button"
                 className="category-dropdown-item active"
                 data-filter-type="all"
-                onClick={() => win.selectCategoryFilterOption?.('all', '')}
+                onClick={() => (window as unknown as { selectCategoryFilterOption?: (t: string, v: string) => void }).selectCategoryFilterOption?.('all', '')}
               >
                 <span>All Categories</span>
               </button>
               <button
                 type="button"
                 className="category-dropdown-item has-submenu"
-                onClick={(e) => win.openCategorySubmenu?.('dept', e.nativeEvent)}
+                onClick={(e) => (window as unknown as { openCategorySubmenu?: (t: string, ev: Event) => void }).openCategorySubmenu?.('dept', e.nativeEvent)}
               >
                 <span className="category-item-text">Department</span>
                 <span
@@ -221,7 +221,7 @@ export default function MobileProjects({
               <button
                 type="button"
                 className="category-dropdown-item has-submenu"
-                onClick={(e) => win.openCategorySubmenu?.('type', e.nativeEvent)}
+                onClick={(e) => (window as unknown as { openCategorySubmenu?: (t: string, ev: Event) => void }).openCategorySubmenu?.('type', e.nativeEvent)}
               >
                 <span className="category-item-text">Project Type</span>
                 <span
@@ -246,7 +246,7 @@ export default function MobileProjects({
               <button
                 type="button"
                 className="category-dropdown-item has-submenu"
-                onClick={(e) => win.openCategorySubmenu?.('staff', e.nativeEvent)}
+                onClick={(e) => (window as unknown as { openCategorySubmenu?: (t: string, ev: Event) => void }).openCategorySubmenu?.('staff', e.nativeEvent)}
               >
                 <span className="category-item-text">Faculty</span>
                 <span
@@ -402,11 +402,11 @@ export default function MobileProjects({
               </div>
             </div>
 
-            {/* View 4: Staff Options Submenu */}
+            {/* View 4: Staff Options Submenu (Live Faculty Directory with Photos) */}
             <div id="categoryMenuViewStaff" className="category-dropdown-view" style={{ display: 'none' }}>
               <div
                 className="category-submenu-header"
-                onClick={(e) => win.backToCategoryMainMenu?.(e.nativeEvent)}
+                onClick={(e) => (window as unknown as { backToCategoryMainMenu?: (ev: Event) => void }).backToCategoryMainMenu?.(e.nativeEvent)}
               >
                 <svg
                   width="15"
@@ -422,6 +422,15 @@ export default function MobileProjects({
                 </svg>
                 <span>Faculty</span>
               </div>
+              <div style={{ padding: '6px 10px', borderBottom: '1px solid #F1F5F9' }} onClick={(e) => e.stopPropagation()}>
+                <input
+                  type="text"
+                  id="mobileFacultySubmenuSearch"
+                  placeholder="Search faculty name..."
+                  onInput={(e) => (window as unknown as { filterMobileFacultySubmenu?: (q: string) => void }).filterMobileFacultySubmenu?.((e.target as HTMLInputElement).value)}
+                  style={{ width: '100%', padding: '6px 9px', borderRadius: '7px', border: '1px solid #CBD5E1', fontSize: '12px', outline: 'none', boxSizing: 'border-box' }}
+                />
+              </div>
               <div className="category-dropdown-scroll no-scrollbar" id="categoryStaffListContainer">
                 {[
                   { value: '', label: 'All Faculty' },
@@ -431,7 +440,7 @@ export default function MobileProjects({
                     type="button"
                     className="category-dropdown-item"
                     data-staff={st.value}
-                    onClick={() => win.selectStaffOption?.(st.value)}
+                    onClick={() => (window as unknown as { selectStaffOption?: (v: string) => void }).selectStaffOption?.(st.value)}
                   >
                     <span>{st.label}</span>
                   </button>

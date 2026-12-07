@@ -70,7 +70,6 @@ export default function DetailSheet({ user }: DetailSheetProps) {
             <button type="button" className="sheet-tab-btn" data-tab="tab-evaluation">Evaluation</button>
           )}
           <button type="button" className="sheet-tab-btn" data-tab="tab-updates">Updates</button>
-          <button id="mobileTabBtnFunding" type="button" className="sheet-tab-btn" data-tab="tab-funding" style={{ display: 'none' }}>Funding Details</button>
         </nav>
 
         {/* Scrollable Tab Content Container */}
@@ -561,13 +560,6 @@ export default function DetailSheet({ user }: DetailSheetProps) {
             {/* Vertical Timeline Stream */}
             <div id="updatesTimelineContainer" className="timeline-stream-container">
               {/* Injected dynamically by JS */}
-            </div>
-          </div>
-
-          {/* 5. CONDITIONAL FUNDING DETAILS TAB (Hidden by Default) */}
-          <div id="tab-funding" className="tab-pane">
-            <div id="mobileFundingTimelineContainer" className="timeline-stream-container">
-              {/* Revealed only when Funding Allocated: Yes */}
             </div>
           </div>
         </div>
