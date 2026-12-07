@@ -365,6 +365,44 @@ export async function listProjects(
   return list;
 }
 
+export function getIsoWeekNumber(date: Date = new Date()): number {
+  const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+  const dayNum = d.getUTCDay() || 7;
+  d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+  return Math.ceil(((d.getTime() - yearStart.getTime()) / 86400000 + 1) / 7);
+}
+
+/**
+ * Generates a compact 4-digit Project Friday code:
+ * First 2 digits = serial number of the project in that week (01..99)
+ * Last 2 digits  = Project Friday week / episode number (01..53)
+ * Example: 2151 -> 21st project in episode/week 51
+ */
+export async function generateProjectEpisodeCode(date: Date = new Date()): Promise<string> {
+  const weekNum = getIsoWeekNumber(date);
+  const weekSuffix = String(weekNum).padStart(2, '0');
+  const existing = await query<{ registration_reference: string }>(
+    `SELECT registration_reference FROM projects WHERE registration_reference ~ $1
+     UNION
+     SELECT registration_reference FROM project_registrations WHERE registration_reference ~ $1`,
+    [`^[0-9]{2,}${weekSuffix}$`]
+  ).catch(() => []);
+
+  const usedSerials = new Set<number>();
+  for (const row of existing) {
+    const ref = String(row.registration_reference || '');
+    const serialPart = ref.slice(0, ref.length - 2);
+    const num = Number(serialPart);
+    if (Number.isFinite(num) && num > 0) usedSerials.add(num);
+  }
+
+  let serial = 1;
+  while (usedSerials.has(serial)) serial++;
+  const serialPrefix = String(serial).padStart(2, '0');
+  return `${serialPrefix}${weekSuffix}`;
+}
+
 export async function getProjectDetail(id: number, viewer?: AuthUser | null) {
   const row = await queryOne(`SELECT * FROM projects WHERE id = $1 LIMIT 1`, [id]);
   if (!row) return null;
@@ -383,7 +421,9 @@ export async function getProjectDetail(id: number, viewer?: AuthUser | null) {
       [id]
     ),
     query(
-      `SELECT id, project_id, grant_title, amount_disbursed, milestone, status, disbursed_at
+      `SELECT id, project_id, grant_amount, tranche_phase, disbursement_status,
+              title, description, transaction_id, vendor_name, purchase_url,
+              invoice_name, invoice_mime, invoice_data, created_by_name, remarks, created_at
        FROM funding_grants
        WHERE project_id = $1
        ORDER BY id DESC`,
@@ -458,6 +498,18 @@ export async function getProjectDetail(id: number, viewer?: AuthUser | null) {
       const label = String(rec?.type || rec?.category || rec?.name || rec?.title || '');
       return amt > 0 || /fund|grant|seed|money|capital/i.test(label);
     });
+  const totalApproved = fundingGrants
+    .filter((g) => ['Funding Approved', 'Funding Received', 'Approved'].includes(String(g.disbursement_status || '')))
+    .reduce((sum, g) => sum + Number(g.grant_amount || 0), 0);
+  const totalDisbursed = fundingGrants
+    .filter((g) => ['Funding Disbursed', 'Disbursed'].includes(String(g.disbursement_status || '')))
+    .reduce((sum, g) => sum + Number(g.grant_amount || 0), 0);
+  const effectiveApproved = totalApproved > 0 ? totalApproved : Number(project.funding_amount || 0);
+  const fundingSummary = {
+    total_approved: effectiveApproved,
+    total_disbursed: totalDisbursed,
+    remaining_balance: Math.max(0, effectiveApproved - totalDisbursed),
+  };
   const fundingAllocated =
     fundingGrants.length > 0 || Number(project.funding_amount || 0) > 0 || hasMonetaryAsset;
 
@@ -465,6 +517,7 @@ export async function getProjectDetail(id: number, viewer?: AuthUser | null) {
     ...project,
     funding_grants: fundingGrants,
     funding_allocated: fundingAllocated,
+    funding_summary: fundingSummary,
   };
 
   if (!projectWithFunding.class_teacher) {
@@ -523,6 +576,7 @@ export async function createProject(data: Record<string, unknown>, authorName = 
     'PR';
   const appliedDate = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short' });
   const teamSize = Math.min(4, Math.max(1, Number(data.team_size || 1)));
+  const regRef = await generateProjectEpisodeCode();
 
   const projectId = await withTransaction(async (client) => {
     const res = await client.query<{ id: number }>(
@@ -531,8 +585,8 @@ export async function createProject(data: Record<string, unknown>, authorName = 
         team_size, stage, stage_badge_color, applied_date, funding_amount, pitch_deck_file,
         abstract, problem_statement, proposed_solution, objectives, innovation,
         development_stage, technologies, expected_outcomes,
-        github_url, demo_url, source
-      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27)
+        github_url, demo_url, source, registration_reference
+      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28)
       RETURNING id`,
       [
         code.slice(0, 10),
@@ -562,6 +616,7 @@ export async function createProject(data: Record<string, unknown>, authorName = 
         data.github_url ? String(data.github_url).trim() : null,
         data.demo_url ? String(data.demo_url).trim() : null,
         creator && isStudent(creator) ? 'Student Portal' : 'Direct / Manual',
+        regRef,
       ]
     );
     const pid = res.rows[0].id;

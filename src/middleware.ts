@@ -12,12 +12,16 @@ const PUBLIC_EXACT_PATHS = new Set([
   '/api/health',
   '/faculty-registration',
   '/api/faculty-registration',
+  '/funded-project-registration',
+  '/api/funded-project-registration',
   '/api/mentors',
 ]);
 
 const PUBLIC_PREFIXES = [
   '/faculty-registration',
   '/api/faculty-registration',
+  '/funded-project-registration',
+  '/api/funded-project-registration',
   '/register/',
   '/project-register/',
   '/project-registration/',

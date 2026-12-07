@@ -1,5 +1,6 @@
 import crypto from 'crypto';
 import { query, queryOne, execute, withTransaction } from '@/lib/db';
+import { generateProjectEpisodeCode } from '@/lib/services/projects';
 import { APP_CONFIG, DEFAULT_EVALUATION_CRITERIA } from '@/lib/config';
 
 export interface RegistrationLinkRecord {
@@ -265,7 +266,7 @@ export async function submitPublicRegistration(
       : String(fields.category || 'AI / Productivity').trim()
   ).slice(0, 100);
 
-  const ref = `IIBC-${new Date().getFullYear()}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
+  const ref = await generateProjectEpisodeCode();
   const code = title.split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() || '').join('') || 'PR';
 
   // Process uploaded files

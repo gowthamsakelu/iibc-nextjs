@@ -70,6 +70,7 @@ export default function DetailSheet({ user }: DetailSheetProps) {
             <button type="button" className="sheet-tab-btn" data-tab="tab-evaluation">Evaluation</button>
           )}
           <button type="button" className="sheet-tab-btn" data-tab="tab-updates">Updates</button>
+          <button type="button" className="sheet-tab-btn" data-tab="tab-funding">Funding</button>
         </nav>
 
         {/* Scrollable Tab Content Container */}
@@ -557,9 +558,83 @@ export default function DetailSheet({ user }: DetailSheetProps) {
 
           {/* 4. UPDATES TAB */}
           <div id="tab-updates" className="tab-pane">
+            {/* Sub-Toggle: Project Updates vs Funding Updates */}
+            <div className="fu-toggle" style={{ margin: '0 0 12px 0', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+              <button
+                type="button"
+                id="mobileUpdatesSubBtnProject"
+                className="active"
+                onClick={() => (window as unknown as { switchMobileUpdatesSubTab?: (t: string) => void }).switchMobileUpdatesSubTab?.('project')}
+              >
+                Project Updates
+              </button>
+              <button
+                type="button"
+                id="mobileUpdatesSubBtnFunding"
+                onClick={() => (window as unknown as { switchMobileUpdatesSubTab?: (t: string) => void }).switchMobileUpdatesSubTab?.('funding')}
+              >
+                Funding Updates
+              </button>
+            </div>
+
             {/* Vertical Timeline Stream */}
             <div id="updatesTimelineContainer" className="timeline-stream-container">
               {/* Injected dynamically by JS */}
+            </div>
+          </div>
+
+          {/* 5. FUNDING TAB */}
+          <div id="tab-funding" className="tab-pane">
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: '10px',
+                flexWrap: 'wrap',
+                background: '#FFFFFF',
+                border: '1px solid #E2E8F0',
+                borderRadius: '12px',
+                padding: '10px 12px',
+                marginBottom: '12px',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+                <div>
+                  <div style={{ fontSize: '10px', fontWeight: 700, color: '#64748B', textTransform: 'uppercase' }}>Approved</div>
+                  <div id="mobileFundingSummaryApproved" style={{ fontSize: '13.5px', fontWeight: 800, color: '#047857' }}>&#8377;0</div>
+                </div>
+                <div>
+                  <div style={{ fontSize: '10px', fontWeight: 700, color: '#64748B', textTransform: 'uppercase' }}>Disbursed</div>
+                  <div id="mobileFundingSummaryDisbursed" style={{ fontSize: '13.5px', fontWeight: 800, color: '#B45309' }}>&#8377;0</div>
+                </div>
+                <div>
+                  <div style={{ fontSize: '10px', fontWeight: 700, color: '#64748B', textTransform: 'uppercase' }}>Remaining</div>
+                  <div id="mobileFundingSummaryRemaining" style={{ fontSize: '13.5px', fontWeight: 800, color: '#0F172A' }}>&#8377;0</div>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                id="mobileFundingAddBtn"
+                onClick={() => (window as unknown as { openFundingAddModal?: (pid: number) => void; currentProject?: { id?: number } }).openFundingAddModal?.((window as unknown as { currentProject?: { id?: number } }).currentProject?.id || 0)}
+                style={{
+                  background: '#7B1113',
+                  color: '#FFFFFF',
+                  border: 'none',
+                  borderRadius: '9px',
+                  padding: '7px 13px',
+                  fontSize: '12px',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                + Add
+              </button>
+            </div>
+
+            <div id="mobileFundingTimelineContainer" className="timeline-stream-container">
+              {/* Populated dynamically by JS */}
             </div>
           </div>
         </div>

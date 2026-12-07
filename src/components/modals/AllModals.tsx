@@ -17,6 +17,7 @@ import EditTeamMemberSheet from './EditTeamMemberSheet';
 import FilterSheet, { FilterSheetProps } from './FilterSheet';
 import NotificationsSheet from './NotificationsSheet';
 import AnnouncementsPanel from './AnnouncementsPanel';
+import FundingWorkspaceModal from './FundingWorkspaceModal';
 import PickerSheet from './PickerSheet';
 import PitchDeckGuidelinesSheet from './PitchDeckGuidelinesSheet';
 import ProjectSummarySheet from './ProjectSummarySheet';
@@ -70,6 +71,7 @@ export default function AllModals({
       <FilterSheet filters={filters} />
       <NotificationsSheet notifications={notifications} />
       <AnnouncementsPanel />
+      <FundingWorkspaceModal />
       <PickerSheet />
       <PitchDeckGuidelinesSheet />
       <ProjectSummarySheet />

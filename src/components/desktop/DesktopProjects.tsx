@@ -1634,6 +1634,17 @@ export default function DesktopProjects({
                 >
                   Updates (<span id="dtUpdatesCountBadge">0</span>)
                 </button>
+                <button
+                  type="button"
+                  id="dtTabBtnFunding"
+                  className="dt-tab-btn"
+                  data-dt-tab="funding"
+                  onClick={() =>
+                    (window as any).DesktopApp?.switchDetailTab('funding')
+                  }
+                >
+                  Funding
+                </button>
               </nav>
 
               {/* Scrollable Body Container (components/ sheet-body-scroll desktop-body-scroll) */}
@@ -2995,12 +3006,91 @@ export default function DesktopProjects({
                   className="dt-tab-pane"
                   style={{ display: 'none' }}
                 >
+                  {/* Sub-Toggle: Project Updates vs Funding Updates */}
+                  <div className="fu-toggle" style={{ margin: '0 0 12px 0', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+                    <button
+                      type="button"
+                      id="dtUpdatesSubBtnProject"
+                      className="active"
+                      onClick={() => (window as any).DesktopApp?.switchUpdatesSubTab('project')}
+                    >
+                      Project Updates
+                    </button>
+                    <button
+                      type="button"
+                      id="dtUpdatesSubBtnFunding"
+                      onClick={() => (window as any).DesktopApp?.switchUpdatesSubTab('funding')}
+                    >
+                      Funding Updates
+                    </button>
+                  </div>
+
                   {/* Vertical Timeline Stream */}
                   <div
                     id="dtUpdatesTimelineContainer"
                     className="timeline-stream-container"
                   >
                     {/* Injected dynamically matching mobile version */}
+                  </div>
+                </div>
+
+                {/* ==================== 5. FUNDING TAB ==================== */}
+                <div
+                  id="dtTab-funding"
+                  className="dt-tab-pane"
+                  style={{ display: 'none' }}
+                >
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: '10px',
+                      flexWrap: 'wrap',
+                      background: '#FFFFFF',
+                      border: '1px solid #E2E8F0',
+                      borderRadius: '12px',
+                      padding: '12px 14px',
+                      marginBottom: '12px',
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flexWrap: 'wrap' }}>
+                      <div>
+                        <div style={{ fontSize: '10.5px', fontWeight: 700, color: '#64748B', textTransform: 'uppercase' }}>Approved</div>
+                        <div id="dtFundingSummaryApproved" style={{ fontSize: '14.5px', fontWeight: 800, color: '#047857' }}>&#8377;0</div>
+                      </div>
+                      <div>
+                        <div style={{ fontSize: '10.5px', fontWeight: 700, color: '#64748B', textTransform: 'uppercase' }}>Disbursed</div>
+                        <div id="dtFundingSummaryDisbursed" style={{ fontSize: '14.5px', fontWeight: 800, color: '#B45309' }}>&#8377;0</div>
+                      </div>
+                      <div>
+                        <div style={{ fontSize: '10.5px', fontWeight: 700, color: '#64748B', textTransform: 'uppercase' }}>Remaining</div>
+                        <div id="dtFundingSummaryRemaining" style={{ fontSize: '14.5px', fontWeight: 800, color: '#0F172A' }}>&#8377;0</div>
+                      </div>
+                    </div>
+
+                    {!isStudentUser && (
+                      <button
+                        type="button"
+                        onClick={() => (window as any).openFundingAddModal?.((window as any).DesktopApp?.activeProjectId)}
+                        style={{
+                          background: '#7B1113',
+                          color: '#FFFFFF',
+                          border: 'none',
+                          borderRadius: '9px',
+                          padding: '8px 14px',
+                          fontSize: '12.5px',
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        + Add
+                      </button>
+                    )}
+                  </div>
+
+                  <div id="dtFundingTimelineContainer" className="timeline-stream-container">
+                    {/* Populated dynamically */}
                   </div>
                 </div>
               </div>

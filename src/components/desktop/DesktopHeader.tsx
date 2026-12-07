@@ -508,6 +508,41 @@ export default function DesktopHeader({
                 </div>
               )}
 
+              {/* Share Already Funded Project Form Button (Admin & Super Admin only) */}
+              {isAdminUser && (
+                <div style={{ position: 'relative' }}>
+                  <a
+                    href="/funded-project-registration"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title="Share Already Funded Project Registration Form"
+                    style={{
+                      background: '#FFFBEB',
+                      color: '#92400E',
+                      border: '1.5px solid #FDE68A',
+                      height: '38px',
+                      padding: '0 13px',
+                      borderRadius: '8px',
+                      fontWeight: 700,
+                      fontSize: '12px',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '6px',
+                      textDecoration: 'none',
+                      cursor: 'pointer',
+                      transition: 'all 0.15s ease',
+                      boxShadow: '0 2px 4px rgba(146, 64, 14, 0.08)',
+                    }}
+                  >
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                      <line x1="12" y1="1" x2="12" y2="23" />
+                      <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+                    </svg>
+                    <span>Share Funded Form</span>
+                  </a>
+                </div>
+              )}
+
               {/* 3. Add Button (Add User on /users for Admins, Add Project elsewhere for all roles) */}
               {isUsersActive && isAdminUser ? (
                 <button

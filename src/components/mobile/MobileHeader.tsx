@@ -100,6 +100,32 @@ export default function MobileHeader({
           </a>
         )}
 
+        {/* Share Already Funded Project Form Button (Admin & Super Admin only) */}
+        {isAdminUser && (
+          <a
+            href="/funded-project-registration"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="btn-icon-header"
+            title="Share Funded Project Form"
+            aria-label="Share Funded Project Form"
+            style={{
+              background: '#FFFBEB',
+              color: '#92400E',
+              border: '1px solid #FDE68A',
+              textDecoration: 'none',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <line x1="12" y1="1" x2="12" y2="23" />
+              <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+            </svg>
+          </a>
+        )}
+
         {/* Notification Bell Icon with Red Dot (Matching Reference Image) */}
         <button
           type="button"

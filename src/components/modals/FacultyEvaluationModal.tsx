@@ -257,7 +257,7 @@ export default function FacultyEvaluationModal() {
               type="text"
               value={projectIdInput}
               onChange={(e) => setProjectIdInput(e.target.value)}
-              placeholder="Enter Project ID (e.g. 12 or IIBC-2026-...)"
+              placeholder="Enter Project ID (e.g. 12 or 2151)"
               required
               style={{
                 flex: 1,

@@ -1056,6 +1056,7 @@
                 this.renderTeamTab(this.activeTeam);
                 this.renderEvaluationTab(this.activeProjectData, this.activeCriteria, this.activeFacultyEvaluations);
                 this.renderUpdatesTab(this.activeUpdates);
+                this.renderFundingTab(this.activeProjectData);
             } catch (err) {
                 console.error('Failed to load desktop project details:', err);
             }
@@ -1071,6 +1072,90 @@
                 pane.style.display = isTarget ? 'block' : 'none';
                 pane.classList.toggle('active', isTarget);
             });
+        },
+
+        activeUpdatesSubTab: 'project',
+
+        switchUpdatesSubTab(sub) {
+            this.activeUpdatesSubTab = sub === 'funding' ? 'funding' : 'project';
+            const btnP = document.getElementById('dtUpdatesSubBtnProject');
+            const btnF = document.getElementById('dtUpdatesSubBtnFunding');
+            if (btnP) btnP.classList.toggle('active', this.activeUpdatesSubTab === 'project');
+            if (btnF) btnF.classList.toggle('active', this.activeUpdatesSubTab === 'funding');
+            this.renderUpdatesTab(this.activeUpdates);
+        },
+
+        renderFundingTab(project) {
+            const container = document.getElementById('dtFundingTimelineContainer');
+            if (!container || !project) return;
+            const grants = Array.isArray(project.funding_grants) ? project.funding_grants : [];
+            const summary = project.funding_summary || {};
+            const totalApproved = Number(summary.total_approved || project.funding_amount || 0);
+            const totalDisbursed = Number(summary.total_disbursed || 0);
+            const remaining = Math.max(0, totalApproved - totalDisbursed);
+
+            const elAppr = document.getElementById('dtFundingSummaryApproved');
+            const elDisb = document.getElementById('dtFundingSummaryDisbursed');
+            const elRem = document.getElementById('dtFundingSummaryRemaining');
+            if (elAppr) elAppr.textContent = `₹${totalApproved.toLocaleString('en-IN')}`;
+            if (elDisb) elDisb.textContent = `₹${totalDisbursed.toLocaleString('en-IN')}`;
+            if (elRem) elRem.textContent = `₹${remaining.toLocaleString('en-IN')}`;
+
+            if (grants.length === 0) {
+                container.innerHTML = '<div class="timeline-empty" style="text-align:center;padding:30px 16px;color:#64748B;font-size:13px;">No funding entries recorded yet. Click <strong>+ Add</strong> to log funding approvals or disbursements.</div>';
+                return;
+            }
+
+            const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+            const badgeColors = {
+                'Funding Received': 'badge-blue',
+                'Funding Approved': 'badge-emerald',
+                'Funding Disbursed': 'badge-amber',
+                'Funding Rejected': 'badge-rose',
+            };
+            const dotColors = {
+                'Funding Received': 'dot-blue',
+                'Funding Approved': 'dot-emerald',
+                'Funding Disbursed': 'dot-amber',
+                'Funding Rejected': 'dot-rose',
+            };
+
+            container.innerHTML = grants.map(g => {
+                const st = g.disbursement_status || 'Funding Approved';
+                const amt = Number(g.grant_amount || 0);
+                const title = g.title || g.tranche_phase || 'Funding Log';
+                const desc = g.description || g.remarks || '';
+                const dateStr = g.created_at ? new Date(g.created_at).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'Recent';
+                const invoiceHref = g.invoice_data ? `data:${g.invoice_mime || 'application/octet-stream'};base64,${g.invoice_data}` : '';
+
+                return `
+                    <div class="timeline-item">
+                        <div class="timeline-dot-col">
+                            <div class="timeline-dot ${dotColors[st] || 'dot-blue'}"></div>
+                            <div class="timeline-line"></div>
+                        </div>
+                        <div class="timeline-card">
+                            <div class="timeline-card-header" style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                                <span class="timeline-title">${esc(title)}</span>
+                                <span class="timeline-badge ${badgeColors[st] || 'badge-blue'}">${esc(st)}</span>
+                            </div>
+                            <div style="font-size:15px;font-weight:800;color:#0F172A;margin:4px 0;">₹${amt.toLocaleString('en-IN')}</div>
+                            ${desc ? `<p class="timeline-desc" style="margin:0 0 6px;">${esc(desc)}</p>` : ''}
+                            ${(g.vendor_name || g.transaction_id || g.purchase_url || invoiceHref) ? `
+                                <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:8px;padding:8px 10px;margin-top:6px;font-size:12px;color:#334155;display:flex;flex-direction:column;gap:4px;">
+                                    ${g.vendor_name ? `<div><strong>Vendor / Platform:</strong> ${esc(g.vendor_name)}</div>` : ''}
+                                    ${g.transaction_id ? `<div><strong>Transaction ID:</strong> ${esc(g.transaction_id)}</div>` : ''}
+                                    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:2px;">
+                                        ${g.purchase_url ? `<a href="${esc(g.purchase_url)}" target="_blank" rel="noopener noreferrer" style="color:#7B1113;font-weight:700;text-decoration:underline;">View Purchase Link &nearr;</a>` : ''}
+                                        ${invoiceHref ? `<a href="${invoiceHref}" download="${esc(g.invoice_name || 'invoice')}" style="color:#0369A1;font-weight:700;text-decoration:underline;">Download Invoice (${esc(g.invoice_name || 'Receipt')})</a>` : ''}
+                                    </div>
+                                </div>
+                            ` : ''}
+                            <div class="timeline-meta" style="margin-top:6px;">${esc(dateStr)}${g.created_by_name ? ' • ' + esc(g.created_by_name) : ''}</div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
         },
 
         renderOverviewTab(project, team) {
@@ -2045,8 +2130,11 @@
             if (badge) badge.textContent = list.length;
             if (!container) return;
 
+            const wantFunding = this.activeUpdatesSubTab === 'funding';
+            list = list.filter(u => wantFunding ? u.type === 'Funding' : u.type !== 'Funding');
+
             if (list.length === 0) {
-                container.innerHTML = `<div style="text-align: center; padding: 24px; color: #94a3b8; font-size: 13px;">No updates registered yet.</div>`;
+                container.innerHTML = `<div style="text-align: center; padding: 24px; color: #94a3b8; font-size: 13px;">${wantFunding ? 'No funding updates recorded yet.' : 'No updates registered yet.'}</div>`;
                 return;
             }
 

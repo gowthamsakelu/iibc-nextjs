@@ -446,6 +446,15 @@ export async function ensureSchema(pool: Pool): Promise<void> {
     "ALTER TABLE evaluations ADD COLUMN IF NOT EXISTS scores_json JSONB DEFAULT '[]'::jsonb",
     'ALTER TABLE projects ADD COLUMN IF NOT EXISTS class_teacher VARCHAR(150)',
     "ALTER TABLE announcements ADD COLUMN IF NOT EXISTS target_group VARCHAR(50) DEFAULT 'all'",
+    'ALTER TABLE funding_grants ADD COLUMN IF NOT EXISTS title VARCHAR(200)',
+    'ALTER TABLE funding_grants ADD COLUMN IF NOT EXISTS description TEXT',
+    'ALTER TABLE funding_grants ADD COLUMN IF NOT EXISTS transaction_id VARCHAR(120)',
+    'ALTER TABLE funding_grants ADD COLUMN IF NOT EXISTS vendor_name VARCHAR(200)',
+    'ALTER TABLE funding_grants ADD COLUMN IF NOT EXISTS purchase_url TEXT',
+    'ALTER TABLE funding_grants ADD COLUMN IF NOT EXISTS invoice_name VARCHAR(255)',
+    'ALTER TABLE funding_grants ADD COLUMN IF NOT EXISTS invoice_mime VARCHAR(100)',
+    'ALTER TABLE funding_grants ADD COLUMN IF NOT EXISTS invoice_data TEXT',
+    'ALTER TABLE funding_grants ADD COLUMN IF NOT EXISTS created_by_name VARCHAR(150)',
   ];
   for (const stmt of alterStatements) {
     await pool.query(stmt).catch(() => {});
