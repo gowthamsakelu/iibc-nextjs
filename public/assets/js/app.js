@@ -192,9 +192,12 @@ async function refreshMobileMentorDropdowns(preferredAssignMentor = null, prefer
         const data = await mentorRes.json();
         const facultyJson = facultyRes ? await facultyRes.json().catch(() => null) : null;
         const facultyPhotoMap = new Map();
-        if (facultyJson?.success && Array.isArray(facultyJson.faculty)) {
-            mobileFacultyDirectoryList = facultyJson.faculty.filter(f => (f.status || 'Active') === 'Active');
-            facultyJson.faculty.forEach(f => {
+        const facultyRows = Array.isArray(facultyJson?.data)
+            ? facultyJson.data
+            : (Array.isArray(facultyJson?.faculty) ? facultyJson.faculty : []);
+        if (facultyJson?.success && facultyRows.length > 0) {
+            mobileFacultyDirectoryList = facultyRows.filter(f => (f.status || 'Active') === 'Active');
+            facultyRows.forEach(f => {
                 if (f.full_name && f.photo_data) {
                     facultyPhotoMap.set(String(f.full_name).trim().toLowerCase(), f.photo_data);
                 }
@@ -364,8 +367,9 @@ async function loadMobileFacultyDirectoryData() {
     try {
         const res = await fetch('/api/faculty-registration', { cache: 'no-store' });
         const data = await res.json();
-        if (data && data.success && Array.isArray(data.faculty)) {
-            mobileFacultyDirectoryList = data.faculty.filter(f => (f.status || 'Active') === 'Active');
+        const rows = Array.isArray(data?.data) ? data.data : (Array.isArray(data?.faculty) ? data.faculty : []);
+        if (data && data.success && rows.length > 0) {
+            mobileFacultyDirectoryList = rows.filter(f => (f.status || 'Active') === 'Active');
             return;
         }
     } catch {

@@ -243,6 +243,10 @@ if (typeof window !== 'undefined') {
     if (typeof MobileSelectPicker !== 'undefined') {
         window.MobileSelectPicker = MobileSelectPicker;
     }
+    if (document.readyState !== 'loading') {
+        SheetManager.init();
+        MobileSelectPicker.init();
+    }
 }
 
 /**
@@ -283,11 +287,23 @@ const MobileSelectPicker = {
     activeWrapper: null,
 
     init() {
+        if (this._initialized) return;
+        this._initialized = true;
         initCustomSelectArrows();
 
-        // Listen for clicks on down arrow ONLY
+        const shouldInterceptSelect = (select) =>
+            Boolean(select) && (Boolean(select.closest('.sheet-modal')) || window.innerWidth < 1024);
+
+        const blockNativeSelect = (e) => {
+            const select = e.target.closest('select.form-select, select');
+            if (shouldInterceptSelect(select)) {
+                e.preventDefault();
+            }
+        };
+        document.addEventListener('pointerdown', blockNativeSelect, { capture: true, passive: false });
+        document.addEventListener('mousedown', blockNativeSelect, { capture: true, passive: false });
+
         document.addEventListener('click', (e) => {
-            // Case 1: Direct click on the dedicated down-arrow button
             const arrowBtn = e.target.closest('.select-down-arrow-btn');
             if (arrowBtn) {
                 e.preventDefault();
@@ -300,14 +316,8 @@ const MobileSelectPicker = {
                 return;
             }
 
-            // Case 1.5: Prevent native <select> popup on mousedown on mobile / inside bottom sheets
-            // Wait — handled in mousedown listener below
-            // Case 2: Click on the select element itself
             const select = e.target.closest('select.form-select, select');
-            if (select) {
-                const inSheetOrMobile = Boolean(select.closest('.sheet-modal')) || window.innerWidth < 1024;
-                if (!inSheetOrMobile) return;
-
+            if (shouldInterceptSelect(select)) {
                 e.preventDefault();
                 e.stopPropagation();
                 select.blur();
@@ -315,17 +325,8 @@ const MobileSelectPicker = {
                 const wrapper = select.closest('.select-with-arrow-wrapper');
                 this.open(select, wrapper);
             }
-        });
+        }, { capture: true, passive: false });
 
-        // Prevent native OS <select> popup on mousedown when inside mobile view or bottom sheet
-        document.addEventListener('mousedown', (e) => {
-            const select = e.target.closest('select.form-select, select');
-            if (select && (Boolean(select.closest('.sheet-modal')) || window.innerWidth < 1024)) {
-                e.preventDefault();
-            }
-        });
-
-        // Touch handling: open custom picker sheet cleanly
         document.addEventListener('touchend', (e) => {
             const arrowBtn = e.target.closest('.select-down-arrow-btn');
             if (arrowBtn) {
@@ -340,7 +341,7 @@ const MobileSelectPicker = {
             }
 
             const select = e.target.closest('select.form-select, select');
-            if (select && (Boolean(select.closest('.sheet-modal')) || window.innerWidth < 1024)) {
+            if (shouldInterceptSelect(select)) {
                 e.preventDefault();
                 e.stopPropagation();
                 select.blur();
@@ -348,7 +349,7 @@ const MobileSelectPicker = {
                 const wrapper = select.closest('.select-with-arrow-wrapper');
                 this.open(select, wrapper);
             }
-        }, { passive: false });
+        }, { capture: true, passive: false });
     },
 
     open(selectEl, wrapperEl) {
