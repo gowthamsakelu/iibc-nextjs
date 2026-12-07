@@ -127,9 +127,9 @@ export async function POST(
 
       const file = form.get('invoice');
       if (file instanceof File && file.size > 0) {
-        if (file.size > 10 * 1024 * 1024) {
+        if (file.size > 5 * 1024 * 1024) {
           return NextResponse.json(
-            { success: false, error: 'Invoice file exceeds 10 MB limit.' },
+            { success: false, error: 'Invoice file exceeds 5 MB limit.' },
             { status: 422 }
           );
         }
@@ -179,15 +179,31 @@ export async function POST(
     }
 
     if (status === 'Funding Disbursed') {
-      if (!transactionId || !vendorName || !purchaseUrl || !invoiceData) {
+      if (!transactionId || !vendorName || (!purchaseUrl && !invoiceData)) {
         return NextResponse.json(
           {
             success: false,
             error:
-              'For Funding Disbursed, Transaction ID, Vendor / Platform Name, Purchase Link, and Invoice / Receipt upload are all mandatory.',
+              'For Funding Disbursed, Transaction ID, Vendor / Platform Name, and supporting proof (Purchase Link and/or Invoice Upload) are required.',
           },
           { status: 422 }
         );
+      }
+      if (purchaseUrl) {
+        try {
+          const parsedUrl = new URL(purchaseUrl);
+          if (!['http:', 'https:'].includes(parsedUrl.protocol)) {
+            throw new Error('Invalid protocol');
+          }
+        } catch {
+          return NextResponse.json(
+            {
+              success: false,
+              error: 'Purchase / Transaction Link must be a valid http:// or https:// URL.',
+            },
+            { status: 422 }
+          );
+        }
       }
     }
 
