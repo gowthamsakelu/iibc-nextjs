@@ -214,6 +214,10 @@ export async function updateUser(id: number, data: Record<string, unknown>) {
 
   const name = data.name !== undefined ? String(data.name).trim() : String(current.name);
   const email = data.email !== undefined ? String(data.email).trim().toLowerCase() : String(current.email);
+  const userId =
+    data.user_id !== undefined
+      ? String(data.user_id).trim() || null
+      : (current.user_id ? String(current.user_id) : null);
   const role = data.role !== undefined ? String(data.role).trim() : String(current.role);
   const status = data.status !== undefined ? String(data.status).trim() : String(current.status);
   const phone = data.phone !== undefined ? String(data.phone) : current.phone;
@@ -228,16 +232,30 @@ export async function updateUser(id: number, data: Record<string, unknown>) {
   const shortDetails = data.short_details !== undefined ? String(data.short_details) : current.short_details;
   const initials = computeInitials(name);
 
+  if (userId) {
+    const dupUser = await queryOne(
+      `SELECT id FROM users WHERE LOWER(COALESCE(user_id, '')) = LOWER($1) AND id <> $2 LIMIT 1`,
+      [userId, id]
+    );
+    if (dupUser) {
+      return { ok: false as const, error: 'Username / User ID is already taken by another user.' };
+    }
+  }
+
   let passwordSql = '';
   const params: unknown[] = [
     name, email, phone, role, gender, designation, department, reportingManager,
-    location, experience, status, avatarImg, linkedin, shortDetails, initials, id,
+    location, experience, status, avatarImg, linkedin, shortDetails, initials, userId, id,
   ];
 
-  if (data.password && String(data.password).trim().length >= 6) {
-    const hashed = await bcrypt.hash(String(data.password).trim(), 10);
+  const rawPassword = data.password !== undefined ? String(data.password).trim() : '';
+  if (rawPassword.length > 0) {
+    if (rawPassword.length < 6) {
+      return { ok: false as const, error: 'Password must be at least 6 characters long.' };
+    }
+    const hashed = await bcrypt.hash(rawPassword, 10);
     params.push(hashed);
-    passwordSql = `, password = $${params.length}`;
+    passwordSql = `, password = $${params.length}, failed_login_attempts = 0, locked_until = NULL`;
   }
 
   const row = await queryOne(
@@ -245,9 +263,9 @@ export async function updateUser(id: number, data: Record<string, unknown>) {
       name = $1, email = $2, phone = $3, role = $4, gender = $5,
       designation = $6, department = $7, reporting_manager = $8,
       location = $9, experience = $10, status = $11, avatar_img = $12,
-      linkedin = $13, short_details = $14, initials = $15, updated_at = CURRENT_TIMESTAMP
+      linkedin = $13, short_details = $14, initials = $15, user_id = $16, updated_at = CURRENT_TIMESTAMP
       ${passwordSql}
-     WHERE id = $16 RETURNING *`,
+     WHERE id = $17 RETURNING *`,
     params
   );
 

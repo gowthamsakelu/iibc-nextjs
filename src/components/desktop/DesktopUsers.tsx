@@ -1301,6 +1301,31 @@ export default function DesktopUsers({
                         />
                       </div>
 
+                      <div className="dt-form-grid-2" style={{ marginTop: '10px' }}>
+                        <div className="dt-form-group">
+                          <label>Login Username / User ID</label>
+                          <input
+                            type="text"
+                            id="dtEditUserUsername"
+                            name="user_id"
+                            className="dt-form-input"
+                            placeholder="Set login username"
+                            autoComplete="off"
+                          />
+                        </div>
+                        <div className="dt-form-group">
+                          <label>Set New Password</label>
+                          <input
+                            type="password"
+                            id="dtEditUserPassword"
+                            name="password"
+                            className="dt-form-input"
+                            placeholder="Leave blank to keep current"
+                            autoComplete="new-password"
+                          />
+                        </div>
+                      </div>
+
                       <div className="dt-form-group" style={{ marginTop: '10px' }}>
                         <label>Incubation &amp; Academic Details</label>
                         <textarea

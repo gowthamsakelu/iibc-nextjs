@@ -4520,6 +4520,10 @@
                     document.getElementById('dtEditUserEmail').value = u.email || '';
                     document.getElementById('dtEditUserPhone').value = u.phone || '';
                     document.getElementById('dtEditUserLoc').value = u.location || 'Mumbai Campus';
+                    const unameEl = document.getElementById('dtEditUserUsername');
+                    if (unameEl) unameEl.value = u.user_id || u.emp_id || '';
+                    const pwdEl = document.getElementById('dtEditUserPassword');
+                    if (pwdEl) pwdEl.value = '';
                     document.getElementById('dtEditUserShortDetails').value = u.short_details || '';
 
                     const prevImg = document.getElementById('dtEditAvatarPreviewImg');

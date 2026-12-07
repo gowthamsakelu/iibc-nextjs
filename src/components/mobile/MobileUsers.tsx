@@ -275,6 +275,8 @@ export default function MobileUsers({ initialUsers, counts }: MobileUsersProps) 
   const [editEmail, setEditEmail] = useState('');
   const [editPhone, setEditPhone] = useState('');
   const [editLoc, setEditLoc] = useState('Mumbai Campus');
+  const [editUsername, setEditUsername] = useState('');
+  const [editPassword, setEditPassword] = useState('');
   const [editShortDetails, setEditShortDetails] = useState('');
 
   // Permissions state
@@ -482,6 +484,8 @@ export default function MobileUsers({ initialUsers, counts }: MobileUsersProps) 
     setEditEmail(u.email || '');
     setEditPhone(u.phone || '');
     setEditLoc(u.location || 'Mumbai Campus');
+    setEditUsername(u.user_id || u.emp_id || '');
+    setEditPassword('');
     setEditShortDetails(u.short_details || '');
     setEditAvatarBase64(u.avatar_img || '');
   }
@@ -617,7 +621,7 @@ export default function MobileUsers({ initialUsers, counts }: MobileUsersProps) 
     e.preventDefault();
     if (!activeUserId) return;
 
-    const payload = {
+    const payload: Record<string, unknown> = {
       name: editName,
       designation: editTitle,
       role: editRole,
@@ -627,9 +631,13 @@ export default function MobileUsers({ initialUsers, counts }: MobileUsersProps) 
       email: editEmail,
       phone: editPhone,
       location: editLoc,
+      user_id: editUsername.trim(),
       short_details: editShortDetails,
       avatar_img: editAvatarBase64,
     };
+    if (editPassword.trim()) {
+      payload.password = editPassword.trim();
+    }
 
     try {
       const res = await fetch(`/api/users/${activeUserId}/update`, {
@@ -2103,6 +2111,46 @@ export default function MobileUsers({ initialUsers, counts }: MobileUsersProps) 
                     value={editLoc}
                     onChange={(e) => setEditLoc(e.target.value)}
                   />
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginBottom: '12px' }}>
+                  <div className="form-group" style={{ marginBottom: 0 }}>
+                    <label
+                      className="form-label"
+                      style={{ fontSize: '11px', fontWeight: 600, color: '#64748B' }}
+                    >
+                      Login Username / User ID
+                    </label>
+                    <input
+                      type="text"
+                      id="editUserUsername"
+                      name="user_id"
+                      className="form-input"
+                      style={{ height: '38px', fontSize: '13px' }}
+                      placeholder="Set login username"
+                      autoComplete="off"
+                      value={editUsername}
+                      onChange={(e) => setEditUsername(e.target.value)}
+                    />
+                  </div>
+                  <div className="form-group" style={{ marginBottom: 0 }}>
+                    <label
+                      className="form-label"
+                      style={{ fontSize: '11px', fontWeight: 600, color: '#64748B' }}
+                    >
+                      Set New Password
+                    </label>
+                    <input
+                      type="password"
+                      id="editUserPassword"
+                      name="password"
+                      className="form-input"
+                      style={{ height: '38px', fontSize: '13px' }}
+                      placeholder="Leave blank to keep"
+                      autoComplete="new-password"
+                      value={editPassword}
+                      onChange={(e) => setEditPassword(e.target.value)}
+                    />
+                  </div>
                 </div>
                 <div className="form-group">
                   <label

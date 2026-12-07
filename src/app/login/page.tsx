@@ -7,9 +7,10 @@ function LoginFormInner() {
   const searchParams = useSearchParams();
   const redirectParam = searchParams.get('redirect') || '/projects';
 
-  const [mode, setMode] = useState<'login' | 'signup'>('login');
+  const [mode, setMode] = useState<'login' | 'signup' | 'forgot'>('login');
   const [userId, setUserId] = useState('');
   const [password, setPassword] = useState('');
+  const [forgotIdentifier, setForgotIdentifier] = useState('');
   const [signupName, setSignupName] = useState('');
   const [signupEmail, setSignupEmail] = useState('');
   const [signupPassword, setSignupPassword] = useState('');
@@ -83,6 +84,30 @@ function LoginFormInner() {
       }, 450);
     } catch {
       setError('Network error. Please try again.');
+      setLoading(false);
+    }
+  }
+
+  async function handleForgotSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setError('');
+    setSuccess('');
+    setLoading(true);
+    try {
+      const resp = await fetch('/api/auth/forgot-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ identifier: forgotIdentifier }),
+      });
+      const data = await resp.json();
+      if (!resp.ok || !data.success) {
+        setError(data.message || 'Unable to send reset link.');
+      } else {
+        setSuccess(data.message || 'Password reset link sent to your registered email.');
+      }
+    } catch {
+      setError('Network error. Please try again.');
+    } finally {
       setLoading(false);
     }
   }
@@ -336,11 +361,19 @@ function LoginFormInner() {
           </div>
 
           <div className="login-form-header">
-            <h2>{mode === 'login' ? 'Sign In' : 'Create Student Account'}</h2>
+            <h2>
+              {mode === 'login'
+                ? 'Sign In'
+                : mode === 'forgot'
+                  ? 'Reset Password'
+                  : 'Create Student Account'}
+            </h2>
             <p>
               {mode === 'login'
                 ? 'Enter your User ID or Email and password to access the portal.'
-                : 'Use the same email from your project submission form to view & edit your project.'}
+                : mode === 'forgot'
+                  ? 'Enter your registered Email or User ID to receive a password reset link.'
+                  : 'Use the same email from your project submission form to view & edit your project.'}
             </p>
           </div>
 
@@ -491,6 +524,29 @@ function LoginFormInner() {
             </div>
           </div>
 
+          <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '-10px', marginBottom: '16px' }}>
+            <button
+              type="button"
+              onClick={() => {
+                setMode('forgot');
+                setForgotIdentifier(userId);
+                setError('');
+                setSuccess('');
+              }}
+              style={{
+                background: 'none',
+                border: 'none',
+                padding: 0,
+                fontSize: '12.5px',
+                fontWeight: 600,
+                color: '#7B1113',
+                cursor: 'pointer',
+              }}
+            >
+              Forgot Password?
+            </button>
+          </div>
+
           <button type="submit" className="btn-login-submit" id="btnLoginSubmit" disabled={loading}>
             <span>{loading ? 'Verifying credentials...' : 'Sign In to Incubation CRM'}</span>
             {!loading && (
@@ -500,6 +556,52 @@ function LoginFormInner() {
               </svg>
             )}
           </button>
+        </form>
+        ) : mode === 'forgot' ? (
+        <form onSubmit={handleForgotSubmit} id="forgotPasswordForm">
+          <div className="form-group-login">
+            <label htmlFor="forgotIdentifier">
+              Registered Email or User ID <span style={{ color: '#EF4444' }}>*</span>
+            </label>
+            <div className="input-icon-wrapper">
+              <div className="input-icon-left">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
+                  <polyline points="22,6 12,13 2,6" />
+                </svg>
+              </div>
+              <input
+                type="text"
+                id="forgotIdentifier"
+                className="login-input"
+                placeholder="Enter your email or User ID"
+                required
+                value={forgotIdentifier}
+                onChange={(e) => setForgotIdentifier(e.target.value)}
+              />
+            </div>
+          </div>
+
+          <button type="submit" className="btn-login-submit" disabled={loading}>
+            <span>{loading ? 'Sending Reset Link...' : 'Send Password Reset Link'}</span>
+          </button>
+
+          <div style={{ textAlign: 'center', marginTop: '14px' }}>
+            <button
+              type="button"
+              onClick={() => { setMode('login'); setError(''); setSuccess(''); }}
+              style={{
+                background: 'none',
+                border: 'none',
+                color: '#475569',
+                fontSize: '13px',
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
+            >
+              &larr; Back to Sign In
+            </button>
+          </div>
         </form>
         ) : (
         <form onSubmit={handleSignupSubmit} id="signupForm" autoComplete="on">
