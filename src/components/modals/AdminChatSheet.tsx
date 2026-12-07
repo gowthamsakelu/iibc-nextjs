@@ -202,8 +202,8 @@ export default function AdminChatSheet() {
       </div>
 
       {/* Active Chat / Project Header Banner */}
-      <div className="admin-chat-topic-banner" id="adminChatTopicBanner" style={{ flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'nowrap', background: '#FFFFFF', borderBottom: '1px solid #F1F5F9', padding: '10px 16px' }}>
-        <div className="topic-left" id="saSelectedPeerHeader" style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0, flex: 1 }}>
+      <div className="admin-chat-topic-banner" id="adminChatTopicBanner" style={{ flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', background: '#FFFFFF', borderBottom: '1px solid #F1F5F9', padding: '10px 16px' }}>
+        <div className="topic-left" id="saSelectedPeerHeader" style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0, flex: '1 1 180px' }}>
           {/* Clean Img-1 style Avatar + Online dot + Name + Online */}
           <div id="saChatHeaderAvatarWrap" style={{ position: 'relative', width: '38px', height: '38px', flexShrink: 0, display: 'none' }}>
             <div id="saChatHeaderAvatarInner" style={{ width: '100%', height: '100%', borderRadius: '50%', overflow: 'hidden', background: '#FCE7F3', color: '#7A1C1C', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: '13px' }}>AB</div>
@@ -233,8 +233,6 @@ export default function AdminChatSheet() {
               border: '1px solid #CBD5E1',
               backgroundColor: '#FFFFFF',
               color: '#0F172A',
-              width: '215px',
-              maxWidth: '220px',
             }}
           >
             {/* Populated dynamically via JS */}

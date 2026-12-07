@@ -8105,6 +8105,17 @@
   object-fit: cover;
 }
 
+@media (min-width: 1024px) {
+  #adminChatSheet.sa-split-active #adminChatTopicBanner {
+    flex-wrap: nowrap !important;
+  }
+
+  #adminChatSheet.sa-split-active #saBannerProjectSelect {
+    width: 215px;
+    max-width: 230px;
+  }
+}
+
 @media (max-width: 1023px) {
   #saTopModeHeader {
     padding: 10px 12px 8px !important;
@@ -8124,7 +8135,7 @@
 
   #saSplitSidebar {
     width: 100% !important;
-    max-height: 165px !important;
+    max-height: 150px !important;
     flex-shrink: 0 !important;
   }
 

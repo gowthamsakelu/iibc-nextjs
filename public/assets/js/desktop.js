@@ -3207,6 +3207,12 @@
             }
             ov.appendChild(sheet);
             ov.style.display = 'flex';
+            if (!ov._boundChatBackdropClick) {
+                ov.addEventListener('click', (e) => {
+                    if (e.target === ov) this.closeChatModal();
+                });
+                ov._boundChatBackdropClick = true;
+            }
             setTimeout(() => ov.classList.add('open'), 10);
 
             if (!this._wrappedCloseAdminChat && typeof window.closeAdminChatSheet === 'function') {

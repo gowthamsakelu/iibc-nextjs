@@ -30,11 +30,17 @@
             selectedProjectId = parseInt(preselectedProjId, 10);
         }
 
-        if (typeof SheetManager !== 'undefined') {
+        const el = document.getElementById('adminChatSheet');
+        const inDesktopOverlay = Boolean(el && el.closest('#desktopChatModalOverlay'));
+        if (inDesktopOverlay) {
+            if (el) {
+                el.style.transform = '';
+                el.classList.add('active');
+            }
+        } else if (typeof SheetManager !== 'undefined') {
             SheetManager.open('adminChatSheet');
-        } else {
-            const el = document.getElementById('adminChatSheet');
-            if (el) el.classList.add('active');
+        } else if (el) {
+            el.classList.add('active');
         }
 
         await initAdminChat();
@@ -44,11 +50,14 @@
      * Close the Admin Chat Sheet
      */
     window.closeAdminChatSheet = function () {
-        if (typeof SheetManager !== 'undefined') {
-            SheetManager.close('adminChatSheet');
-        } else {
-            const el = document.getElementById('adminChatSheet');
+        const el = document.getElementById('adminChatSheet');
+        const inDesktopOverlay = Boolean(el && el.closest('#desktopChatModalOverlay'));
+        if (inDesktopOverlay) {
             if (el) el.classList.remove('active');
+        } else if (typeof SheetManager !== 'undefined') {
+            SheetManager.close('adminChatSheet');
+        } else if (el) {
+            el.classList.remove('active');
         }
         cancelAdminChatVoiceRecording();
         stopCurrentAudioPlayback();

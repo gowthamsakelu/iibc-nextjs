@@ -48,6 +48,8 @@ export default function AnnouncementsPanel() {
       const res = await fetch('/api/announcements');
       const data = await res.json();
       if (!data.success || !Array.isArray(data.announcements)) return;
+      // Do not auto-pop redundant toast on Super Admin / Admin screens (they manage announcements directly)
+      if (data.can_create || data.can_approve) return;
       const approved = (data.announcements as AnnouncementItem[]).filter(
         (a) => a.status === 'Approved'
       );
