@@ -185,12 +185,29 @@ document.addEventListener('DOMContentLoaded', () => {
 
 async function refreshMobileMentorDropdowns(preferredAssignMentor = null, preferredEditMentor = null) {
     try {
-        const res = await fetch('/api/mentors', { cache: 'no-store' });
-        const data = await res.json();
+        const [mentorRes, facultyRes] = await Promise.all([
+            fetch('/api/mentors', { cache: 'no-store' }),
+            fetch('/api/faculty-registration', { cache: 'no-store' }).catch(() => null),
+        ]);
+        const data = await mentorRes.json();
+        const facultyJson = facultyRes ? await facultyRes.json().catch(() => null) : null;
+        const facultyPhotoMap = new Map();
+        if (facultyJson?.success && Array.isArray(facultyJson.faculty)) {
+            mobileFacultyDirectoryList = facultyJson.faculty.filter(f => (f.status || 'Active') === 'Active');
+            facultyJson.faculty.forEach(f => {
+                if (f.full_name && f.photo_data) {
+                    facultyPhotoMap.set(String(f.full_name).trim().toLowerCase(), f.photo_data);
+                }
+            });
+        }
         if (!data?.success || !Array.isArray(data.mentors)) return;
-        const mentors = data.mentors;
+        const mentors = data.mentors.map(m => ({
+            ...m,
+            photo: m.avatar_img || facultyPhotoMap.get(String(m.name || '').trim().toLowerCase()) || null,
+        }));
 
         const assignSel = document.getElementById('assignMentorSelect');
+        const photoListEl = document.getElementById('assignMentorPhotoList');
         if (assignSel) {
             const desired = preferredAssignMentor !== null ? preferredAssignMentor : (assignSel.value || '');
             assignSel.innerHTML = '';
@@ -198,6 +215,9 @@ async function refreshMobileMentorDropdowns(preferredAssignMentor = null, prefer
                 const opt = document.createElement('option');
                 opt.value = m.name;
                 opt.textContent = m.label || m.name;
+                opt.setAttribute('data-name', m.name);
+                opt.setAttribute('data-photo', m.photo || '');
+                opt.setAttribute('data-sub', [m.designation, m.department || m.specialization].filter(Boolean).join(' • '));
                 if (m.designation) opt.setAttribute('data-role', m.designation);
                 if (m.department || m.specialization) opt.setAttribute('data-domain', m.department || m.specialization);
                 assignSel.appendChild(opt);
@@ -221,6 +241,25 @@ async function refreshMobileMentorDropdowns(preferredAssignMentor = null, prefer
             } else if (assignSel.options.length > 0) {
                 assignSel.selectedIndex = 0;
             }
+
+            if (photoListEl) {
+                const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+                const activeVal = (assignSel.value || '').toLowerCase();
+                photoListEl.innerHTML = mentors.map(m => {
+                    const name = String(m.name || '').trim();
+                    const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('') || 'MN';
+                    const isSel = activeVal === name.toLowerCase();
+                    const safeArg = name.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+                    return `
+                        <button type="button" onclick="(function(){var s=document.getElementById('assignMentorSelect');if(s){s.value='${safeArg}';if(typeof toggleCustomMentorFields==='function')toggleCustomMentorFields('${safeArg}');}if(typeof refreshMobileMentorDropdowns==='function')refreshMobileMentorDropdowns('${safeArg}',null);})()" style="display:flex;flex-direction:column;align-items:center;gap:4px;min-width:66px;max-width:74px;padding:6px 4px;border-radius:10px;border:1.5px solid ${isSel ? '#7B1113' : '#E2E8F0'};background:${isSel ? '#FDF2F2' : '#FFFFFF'};cursor:pointer;flex-shrink:0;">
+                            <span style="width:34px;height:34px;border-radius:50%;overflow:hidden;background:#FEF2F2;border:1px solid #FECACA;color:#7B1113;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;">
+                                ${m.photo ? `<img src="${esc(m.photo)}" alt="${esc(name)}" style="width:100%;height:100%;object-fit:cover;object-position:center 20%;" />` : esc(initials)}
+                            </span>
+                            <span style="font-size:10.5px;font-weight:600;color:#0F172A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:64px;">${esc(name)}</span>
+                        </button>
+                    `;
+                }).join('');
+            }
         }
 
         const applyMentorSel = document.querySelector('#applySheet #applyMentor');
@@ -231,6 +270,9 @@ async function refreshMobileMentorDropdowns(preferredAssignMentor = null, prefer
                 const opt = document.createElement('option');
                 opt.value = m.name;
                 opt.textContent = m.label || m.name;
+                opt.setAttribute('data-name', m.name);
+                opt.setAttribute('data-photo', m.photo || '');
+                opt.setAttribute('data-sub', [m.designation, m.department || m.specialization].filter(Boolean).join(' • '));
                 applyMentorSel.appendChild(opt);
             });
             if (prev) applyMentorSel.value = prev;
@@ -244,6 +286,9 @@ async function refreshMobileMentorDropdowns(preferredAssignMentor = null, prefer
                 const opt = document.createElement('option');
                 opt.value = m.name;
                 opt.textContent = m.label || m.name;
+                opt.setAttribute('data-name', m.name);
+                opt.setAttribute('data-photo', m.photo || '');
+                opt.setAttribute('data-sub', [m.designation, m.department || m.specialization].filter(Boolean).join(' • '));
                 editMentorSel.appendChild(opt);
             });
             if (desiredEdit) {
@@ -399,14 +444,68 @@ function filterMobileFacultySubmenu(query) {
 }
 window.filterMobileFacultySubmenu = filterMobileFacultySubmenu;
 
+function renderDynamicDepartmentFilterList() {
+    const container = document.getElementById('categoryDeptListContainer');
+    if (!container) return;
+    const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    const deptSet = new Set();
+    document.querySelectorAll('#projectsFeedList .project-card').forEach((card) => {
+        const raw = (card.getAttribute('data-dept') || '').trim();
+        if (raw) {
+            // Preserve display casing from card text if available, else title-case
+            const metaText = Array.from(card.querySelectorAll('.card-meta-row span')).map(s => s.textContent || '').join(' ');
+            const part = metaText.split('•')[0]?.trim();
+            deptSet.add(part && part.toLowerCase() === raw.toLowerCase() ? part : raw.toUpperCase());
+        }
+    });
+    if (Array.isArray(mobileFacultyDirectoryList)) {
+        mobileFacultyDirectoryList.forEach(f => {
+            if (f.department && String(f.department).trim()) deptSet.add(String(f.department).trim());
+        });
+    }
+    const depts = Array.from(deptSet).sort((a, b) => a.localeCompare(b));
+    let html = `<button type="button" class="category-dropdown-item${!currentActiveDepartment ? ' active' : ''}" data-dept="" onclick="selectDepartmentOption('')"><span>All Departments</span></button>`;
+    depts.forEach((d) => {
+        const active = currentActiveDepartment && currentActiveDepartment.toLowerCase() === d.toLowerCase();
+        const safeArg = d.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        html += `<button type="button" class="category-dropdown-item${active ? ' active' : ''}" data-dept="${esc(d.toLowerCase())}" onclick="selectDepartmentOption('${safeArg}')"><span>${esc(d)}</span></button>`;
+    });
+    container.innerHTML = html;
+}
+
+function renderDynamicCategoryFilterList() {
+    const container = document.getElementById('categoryTypeListContainer');
+    if (!container) return;
+    const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    const catSet = new Set();
+    document.querySelectorAll('#projectsFeedList .project-card').forEach((card) => {
+        const badge = card.querySelector('.card-type-badge')?.textContent?.trim();
+        const raw = (card.getAttribute('data-cat') || '').trim();
+        if (raw) catSet.add(badge && badge.toLowerCase() === raw.toLowerCase() ? badge : raw.toUpperCase());
+    });
+    const cats = Array.from(catSet).sort((a, b) => a.localeCompare(b));
+    let html = `<button type="button" class="category-dropdown-item${!currentActiveCategory ? ' active' : ''}" data-type="" onclick="selectProjectTypeOption('')"><span>All Types</span></button>`;
+    cats.forEach((c) => {
+        const active = currentActiveCategory && currentActiveCategory.toLowerCase() === c.toLowerCase();
+        const safeArg = c.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        html += `<button type="button" class="category-dropdown-item${active ? ' active' : ''}" data-type="${esc(c.toLowerCase())}" onclick="selectProjectTypeOption('${safeArg}')"><span>${esc(c)}</span></button>`;
+    });
+    container.innerHTML = html;
+}
+
 async function openCategorySubmenu(type, e) {
     if (e) {
         e.stopPropagation();
         e.preventDefault();
     }
     if (type === 'dept') {
+        if (!Array.isArray(mobileFacultyDirectoryList) || mobileFacultyDirectoryList.length === 0) {
+            await loadMobileFacultyDirectoryData();
+        }
+        renderDynamicDepartmentFilterList();
         showCategoryView('dept');
     } else if (type === 'type') {
+        renderDynamicCategoryFilterList();
         showCategoryView('type');
     } else if (type === 'staff') {
         showCategoryView('staff');
@@ -1328,7 +1427,17 @@ async function renderOverviewTab(project) {
         }
 
         if (mentorName && mentorName.trim()) {
-            mentorEl.textContent = mentorName;
+            const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+            const mLower = mentorName.trim().toLowerCase();
+            const matchedFaculty = Array.isArray(mobileFacultyDirectoryList)
+                ? mobileFacultyDirectoryList.find(f => String(f.full_name || '').trim().toLowerCase() === mLower)
+                : null;
+            const photoSrc = matchedFaculty?.photo_data || project.mentor_photo || '';
+            const initials = mentorName.trim().split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('') || 'MN';
+            const avatarHtml = photoSrc
+                ? `<img src="${esc(photoSrc)}" alt="${esc(mentorName)}" style="width:22px;height:22px;border-radius:50%;object-fit:cover;object-position:center 20%;border:1px solid #FECACA;flex-shrink:0;" />`
+                : `<span style="width:22px;height:22px;border-radius:50%;background:#FEF2F2;border:1px solid #FECACA;color:#7B1113;display:inline-flex;align-items:center;justify-content:center;font-size:9.5px;font-weight:800;flex-shrink:0;">${esc(initials)}</span>`;
+            mentorEl.innerHTML = `<span style="display:inline-flex;align-items:center;gap:6px;">${avatarHtml}<span>${esc(mentorName)}</span></span>`;
             mentorEl.style.color = '#1E293B';
             mentorEl.style.fontWeight = '600';
             if (mentorBadge) mentorBadge.textContent = 'Change ↗';

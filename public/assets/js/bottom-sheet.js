@@ -300,26 +300,32 @@ const MobileSelectPicker = {
                 return;
             }
 
+            // Case 1.5: Prevent native <select> popup on mousedown on mobile / inside bottom sheets
+            // Wait — handled in mousedown listener below
             // Case 2: Click on the select element itself
             const select = e.target.closest('select.form-select, select');
             if (select) {
-                const rect = select.getBoundingClientRect();
-                const isArrowZone = (rect.right - e.clientX) <= 44;
+                const inSheetOrMobile = Boolean(select.closest('.sheet-modal')) || window.innerWidth < 1024;
+                if (!inSheetOrMobile) return;
 
                 e.preventDefault();
                 e.stopPropagation();
                 select.blur();
 
-                if (isArrowZone) {
-                    // Only open if the click was on the right down-arrow zone
-                    const wrapper = select.closest('.select-with-arrow-wrapper');
-                    this.open(select, wrapper);
-                }
-                // If clicked on text or body of select, DO NOT OPEN!
+                const wrapper = select.closest('.select-with-arrow-wrapper');
+                this.open(select, wrapper);
             }
         });
 
-        // Touch handling: ONLY open if touch was released in the down-arrow zone
+        // Prevent native OS <select> popup on mousedown when inside mobile view or bottom sheet
+        document.addEventListener('mousedown', (e) => {
+            const select = e.target.closest('select.form-select, select');
+            if (select && (Boolean(select.closest('.sheet-modal')) || window.innerWidth < 1024)) {
+                e.preventDefault();
+            }
+        });
+
+        // Touch handling: open custom picker sheet cleanly
         document.addEventListener('touchend', (e) => {
             const arrowBtn = e.target.closest('.select-down-arrow-btn');
             if (arrowBtn) {
@@ -334,19 +340,13 @@ const MobileSelectPicker = {
             }
 
             const select = e.target.closest('select.form-select, select');
-            if (select && e.changedTouches && e.changedTouches[0]) {
-                const touch = e.changedTouches[0];
-                const rect = select.getBoundingClientRect();
-                const isArrowZone = (rect.right - touch.clientX) <= 44;
-
+            if (select && (Boolean(select.closest('.sheet-modal')) || window.innerWidth < 1024)) {
                 e.preventDefault();
                 e.stopPropagation();
                 select.blur();
 
-                if (isArrowZone) {
-                    const wrapper = select.closest('.select-with-arrow-wrapper');
-                    this.open(select, wrapper);
-                }
+                const wrapper = select.closest('.select-with-arrow-wrapper');
+                this.open(select, wrapper);
             }
         }, { passive: false });
     },
@@ -396,23 +396,48 @@ const MobileSelectPicker = {
         let html = '';
         const options = Array.from(selectEl.options);
         const currentValue = selectEl.value;
+        const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
         options.forEach(opt => {
             // Filter out placeholder and empty values so they don't appear in the picker list
             if (opt.disabled || !opt.value || opt.value.trim() === '') return;
 
             const isSelected = opt.value === currentValue;
-            // Escape any quotes in value
             const escapedVal = opt.value.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
             const textLower = opt.text.toLowerCase().replace(/"/g, '&quot;');
-            html += `
-                <div class="picker-option-row ${isSelected ? 'selected' : ''}" 
-                     data-val="${opt.value}" 
-                     data-text="${textLower}"
-                     onclick="MobileSelectPicker.select('${escapedVal}')">
-                    <span>${opt.text}</span>
-                </div>
-            `;
+            const hasPhotoAttr = opt.hasAttribute('data-photo');
+            const photoUrl = opt.getAttribute('data-photo') || '';
+            const subText = opt.getAttribute('data-sub') || '';
+
+            if (hasPhotoAttr && opt.value !== '__custom__') {
+                const displayName = opt.getAttribute('data-name') || opt.text.split('•')[0].trim();
+                const initials = displayName.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('') || 'FC';
+                const avatarHtml = photoUrl
+                    ? `<img src="${esc(photoUrl)}" alt="${esc(displayName)}" style="width:100%;height:100%;object-fit:cover;object-position:center 20%;display:block;" />`
+                    : `<span>${esc(initials)}</span>`;
+                html += `
+                    <div class="picker-option-row ${isSelected ? 'selected' : ''}" 
+                         data-val="${esc(opt.value)}" 
+                         data-text="${textLower}"
+                         onclick="MobileSelectPicker.select('${escapedVal}')"
+                         style="display:flex;align-items:center;gap:10px;">
+                        <span style="width:30px;height:30px;min-width:30px;border-radius:50%;overflow:hidden;background:#FEF2F2;border:1px solid #FECACA;color:#7B1113;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;">${avatarHtml}</span>
+                        <span style="flex:1;min-width:0;">
+                            <span style="display:block;font-size:13.5px;font-weight:600;color:#0F172A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(displayName)}</span>
+                            ${subText ? `<span style="display:block;font-size:11px;color:#64748B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(subText)}</span>` : ''}
+                        </span>
+                    </div>
+                `;
+            } else {
+                html += `
+                    <div class="picker-option-row ${isSelected ? 'selected' : ''}" 
+                         data-val="${esc(opt.value)}" 
+                         data-text="${textLower}"
+                         onclick="MobileSelectPicker.select('${escapedVal}')">
+                        <span>${esc(opt.text)}</span>
+                    </div>
+                `;
+            }
         });
 
         optionsContainer.innerHTML = html;

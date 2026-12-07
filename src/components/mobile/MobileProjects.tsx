@@ -332,7 +332,7 @@ export default function MobileProjects({
                 </svg>
                 <span>Department</span>
               </div>
-              <div className="category-dropdown-scroll no-scrollbar">
+              <div className="category-dropdown-scroll no-scrollbar" id="categoryDeptListContainer">
                 {[
                   { value: '', label: 'All Departments' },
                   { value: 'BE', label: 'BE' },
@@ -376,7 +376,7 @@ export default function MobileProjects({
                 </svg>
                 <span>Project Type</span>
               </div>
-              <div className="category-dropdown-scroll no-scrollbar">
+              <div className="category-dropdown-scroll no-scrollbar" id="categoryTypeListContainer">
                 {[
                   { value: '', label: 'All Project Types' },
                   { value: 'Software', label: 'Software' },

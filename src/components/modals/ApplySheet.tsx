@@ -27,6 +27,22 @@ export default function ApplySheet() {
       </div>
 
       <form id="applyForm" className="sheet-body-content no-scrollbar">
+        <div className="fu-toggle" style={{ margin: '0 0 12px 0' }}>
+          <button
+            type="button"
+            className="active"
+            onClick={() => {}}
+          >
+            <span>Manual Proposal Form</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => callWin('selectAddProjectChoice', 'link')}
+          >
+            <span>Generate Link &amp; Share</span>
+          </button>
+        </div>
+
         <div className="form-group">
           <label className="form-label" htmlFor="applyTitle">Startup Project Name *</label>
           <input type="text" id="applyTitle" name="title" className="form-input" placeholder="e.g. LayerFlow" required />
@@ -45,13 +61,33 @@ export default function ApplySheet() {
             <label className="form-label" htmlFor="applyDepartment">Department *</label>
             <select id="applyDepartment" name="department" className="form-select" defaultValue="" onChange={(e) => callWin('syncApplyDeptToMembers', e.target.value)} required>
               <option value="" disabled>Select</option>
-              <option value="BE">BE</option>
-              <option value="Btech">Btech</option>
-              <option value="BSc Data science">BSc Data science</option>
-              <option value="Bca">Bca</option>
-              <option value="Mca">Mca</option>
-              <option value="Msc">Msc</option>
-              <option value="Hotel Management">Hotel Management</option>
+              <option value="Bachelor of Computer Applications (BCA)">Bachelor of Computer Applications (BCA)</option>
+              <option value="B.Sc. Data Science">B.Sc. Data Science</option>
+              <option value="Master of Computer Applications (MCA)">Master of Computer Applications (MCA)</option>
+              <option value="M.Sc. Data Science">M.Sc. Data Science</option>
+              <option value="B.Tech in CSE (Cyber Security)">B.Tech in CSE (Cyber Security)</option>
+              <option value="B.Tech in Artificial Intelligence & Machine Learning">B.Tech in Artificial Intelligence &amp; Machine Learning</option>
+              <option value="B.Tech in Robotics & Automation">B.Tech in Robotics &amp; Automation</option>
+              <option value="B.Tech in Information Technology">B.Tech in Information Technology</option>
+              <option value="B.Tech in Computer Engineering">B.Tech in Computer Engineering</option>
+              <option value="B.Tech in Artificial Intelligence and Data Science">B.Tech in Artificial Intelligence and Data Science</option>
+              <option value="B.Tech in Electronics & Telecommunications (EXTC)">B.Tech in Electronics &amp; Telecommunications (EXTC)</option>
+              <option value="B.Tech in Electronics & Computer Science (E-CS)">B.Tech in Electronics &amp; Computer Science (E-CS)</option>
+              <option value="B.Tech in Electrical Engineering">B.Tech in Electrical Engineering</option>
+              <option value="DSY – Information Technology">DSY – Information Technology</option>
+              <option value="DSY – Computer Science Engineering">DSY – Computer Science Engineering</option>
+              <option value="DSY– Artificial Intelligence & Data Science">DSY– Artificial Intelligence &amp; Data Science</option>
+              <option value="DSY– Artificial Intelligence & Machine Learning">DSY– Artificial Intelligence &amp; Machine Learning</option>
+              <option value="DSY - CSE (Cyber Security)">DSY - CSE (Cyber Security)</option>
+              <option value="M.Tech in Computer Engineering">M.Tech in Computer Engineering</option>
+              <option value="M.Tech in Micro Electronics & VLSI Design">M.Tech in Micro Electronics &amp; VLSI Design</option>
+              <option value="Ph.D Engineering & Technology">Ph.D Engineering &amp; Technology</option>
+              <option value="B.E INFT">B.E INFT</option>
+              <option value="B.E CMPN">B.E CMPN</option>
+              <option value="B.E EXTC">B.E EXTC</option>
+              <option value="B.E ECS">B.E ECS</option>
+              <option value="B.E ELEC">B.E ELEC</option>
+              <option value="other option">other option</option>
             </select>
           </div>
 
