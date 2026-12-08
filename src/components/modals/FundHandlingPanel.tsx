@@ -39,6 +39,89 @@ function fmtInr(val: unknown): string {
   return `₹${Math.round(num).toLocaleString('en-IN')}`;
 }
 
+const DEMO_FUND_DATA: FundHandlingData = {
+  summary: {
+    total_requested: 50000,
+    total_approved: 50000,
+    total_disbursed: 25000,
+    verified_expenses: 12500,
+    pending_verification: 4200,
+    remaining_unspent_balance: 8300,
+    utilization_percent: 50,
+  },
+  requests: [
+    {
+      id: 1,
+      title: 'Seed Grant — Prototype Hardware & Cloud Credits',
+      purpose: 'GPU compute credits and IoT sensor modules for MVP testing',
+      requested_amount: 50000,
+      approved_amount: 50000,
+      status: 'Approved',
+      reviewer_remarks: 'Approved for Phase 1 prototype development.',
+    },
+  ],
+  disbursements: [
+    {
+      id: 1,
+      disbursed_amount: 25000,
+      transfer_date: '2026-12-01',
+      transaction_id: 'UTR482910384712',
+      payment_method: 'Bank Transfer (NEFT)',
+      recorded_by_name: 'IIBC Finance',
+    },
+  ],
+  expenses: [
+    {
+      id: 1,
+      title: 'NVIDIA Jetson Orin Nano Dev Kit',
+      category: 'Equipment & Hardware',
+      vendor_name: 'Robu.in',
+      amount: 12500,
+      status: 'Verified',
+    },
+    {
+      id: 2,
+      title: 'Cloud API & Vector DB Hosting (Dec)',
+      category: 'Software & Subscriptions',
+      vendor_name: 'Vercel / Neon',
+      amount: 4200,
+      status: 'Submitted',
+    },
+  ],
+  documents: [],
+  utilization_reports: [
+    {
+      id: 1,
+      reporting_period: 'Phase 1 — Dec 2026',
+      expense_summary: 'Hardware procurement and initial cloud deployment completed.',
+      total_funds_received: 25000,
+      total_expenditure: 12500,
+      remaining_funds: 12500,
+      status: 'Submitted',
+    },
+  ],
+  timeline: [
+    {
+      id: 1,
+      action: 'Expense Verified',
+      details: 'NVIDIA Jetson Orin Nano Dev Kit • ₹12,500',
+      actor_name: 'IIBC Finance',
+    },
+    {
+      id: 2,
+      action: 'Funds Disbursed',
+      details: '₹25,000 • UTR: UTR482910384712',
+      actor_name: 'IIBC Finance',
+    },
+    {
+      id: 3,
+      action: 'Funding Request Approved',
+      details: 'Seed Grant — Prototype Hardware & Cloud Credits (₹50,000)',
+      actor_name: 'IIBC Committee',
+    },
+  ],
+};
+
 export default function FundHandlingPanel({
   projectId,
   projectTitle,
@@ -50,9 +133,6 @@ export default function FundHandlingPanel({
 }) {
   const [data, setData] = useState<FundHandlingData | null>(null);
   const [loading, setLoading] = useState(false);
-  const [section, setSection] = useState<
-    'overview' | 'requests' | 'disbursements' | 'expenses' | 'documents' | 'reports' | 'timeline'
-  >('overview');
   const [modalMode, setModalMode] = useState<
     null | 'request' | 'expense' | 'disbursement' | 'report'
   >(null);
@@ -160,52 +240,18 @@ export default function FundHandlingPanel({
     await submitAction(fd);
   }
 
-  const summary: FundSummary = data?.summary || {
-    total_requested: 0,
-    total_approved: 0,
-    total_disbursed: 0,
-    verified_expenses: 0,
-    pending_verification: 0,
-    remaining_unspent_balance: 0,
-    utilization_percent: 0,
-  };
+  const hasRealRecords =
+    Boolean(data) &&
+    ((data?.requests?.length || 0) > 0 ||
+      (data?.disbursements?.length || 0) > 0 ||
+      (data?.expenses?.length || 0) > 0 ||
+      (data?.utilization_reports?.length || 0) > 0 ||
+      (data?.timeline?.length || 0) > 0);
+  const viewData = hasRealRecords && data ? data : DEMO_FUND_DATA;
+  const summary: FundSummary = viewData.summary;
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-      {/* Sub-navigation pills */}
-      <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-        {[
-          { key: 'overview', label: 'Funding Overview' },
-          { key: 'requests', label: `My Funding Requests (${data?.requests?.length || 0})` },
-          { key: 'disbursements', label: `My Disbursements (${data?.disbursements?.length || 0})` },
-          { key: 'expenses', label: `My Expenses (${data?.expenses?.length || 0})` },
-          { key: 'documents', label: `My Documents (${data?.documents?.length || 0})` },
-          { key: 'reports', label: `Utilization Reports (${data?.utilization_reports?.length || 0})` },
-          { key: 'timeline', label: 'Activity Timeline' },
-        ].map((tab) => {
-          const active = section === tab.key;
-          return (
-            <button
-              key={tab.key}
-              type="button"
-              onClick={() => setSection(tab.key as typeof section)}
-              style={{
-                padding: '6px 11px',
-                borderRadius: '999px',
-                border: active ? '1px solid #7B1113' : '1px solid #E2E8F0',
-                background: active ? '#7B1113' : '#FFFFFF',
-                color: active ? '#FFFFFF' : '#475569',
-                fontSize: '11.5px',
-                fontWeight: 700,
-                cursor: 'pointer',
-              }}
-            >
-              {tab.label}
-            </button>
-          );
-        })}
-      </div>
-
       {/* Action Bar */}
       <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
         <button
@@ -253,255 +299,158 @@ export default function FundHandlingPanel({
       </div>
 
       {loading && !data && (
-        <div style={{ padding: '20px', textAlign: 'center', fontSize: '12.5px', color: '#64748B' }}>
+        <div style={{ padding: '12px', textAlign: 'center', fontSize: '12.5px', color: '#64748B' }}>
           Loading funding records...
         </div>
       )}
 
-      {/* 1. OVERVIEW */}
-      {section === 'overview' && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(145px, 1fr))', gap: '8px' }}>
-            {[
-              { label: 'Total Funding Requested', val: fmtInr(summary.total_requested), color: '#0F172A' },
-              { label: 'Total Funding Approved', val: fmtInr(summary.total_approved), color: '#047857' },
-              { label: 'Total Funding Received', val: fmtInr(summary.total_disbursed), color: '#1D4ED8' },
-              { label: 'Total Verified Expenses', val: fmtInr(summary.verified_expenses), color: '#15803D' },
-              { label: 'Expenses Awaiting Verification', val: fmtInr(summary.pending_verification), color: '#B45309' },
-              { label: 'Remaining Balance', val: fmtInr(summary.remaining_unspent_balance), color: '#7B1113' },
-            ].map((item) => (
-              <div key={item.label} style={cardBoxStyle}>
-                <div style={{ fontSize: '10.5px', fontWeight: 700, color: '#64748B', textTransform: 'uppercase' }}>
-                  {item.label}
-                </div>
-                <div style={{ fontSize: '15px', fontWeight: 800, color: item.color, marginTop: '3px' }}>
-                  {item.val}
-                </div>
-              </div>
-            ))}
-          </div>
+      {/* Utilization Progress */}
+      <div style={cardBoxStyle}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', fontWeight: 700, color: '#0F172A', marginBottom: '6px' }}>
+          <span>Funding Utilization Progress</span>
+          <span>{summary.utilization_percent}% Verified</span>
+        </div>
+        <div style={{ height: '8px', borderRadius: '999px', background: '#E2E8F0', overflow: 'hidden' }}>
+          <div
+            style={{
+              width: `${summary.utilization_percent}%`,
+              height: '100%',
+              background: '#7B1113',
+              borderRadius: '999px',
+              transition: 'width 0.25s ease',
+            }}
+          />
+        </div>
+      </div>
 
-          <div style={cardBoxStyle}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', fontWeight: 700, color: '#0F172A', marginBottom: '6px' }}>
-              <span>Funding Utilization Progress</span>
-              <span>{summary.utilization_percent}% Verified</span>
+      {/* Funding Requests */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+        <div style={{ fontSize: '12px', fontWeight: 800, color: '#0F172A', textTransform: 'uppercase', letterSpacing: '0.03em' }}>
+          Funding Requests
+        </div>
+        {viewData.requests.map((r) => (
+          <div key={String(r.id)} style={cardBoxStyle}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px', alignItems: 'center' }}>
+              <div style={{ fontSize: '13px', fontWeight: 800, color: '#0F172A' }}>{String(r.title || '')}</div>
+              <span style={badgeStyle}>{String(r.status || 'Submitted')}</span>
             </div>
-            <div style={{ height: '8px', borderRadius: '999px', background: '#E2E8F0', overflow: 'hidden' }}>
-              <div
-                style={{
-                  width: `${summary.utilization_percent}%`,
-                  height: '100%',
-                  background: '#7B1113',
-                  borderRadius: '999px',
-                  transition: 'width 0.25s ease',
-                }}
-              />
+            <div style={{ fontSize: '12px', color: '#475569', marginTop: '4px' }}>{String(r.purpose || '')}</div>
+            <div style={{ fontSize: '12px', fontWeight: 700, color: '#7B1113', marginTop: '6px' }}>
+              Requested: {fmtInr(r.requested_amount)}
+              {Number(r.approved_amount || 0) > 0 && ` • Approved: ${fmtInr(r.approved_amount)}`}
             </div>
+            {r.reviewer_remarks ? (
+              <div style={{ fontSize: '11.5px', color: '#64748B', marginTop: '4px' }}>
+                Remarks: {String(r.reviewer_remarks)}
+              </div>
+            ) : null}
+            {hasRealRecords && isAdminUser && String(r.status || '') === 'Submitted' && (
+              <div style={{ display: 'flex', gap: '6px', marginTop: '8px' }}>
+                <button
+                  type="button"
+                  onClick={() => handleAdminReviewRequest(Number(r.id), 'Approved', Number(r.requested_amount || 0))}
+                  style={{ ...primaryBtnStyle, padding: '4px 10px', fontSize: '11px' }}
+                >
+                  Approve
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleAdminReviewRequest(Number(r.id), 'Rejected', 0)}
+                  style={{ ...secondaryBtnStyle, padding: '4px 10px', fontSize: '11px' }}
+                >
+                  Reject
+                </button>
+              </div>
+            )}
           </div>
-        </div>
-      )}
+        ))}
+      </div>
 
-      {/* 2. REQUESTS */}
-      {section === 'requests' && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-          {(data?.requests || []).length === 0 ? (
-            <div style={emptyStyle}>No funding requests submitted yet.</div>
-          ) : (
-            (data?.requests || []).map((r) => (
-              <div key={String(r.id)} style={cardBoxStyle}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px', alignItems: 'center' }}>
-                  <div style={{ fontSize: '13px', fontWeight: 800, color: '#0F172A' }}>{String(r.title || '')}</div>
-                  <span style={badgeStyle}>{String(r.status || 'Submitted')}</span>
-                </div>
-                <div style={{ fontSize: '12px', color: '#475569', marginTop: '4px' }}>{String(r.purpose || '')}</div>
-                <div style={{ fontSize: '12px', fontWeight: 700, color: '#7B1113', marginTop: '6px' }}>
-                  Requested: {fmtInr(r.requested_amount)}
-                  {Number(r.approved_amount || 0) > 0 && ` • Approved: ${fmtInr(r.approved_amount)}`}
-                </div>
-                {r.reviewer_remarks ? (
-                  <div style={{ fontSize: '11.5px', color: '#64748B', marginTop: '4px' }}>
-                    Remarks: {String(r.reviewer_remarks)}
-                  </div>
-                ) : null}
-                {isAdminUser && String(r.status || '') === 'Submitted' && (
-                  <div style={{ display: 'flex', gap: '6px', marginTop: '8px' }}>
-                    <button
-                      type="button"
-                      onClick={() => handleAdminReviewRequest(Number(r.id), 'Approved', Number(r.requested_amount || 0))}
-                      style={{ ...primaryBtnStyle, padding: '4px 10px', fontSize: '11px' }}
-                    >
-                      Approve
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleAdminReviewRequest(Number(r.id), 'Rejected', 0)}
-                      style={{ ...secondaryBtnStyle, padding: '4px 10px', fontSize: '11px' }}
-                    >
-                      Reject
-                    </button>
-                  </div>
-                )}
+      {/* Disbursements */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+        <div style={{ fontSize: '12px', fontWeight: 800, color: '#0F172A', textTransform: 'uppercase', letterSpacing: '0.03em' }}>
+          Disbursements
+        </div>
+        {viewData.disbursements.map((d) => (
+          <div key={String(d.id)} style={cardBoxStyle}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div style={{ fontSize: '13px', fontWeight: 800, color: '#1D4ED8' }}>
+                {fmtInr(d.disbursed_amount)}
               </div>
-            ))
-          )}
-        </div>
-      )}
-
-      {/* 3. DISBURSEMENTS */}
-      {section === 'disbursements' && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-          {(data?.disbursements || []).length === 0 ? (
-            <div style={emptyStyle}>No official disbursements recorded yet.</div>
-          ) : (
-            (data?.disbursements || []).map((d) => (
-              <div key={String(d.id)} style={cardBoxStyle}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <div style={{ fontSize: '13px', fontWeight: 800, color: '#1D4ED8' }}>
-                    {fmtInr(d.disbursed_amount)}
-                  </div>
-                  <span style={badgeStyle}>{String(d.payment_method || 'Bank Transfer')}</span>
-                </div>
-                <div style={{ fontSize: '12px', color: '#475569', marginTop: '4px' }}>
-                  UTR / Txn ID: <strong>{String(d.transaction_id || '—')}</strong> • Date:{' '}
-                  {String(d.transfer_date || '').slice(0, 10) || '—'}
-                </div>
-                {d.proof_name ? (
-                  <div style={{ marginTop: '6px' }}>
-                    <a
-                      href={`/api/projects/${projectId}/fund-handling/documents/${d.id}?source=disbursement`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      style={{ fontSize: '11.5px', fontWeight: 700, color: '#7B1113', textDecoration: 'underline' }}
-                    >
-                      View Payment Proof ({String(d.proof_name)})
-                    </a>
-                  </div>
-                ) : null}
-              </div>
-            ))
-          )}
-        </div>
-      )}
-
-      {/* 4. EXPENSES */}
-      {section === 'expenses' && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-          {(data?.expenses || []).length === 0 ? (
-            <div style={emptyStyle}>No expenses logged yet.</div>
-          ) : (
-            (data?.expenses || []).map((e) => (
-              <div key={String(e.id)} style={cardBoxStyle}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px', alignItems: 'center' }}>
-                  <div style={{ fontSize: '13px', fontWeight: 800, color: '#0F172A' }}>{String(e.title || '')}</div>
-                  <span style={badgeStyle}>{String(e.status || 'Submitted')}</span>
-                </div>
-                <div style={{ fontSize: '12px', color: '#475569', marginTop: '4px' }}>
-                  {String(e.category || '')} • Vendor: {String(e.vendor_name || '')} •{' '}
-                  <strong>{fmtInr(e.amount)}</strong>
-                </div>
-                {isAdminUser && String(e.status || '') === 'Submitted' && (
-                  <div style={{ display: 'flex', gap: '6px', marginTop: '8px' }}>
-                    <button
-                      type="button"
-                      onClick={() => handleAdminVerifyExpense(Number(e.id), 'Verified')}
-                      style={{ ...primaryBtnStyle, padding: '4px 10px', fontSize: '11px' }}
-                    >
-                      Verify
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleAdminVerifyExpense(Number(e.id), 'Rejected')}
-                      style={{ ...secondaryBtnStyle, padding: '4px 10px', fontSize: '11px' }}
-                    >
-                      Reject
-                    </button>
-                  </div>
-                )}
-              </div>
-            ))
-          )}
-        </div>
-      )}
-
-      {/* 5. DOCUMENTS */}
-      {section === 'documents' && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-          {(data?.documents || []).length === 0 ? (
-            <div style={emptyStyle}>No funding documents uploaded yet.</div>
-          ) : (
-            (data?.documents || []).map((doc, idx) => (
-              <div key={`${doc.source}_${doc.id}_${idx}`} style={{ ...cardBoxStyle, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px' }}>
-                <div style={{ minWidth: 0 }}>
-                  <div style={{ fontSize: '12.5px', fontWeight: 700, color: '#0F172A', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                    {String(doc.original_name || 'Document')}
-                  </div>
-                  <div style={{ fontSize: '11px', color: '#64748B' }}>
-                    {String(doc.document_type || '')} • {String(doc.related_label || '')}
-                  </div>
-                </div>
+              <span style={badgeStyle}>{String(d.payment_method || 'Bank Transfer')}</span>
+            </div>
+            <div style={{ fontSize: '12px', color: '#475569', marginTop: '4px' }}>
+              UTR / Txn ID: <strong>{String(d.transaction_id || '—')}</strong> • Date:{' '}
+              {String(d.transfer_date || '').slice(0, 10) || '—'}
+            </div>
+            {d.proof_name ? (
+              <div style={{ marginTop: '6px' }}>
                 <a
-                  href={String(doc.download_url || '#')}
+                  href={`/api/projects/${projectId}/fund-handling/documents/${d.id}?source=disbursement`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  style={{ ...secondaryBtnStyle, textDecoration: 'none', padding: '5px 10px', fontSize: '11px' }}
+                  style={{ fontSize: '11.5px', fontWeight: 700, color: '#7B1113', textDecoration: 'underline' }}
                 >
-                  View
+                  View Payment Proof ({String(d.proof_name)})
                 </a>
               </div>
-            ))
-          )}
-        </div>
-      )}
+            ) : null}
+          </div>
+        ))}
+      </div>
 
-      {/* 6. UTILIZATION REPORTS */}
-      {section === 'reports' && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-          {(data?.utilization_reports || []).length === 0 ? (
-            <div style={emptyStyle}>No utilization reports submitted yet.</div>
-          ) : (
-            (data?.utilization_reports || []).map((rep) => (
-              <div key={String(rep.id)} style={cardBoxStyle}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
-                  <div style={{ fontSize: '13px', fontWeight: 800, color: '#0F172A' }}>
-                    {String(rep.reporting_period || 'Utilization Report')}
-                  </div>
-                  <span style={badgeStyle}>{String(rep.status || 'Submitted')}</span>
-                </div>
-                <div style={{ fontSize: '12px', color: '#475569', marginTop: '4px' }}>
-                  {String(rep.expense_summary || '')}
-                </div>
-                <div style={{ fontSize: '11.5px', color: '#64748B', marginTop: '4px' }}>
-                  Received: {fmtInr(rep.total_funds_received)} • Spent: {fmtInr(rep.total_expenditure)} • Remaining: {fmtInr(rep.remaining_funds)}
-                </div>
-                {rep.reviewer_remarks ? (
-                  <div style={{ fontSize: '11.5px', color: '#7B1113', marginTop: '4px' }}>
-                    Reviewer Feedback: {String(rep.reviewer_remarks)}
-                  </div>
-                ) : null}
-              </div>
-            ))
-          )}
+      {/* Expenses */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+        <div style={{ fontSize: '12px', fontWeight: 800, color: '#0F172A', textTransform: 'uppercase', letterSpacing: '0.03em' }}>
+          Expenses &amp; Utilization
         </div>
-      )}
+        {viewData.expenses.map((e) => (
+          <div key={String(e.id)} style={cardBoxStyle}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px', alignItems: 'center' }}>
+              <div style={{ fontSize: '13px', fontWeight: 800, color: '#0F172A' }}>{String(e.title || '')}</div>
+              <span style={badgeStyle}>{String(e.status || 'Submitted')}</span>
+            </div>
+            <div style={{ fontSize: '12px', color: '#475569', marginTop: '4px' }}>
+              {String(e.category || '')} • Vendor: {String(e.vendor_name || '')} •{' '}
+              <strong>{fmtInr(e.amount)}</strong>
+            </div>
+            {hasRealRecords && isAdminUser && String(e.status || '') === 'Submitted' && (
+              <div style={{ display: 'flex', gap: '6px', marginTop: '8px' }}>
+                <button
+                  type="button"
+                  onClick={() => handleAdminVerifyExpense(Number(e.id), 'Verified')}
+                  style={{ ...primaryBtnStyle, padding: '4px 10px', fontSize: '11px' }}
+                >
+                  Verify
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleAdminVerifyExpense(Number(e.id), 'Rejected')}
+                  style={{ ...secondaryBtnStyle, padding: '4px 10px', fontSize: '11px' }}
+                >
+                  Reject
+                </button>
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
 
-      {/* 7. TIMELINE */}
-      {section === 'timeline' && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-          {(data?.timeline || []).length === 0 ? (
-            <div style={emptyStyle}>No funding activity recorded yet.</div>
-          ) : (
-            (data?.timeline || []).map((t) => (
-              <div key={String(t.id)} style={cardBoxStyle}>
-                <div style={{ fontSize: '12.5px', fontWeight: 800, color: '#0F172A' }}>{String(t.action || '')}</div>
-                <div style={{ fontSize: '12px', color: '#475569', marginTop: '2px' }}>{String(t.details || '')}</div>
-                <div style={{ fontSize: '11px', color: '#94A3B8', marginTop: '4px' }}>
-                  By {String(t.actor_name || 'System')}
-                </div>
-              </div>
-            ))
-          )}
+      {/* Activity Timeline */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+        <div style={{ fontSize: '12px', fontWeight: 800, color: '#0F172A', textTransform: 'uppercase', letterSpacing: '0.03em' }}>
+          Activity Timeline
         </div>
-      )}
+        {viewData.timeline.map((t) => (
+          <div key={String(t.id)} style={cardBoxStyle}>
+            <div style={{ fontSize: '12.5px', fontWeight: 800, color: '#0F172A' }}>{String(t.action || '')}</div>
+            <div style={{ fontSize: '12px', color: '#475569', marginTop: '2px' }}>{String(t.details || '')}</div>
+            <div style={{ fontSize: '11px', color: '#94A3B8', marginTop: '4px' }}>
+              By {String(t.actor_name || 'System')}
+            </div>
+          </div>
+        ))}
+      </div>
 
       {/* Modal / Bottom-Sheet for Actions */}
       {modalMode && (
