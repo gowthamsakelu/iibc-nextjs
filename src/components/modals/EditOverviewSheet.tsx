@@ -121,8 +121,56 @@ export default function EditOverviewSheet() {
             </span>
             <span style={{ fontSize: '10.5px', fontWeight: 600, color: '#64748B' }}>Optional</span>
           </label>
-          <input type="file" id="editOverviewPitchDeck" name="pitch_deck" className="form-input" accept=".ppt,.pptx,.pdf,.doc,.docx" />
-          <div id="editOverviewPitchDeckHint" style={{ marginTop: '4px', fontSize: '10.5px', color: '#64748B' }}>Upload a new PPT/PDF to replace the current presentation.</div>
+          <input
+            type="file"
+            id="editOverviewPitchDeck"
+            name="pitch_deck"
+            accept=".ppt,.pptx,.pdf,.doc,.docx"
+            style={{ display: 'none' }}
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              const nameEl = document.getElementById('editOverviewPitchDeckSelectedName');
+              if (nameEl) {
+                nameEl.textContent = f ? f.name : 'Upload Pitch Deck PPT / PDF';
+              }
+            }}
+          />
+          <div
+            onClick={() => document.getElementById('editOverviewPitchDeck')?.click()}
+            style={{
+              padding: '10px 12px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '10px',
+              border: '1.5px dashed #CBD5E1',
+              borderRadius: '12px',
+              background: '#F8FAFC',
+              cursor: 'pointer',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0, flex: 1 }}>
+              <div style={{ width: '34px', height: '34px', borderRadius: '9px', background: '#FDF2F2', border: '1px solid #FECDD3', color: '#7B1113', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                  <polyline points="14 2 14 8 20 8"></polyline>
+                  <line x1="12" y1="18" x2="12" y2="12"></line>
+                  <line x1="9" y1="15" x2="15" y2="15"></line>
+                </svg>
+              </div>
+              <div style={{ minWidth: 0, flex: 1 }}>
+                <div id="editOverviewPitchDeckSelectedName" style={{ fontSize: '12.5px', fontWeight: 700, color: '#0F172A', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                  Upload Pitch Deck PPT / PDF
+                </div>
+                <div id="editOverviewPitchDeckHint" style={{ fontSize: '11px', color: '#64748B', marginTop: '1px' }}>
+                  Tap to browse (.pdf, .pptx, .ppt) • Max 25 MB
+                </div>
+              </div>
+            </div>
+            <span style={{ fontSize: '11px', fontWeight: 700, color: '#7B1113', background: '#FDF2F2', border: '1px solid #FECDD3', padding: '4px 10px', borderRadius: '7px', flexShrink: 0 }}>
+              Browse
+            </span>
+          </div>
         </div>
 <div style={{ marginTop: '10px', paddingBottom: '20px' }}>
           <button type="submit" className="btn-primary-large">

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 
 interface FundSummary {
   total_requested: number;
@@ -594,34 +595,60 @@ export default function FundHandlingPanel({
         </div>
       </div>
 
-      {/* Modal / Bottom-Sheet for Actions */}
-      {modalMode && (
-        <div
-          onClick={() => setModalMode(null)}
-          style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(15, 23, 42, 0.5)',
-            zIndex: 14000,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: '14px',
-          }}
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            style={{
-              width: '100%',
-              maxWidth: '480px',
-              maxHeight: '88vh',
-              overflowY: 'auto',
-              background: '#FFFFFF',
-              borderRadius: '16px',
-              border: '1px solid #E2E8F0',
-              padding: '18px',
-            }}
-          >
+      {/* Modal / Bottom-Sheet for Actions (Portaled to document.body) */}
+      {modalMode && typeof document !== 'undefined' && createPortal(
+        <>
+          <style>{`
+            .fh-modal-overlay {
+              position: fixed;
+              inset: 0;
+              background: rgba(15, 23, 42, 0.52);
+              backdrop-filter: blur(3px);
+              z-index: 20000;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              padding: 14px;
+            }
+            .fh-modal-sheet {
+              width: 100%;
+              max-width: 480px;
+              max-height: 88vh;
+              overflow-y: auto;
+              background: #FFFFFF;
+              border-radius: 16px;
+              border: 1px solid #E2E8F0;
+              padding: 16px;
+              box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25);
+            }
+            .fh-drag-handle { display: none; }
+            @media (max-width: 640px) {
+              .fh-modal-overlay {
+                align-items: flex-end;
+                padding: 0;
+              }
+              .fh-modal-sheet {
+                max-width: 100%;
+                max-height: 90vh;
+                border-bottom-left-radius: 0;
+                border-bottom-right-radius: 0;
+                border-top-left-radius: 20px;
+                border-top-right-radius: 20px;
+                padding: 10px 16px 22px;
+              }
+              .fh-drag-handle {
+                display: block;
+                width: 38px;
+                height: 4px;
+                border-radius: 999px;
+                background: #CBD5E1;
+                margin: 0 auto 10px;
+              }
+            }
+          `}</style>
+          <div className="fh-modal-overlay" onClick={() => setModalMode(null)}>
+            <div className="fh-modal-sheet" onClick={(e) => e.stopPropagation()}>
+              <div className="fh-drag-handle"></div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
               <h3 style={{ margin: 0, fontSize: '15.5px', fontWeight: 800, color: '#0F172A' }}>
                 {modalMode === 'request'
@@ -805,8 +832,10 @@ export default function FundHandlingPanel({
                 </button>
               </form>
             )}
+            </div>
           </div>
-        </div>
+        </>,
+        document.body
       )}
     </div>
   );
@@ -816,9 +845,9 @@ const primaryBtnStyle: React.CSSProperties = {
   background: '#7B1113',
   color: '#FFFFFF',
   border: 'none',
-  borderRadius: '9px',
-  padding: '7px 13px',
-  fontSize: '12px',
+  borderRadius: '8px',
+  padding: '6px 10px',
+  fontSize: '11px',
   fontWeight: 700,
   cursor: 'pointer',
 };
@@ -827,9 +856,9 @@ const secondaryBtnStyle: React.CSSProperties = {
   background: '#FFFFFF',
   color: '#0F172A',
   border: '1px solid #CBD5E1',
-  borderRadius: '9px',
-  padding: '7px 13px',
-  fontSize: '12px',
+  borderRadius: '8px',
+  padding: '6px 10px',
+  fontSize: '11px',
   fontWeight: 700,
   cursor: 'pointer',
 };
@@ -837,28 +866,29 @@ const secondaryBtnStyle: React.CSSProperties = {
 const cardBoxStyle: React.CSSProperties = {
   background: '#FFFFFF',
   border: '1px solid #E2E8F0',
-  borderRadius: '12px',
-  padding: '10px 12px',
+  borderRadius: '11px',
+  padding: '9px 11px',
 };
 
 const badgeStyle: React.CSSProperties = {
-  fontSize: '10.5px',
+  fontSize: '9.5px',
   fontWeight: 700,
   color: '#7B1113',
   background: '#FDF2F2',
   border: '1px solid #FECDD3',
-  padding: '2px 8px',
+  padding: '2px 7px',
   borderRadius: '999px',
+  whiteSpace: 'nowrap',
 };
 
 const emptyStyle: React.CSSProperties = {
   textAlign: 'center',
-  padding: '22px',
+  padding: '16px',
   color: '#94A3B8',
-  fontSize: '12.5px',
+  fontSize: '11.5px',
   background: '#FFFFFF',
   border: '1px solid #E2E8F0',
-  borderRadius: '12px',
+  borderRadius: '11px',
 };
 
 const inputStyle: React.CSSProperties = {
@@ -866,14 +896,14 @@ const inputStyle: React.CSSProperties = {
   boxSizing: 'border-box',
   border: '1px solid #CBD5E1',
   borderRadius: '9px',
-  padding: '8px 10px',
-  fontSize: '12.5px',
+  padding: '7px 10px',
+  fontSize: '12px',
   color: '#0F172A',
 };
 
 const labelSmallStyle: React.CSSProperties = {
   display: 'block',
-  fontSize: '11.5px',
+  fontSize: '11px',
   fontWeight: 700,
   color: '#334155',
   marginBottom: '4px',
@@ -882,36 +912,37 @@ const labelSmallStyle: React.CSSProperties = {
 const sectionCardStyle: React.CSSProperties = {
   background: '#FFFFFF',
   border: '1px solid #E2E8F0',
-  borderRadius: '14px',
-  padding: '12px 14px',
+  borderRadius: '12px',
+  padding: '10px 12px',
 };
 
 const sectionHeaderStyle: React.CSSProperties = {
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'space-between',
-  marginBottom: '10px',
+  marginBottom: '8px',
 };
 
 const sectionTitleStyle: React.CSSProperties = {
-  fontSize: '12.5px',
+  fontSize: '11.5px',
   fontWeight: 800,
   color: '#0F172A',
 };
 
 const countPillStyle: React.CSSProperties = {
-  fontSize: '11px',
+  fontSize: '10px',
   fontWeight: 700,
   color: '#64748B',
   background: '#F1F5F9',
   border: '1px solid #E2E8F0',
   borderRadius: '999px',
-  padding: '1px 8px',
+  padding: '1px 7px',
 };
 
 const itemSubCardStyle: React.CSSProperties = {
   background: '#F8FAFC',
   border: '1px solid #E2E8F0',
-  borderRadius: '10px',
-  padding: '10px 12px',
+  borderRadius: '9px',
+  padding: '8px 10px',
+  fontSize: '11px',
 };

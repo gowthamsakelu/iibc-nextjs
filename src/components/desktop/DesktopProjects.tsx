@@ -2679,6 +2679,7 @@ export default function DesktopProjects({
                           IIBC-STU-AUTH
                         </span>
                       </div>
+                      {!isStudentUser && (
                       <div className="id-card-quick-actions">
                         <a
                           id="dtIdCardPhoneBtn"
@@ -2734,6 +2735,7 @@ export default function DesktopProjects({
                           </svg>
                         </a>
                       </div>
+                      )}
                     </div>
                   </div>
                 </div>
