@@ -1,12 +1,31 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
+
+const ALLOWED_EMAIL_DOMAIN = /\.(org|edu\.in|in)$/i;
 
 export default function MobileUserCreate() {
   const [avatarBase64, setAvatarBase64] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [departments, setDepartments] = useState<string[]>([]);
+  const [emailError, setEmailError] = useState('');
+
+  useEffect(() => {
+    let mounted = true;
+    fetch('/api/departments')
+      .then((r) => r.json())
+      .then((d) => {
+        if (!mounted) return;
+        const list = Array.isArray(d?.departments) ? d.departments : [];
+        setDepartments(list.filter((x: unknown) => typeof x === 'string' && x.trim()));
+      })
+      .catch(() => {
+        if (mounted) setDepartments([]);
+      });
+    return () => { mounted = false; };
+  }, []);
 
   function handlePageImageSelect(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -20,11 +39,26 @@ export default function MobileUserCreate() {
     reader.readAsDataURL(file);
   }
 
+  function validateEmailDomain(email: string) {
+    const value = String(email || '').trim().toLowerCase();
+    if (!value) return 'Email is required.';
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) return 'Enter a valid email address.';
+    if (!ALLOWED_EMAIL_DOMAIN.test(value)) return 'Only official emails are allowed (.org, .edu.in, .in). Personal emails are not accepted.';
+    return '';
+  }
+
   async function handleCreateUserStandalone(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = e.currentTarget;
     const formData = new FormData(form);
     const payload = Object.fromEntries(formData.entries()) as Record<string, unknown>;
+
+    const emailErr = validateEmailDomain(String(payload.email || ''));
+    setEmailError(emailErr);
+    if (emailErr) return;
+
+    // Default role (role dropdown removed as requested)
+    if (!payload.role) payload.role = 'Student';
 
     if (avatarBase64) {
       payload.avatar_img = avatarBase64;
@@ -95,6 +129,7 @@ export default function MobileUserCreate() {
       <form id="addUserStandaloneForm" onSubmit={handleCreateUserStandalone}>
         {/* Hidden avatar Base64 */}
         <input type="hidden" name="avatar_img" id="pageUserAvatarBase64" value={avatarBase64} />
+        <input type="hidden" name="role" value="Student" />
 
         {/* Prfile Image* Section */}
         <div className="add-user-image-section">
@@ -201,23 +236,15 @@ export default function MobileUserCreate() {
           </div>
         </div>
 
-        {/* Access Row */}
+        {/* Department Row (fetched from database) */}
         <div className="add-user-row">
-          <div className="add-user-row-label">Access</div>
+          <div className="add-user-row-label">Department</div>
           <div className="add-user-row-control">
-            <select
-              name="role"
-              className="add-user-input add-user-select"
-              defaultValue=""
-              required
-            >
-              <option value="" disabled>
-                Select Some Options
-              </option>
-              <option value="Admin">Admin</option>
-              <option value="Faculty">Faculty</option>
-              <option value="Student">Student</option>
-              <option value="Staff">Staff</option>
+            <select name="department" className="add-user-input add-user-select" defaultValue="" required>
+              <option value="" disabled>Select Department</option>
+              {departments.map((dept) => (
+                <option key={dept} value={dept}>{dept}</option>
+              ))}
             </select>
           </div>
         </div>
@@ -230,7 +257,7 @@ export default function MobileUserCreate() {
               type="tel"
               name="phone"
               className="add-user-input"
-              placeholder="Mobile Number"
+              placeholder="+91 7466508509"
             />
           </div>
         </div>
@@ -243,9 +270,22 @@ export default function MobileUserCreate() {
               type="email"
               name="email"
               className="add-user-input"
-              placeholder="Email (e.g. name@iibc.edu)"
+              placeholder="name@college.edu.in"
               required
+              onChange={(e) => {
+                const msg = validateEmailDomain(e.target.value);
+                setEmailError(msg);
+                e.currentTarget.setCustomValidity(msg);
+              }}
+              onBlur={(e) => {
+                const msg = validateEmailDomain(e.target.value);
+                setEmailError(msg);
+                e.currentTarget.setCustomValidity(msg);
+              }}
             />
+            <div style={{ marginTop: '6px', fontSize: '11px', color: emailError ? '#DC2626' : '#64748B', lineHeight: 1.4 }}>
+              {emailError || 'Only official emails allowed: .org, .edu.in, .in (personal emails not accepted).'}
+            </div>
           </div>
         </div>
 

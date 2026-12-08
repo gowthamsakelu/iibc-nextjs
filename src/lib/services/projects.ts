@@ -409,43 +409,33 @@ export function getIsoWeekNumber(date: Date = new Date()): number {
 }
 
 /**
- * Generates an 8-character branch-prefixed Project Friday code:
- * 2-letter Branch Code + space + 6 digits (4-digit serial + 2-digit week/episode)
- * Example: BE 009051 -> B.E branch, 90th project in episode/week 51
+ * Generates a 6-digit unique project ID (random numeric).
+ * Example: 482193
  */
 export async function generateProjectEpisodeCode(
-  department?: string | null,
-  date: Date = new Date(),
-  customWeek?: number | null
+  _department?: string | null,
+  _date: Date = new Date(),
+  _customWeek?: number | null
 ): Promise<string> {
-  const branchPrefix = getBranchPrefix(department);
-  const weekNum =
-    customWeek && Number.isFinite(customWeek) && customWeek >= 1 && customWeek <= 53
-      ? Math.floor(customWeek)
-      : getIsoWeekNumber(date);
-  const weekSuffix = String(weekNum).padStart(2, '0');
   const existing = await query<{ registration_reference: string }>(
-    `SELECT registration_reference FROM projects WHERE registration_reference ~ $1
+    `SELECT registration_reference FROM projects WHERE registration_reference IS NOT NULL
      UNION
-     SELECT registration_reference FROM project_registrations WHERE registration_reference ~ $1`,
-    [`[0-9]{2,}${weekSuffix}$`]
+     SELECT registration_reference FROM project_registrations WHERE registration_reference IS NOT NULL`
   ).catch(() => []);
 
-  const usedSerials = new Set<number>();
+  const used = new Set<string>();
   for (const row of existing) {
     const ref = String(row.registration_reference || '').trim();
-    const match = ref.match(/([0-9]+)$/);
-    if (!match) continue;
-    const digits = match[1];
-    const serialPart = digits.slice(0, digits.length - 2);
-    const num = Number(serialPart);
-    if (Number.isFinite(num) && num > 0) usedSerials.add(num);
+    if (/^[0-9]{6}$/.test(ref)) used.add(ref);
   }
 
-  let serial = 1;
-  while (usedSerials.has(serial)) serial++;
-  const serialPrefix = String(serial).padStart(4, '0');
-  return `${branchPrefix} ${serialPrefix}${weekSuffix}`;
+  for (let i = 0; i < 50; i++) {
+    const candidate = String(Math.floor(100000 + Math.random() * 900000));
+    if (!used.has(candidate)) return candidate;
+  }
+  let n = 100000;
+  while (used.has(String(n)) && n <= 999999) n++;
+  return String(n);
 }
 
 export async function getProjectDetail(id: number, viewer?: AuthUser | null) {

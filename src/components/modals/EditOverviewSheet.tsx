@@ -109,7 +109,22 @@ export default function EditOverviewSheet() {
           <input type="url" id="editOverviewDemoUrl" name="demo_url" className="form-input" placeholder="https://myproject.vercel.app" />
         </div>
 
-        <div style={{ marginTop: '10px', paddingBottom: '20px' }}>
+        
+        <div className="form-group" style={{ marginBottom: '14px' }}>
+          <label className="form-label" htmlFor="editOverviewPitchDeck" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+              </svg>
+              <span>Project Presentation (PPT / PDF)</span>
+            </span>
+            <span style={{ fontSize: '10.5px', fontWeight: 600, color: '#64748B' }}>Optional</span>
+          </label>
+          <input type="file" id="editOverviewPitchDeck" name="pitch_deck" className="form-input" accept=".ppt,.pptx,.pdf,.doc,.docx" />
+          <div id="editOverviewPitchDeckHint" style={{ marginTop: '4px', fontSize: '10.5px', color: '#64748B' }}>Upload a new PPT/PDF to replace the current presentation.</div>
+        </div>
+<div style={{ marginTop: '10px', paddingBottom: '20px' }}>
           <button type="submit" className="btn-primary-large">
             Save Changes
           </button>

@@ -2075,21 +2075,19 @@ export default function DesktopUsers({
                   />
                 </div>
                 <div className="dt-form-group">
-                  <label>Access Role *</label>
+                  <label>Department *</label>
                   <select
-                    name="role"
+                    name="department"
+                    id="dtAddUserDepartmentSelect"
                     className="dt-form-input"
                     defaultValue=""
                     required
                   >
                     <option value="" disabled>
-                      Select Role
+                      Select Department
                     </option>
-                    <option value="Admin">Admin</option>
-                    <option value="Faculty">Faculty</option>
-                    <option value="Student">Student</option>
-                    <option value="Staff">Staff</option>
                   </select>
+                  <input type="hidden" name="role" value="Student" />
                 </div>
                 <div className="dt-form-group">
                   <label>Mobile</label>
@@ -2097,7 +2095,7 @@ export default function DesktopUsers({
                     type="tel"
                     name="phone"
                     className="dt-form-input"
-                    placeholder="Mobile Number"
+                    placeholder="+91 7466508509"
                   />
                 </div>
                 <div className="dt-form-group">
@@ -2106,7 +2104,7 @@ export default function DesktopUsers({
                     type="email"
                     name="email"
                     className="dt-form-input"
-                    placeholder="name@iibc.edu"
+                    placeholder="name@college.edu.in"
                     required
                   />
                 </div>

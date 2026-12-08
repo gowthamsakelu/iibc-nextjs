@@ -42,7 +42,7 @@ export default function DesktopHeader({
   if (hdrUserInitials === '') hdrUserInitials = 'AD';
   const hdrRoleDisplay =
     hdrUserDesignation !== ''
-      ? `${hdrUserRole} • ${hdrUserDesignation}`
+      ? `${hdrUserRole}  ${hdrUserDesignation}`
       : hdrUserRole;
 
   const roleLower = hdrUserRole.toLowerCase();
@@ -57,43 +57,6 @@ export default function DesktopHeader({
   const [profileOpen, setProfileOpen] = useState(false);
   const profileWrapRef = useRef<HTMLDivElement | null>(null);
 
-  // Navbar Project Unique ID Lookup for Faculty/Admin Evaluation
-  const [navSearchQuery, setNavSearchQuery] = useState('');
-  const [navLookupResult, setNavLookupResult] = useState<any>(null);
-  const [navLookupOpen, setNavLookupOpen] = useState(false);
-  const [navLookupLoading, setNavLookupLoading] = useState(false);
-  const navSearchWrapRef = useRef<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    if (!(isFacultyUser || isAdminUser)) return;
-    const q = navSearchQuery.trim();
-    if (!q || q.length < 2) {
-      setNavLookupResult(null);
-      setNavLookupOpen(false);
-      return;
-    }
-    const timer = setTimeout(async () => {
-      setNavLookupLoading(true);
-      try {
-        const res = await fetch(`/api/evaluation/lookup?project_id=${encodeURIComponent(q)}`);
-        const data = await res.json();
-        if (res.ok && data.success && data.project) {
-          setNavLookupResult(data);
-          setNavLookupOpen(true);
-        } else {
-          setNavLookupResult(null);
-          setNavLookupOpen(false);
-        }
-      } catch {
-        setNavLookupResult(null);
-        setNavLookupOpen(false);
-      } finally {
-        setNavLookupLoading(false);
-      }
-    }, 260);
-    return () => clearTimeout(timer);
-  }, [navSearchQuery, isFacultyUser, isAdminUser]);
-
   useEffect(() => {
     const handleDocClick = (e: MouseEvent) => {
       if (
@@ -102,17 +65,10 @@ export default function DesktopHeader({
       ) {
         setProfileOpen(false);
       }
-      if (
-        navSearchWrapRef.current &&
-        !navSearchWrapRef.current.contains(e.target as Node)
-      ) {
-        setNavLookupOpen(false);
-      }
     };
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setProfileOpen(false);
-        setNavLookupOpen(false);
       }
     };
     document.addEventListener('mousedown', handleDocClick);
@@ -259,365 +215,69 @@ export default function DesktopHeader({
                 </a>
               </nav>
 
-              {/* Omnibox Search (also supports IIBC Unique ID evaluation lookup for Faculty) */}
-              <div
-                ref={navSearchWrapRef}
-                className="desktop-search-wrapper"
-                style={{ maxWidth: '380px', width: '100%', minWidth: '180px', position: 'relative' }}
-              >
-                <svg
-                  width="17"
-                  height="17"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <circle cx="11" cy="11" r="8" />
-                  <path d="m21 21-4.3-4.3" />
-                </svg>
-                <input
-                  type="text"
-                  id="desktopHeaderSearch"
-                  value={navSearchQuery}
-                  onChange={(e) => setNavSearchQuery(e.target.value)}
-                  onFocus={() => { if (navLookupResult) setNavLookupOpen(true); }}
-                  placeholder={isFacultyUser || isAdminUser ? 'Search project or enter IIBC Unique ID to evaluate...' : 'Search by project title, code, or lead...'}
-                />
-                {navLookupOpen && navLookupResult?.project && (
-                  <div
-                    style={{
-                      position: 'absolute',
-                      top: 'calc(100% + 6px)',
-                      left: 0,
-                      right: 0,
-                      background: '#FFFFFF',
-                      border: '1.5px solid #FECDD3',
-                      borderRadius: '12px',
-                      boxShadow: '0 14px 32px rgba(15, 23, 42, 0.16)',
-                      zIndex: 1600,
-                      padding: '10px 12px',
-                    }}
-                  >
-                    <div style={{ fontSize: '10.5px', fontWeight: 800, color: '#7B1113', textTransform: 'uppercase', marginBottom: '4px' }}>
-                      {navLookupLoading ? 'Looking up...' : 'Project Found • Click to Evaluate'}
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const res = navLookupResult;
-                        setNavLookupOpen(false);
-                        window.dispatchEvent(
-                          new CustomEvent('iibc:open-faculty-eval', {
-                            detail: {
-                              projectId: res.project.registration_reference || String(res.project.id),
-                              lookupData: res,
-                            },
-                          })
-                        );
-                      }}
-                      style={{
-                        width: '100%',
-                        textAlign: 'left',
-                        background: '#FDF2F2',
-                        border: '1px solid #FECDD3',
-                        borderRadius: '10px',
-                        padding: '10px 12px',
-                        cursor: 'pointer',
-                      }}
-                    >
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
-                        <span style={{ fontSize: '13.5px', fontWeight: 800, color: '#0F172A' }}>
-                          {navLookupResult.project.title}
-                        </span>
-                        <span style={{ fontSize: '11px', fontWeight: 800, color: '#7B1113', background: '#FFFFFF', padding: '2px 7px', borderRadius: '6px', border: '1px solid #FECDD3', fontFamily: 'monospace' }}>
-                          {navLookupResult.project.registration_reference || `IIBC-${navLookupResult.project.id}`}
-                        </span>
-                      </div>
-                      <div style={{ fontSize: '11.5px', color: '#475569', marginTop: '3px' }}>
-                        Lead: <strong>{navLookupResult.project.lead_name}</strong> • Mentor: <strong>{navLookupResult.project.mentor_name || 'Unassigned'}</strong>
-                      </div>
-                      <div style={{ fontSize: '11.5px', fontWeight: 800, color: '#7B1113', marginTop: '5px' }}>
-                        Open Project &amp; Evaluate Marks →
-                      </div>
-                    </button>
-                  </div>
-                )}
-              </div>
             </div>
 
+            {/* Right Actions */}
             <div
               className="desktop-header-actions"
               style={{
                 display: 'flex',
                 alignItems: 'center',
-                gap: '10px',
+                gap: '8px',
                 flexShrink: 0,
               }}
             >
-              {/* 1. Message / Admin Chat Trigger (Admin & Super Admin only) */}
               {isAdminUser && (
-                <div className="desktop-chat-wrapper" style={{ position: 'relative' }}>
-                <button
-                  type="button"
-                  id="desktopHeaderChatBtn"
-                  className="icon-chat-header-btn"
-                  title="Admin Project Discussion"
-                  aria-label="Admin Project Discussion"
-                  onClick={() => (window as any).DesktopApp?.openChatModal()}
+                <a
+                  href="/faculty-registration"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn-icon-header"
+                  title="Faculty Registration Form"
+                  aria-label="Share Faculty Form"
                   style={{
-                    background: '#FFFFFF',
-                    border: '1px solid #E2E8F0',
-                    width: '38px',
-                    height: '38px',
-                    borderRadius: '8px',
+                    background: '#F0FDF4',
+                    color: '#166534',
+                    border: '1px solid #BBF7D0',
+                    textDecoration: 'none',
                     display: 'inline-flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    cursor: 'pointer',
-                    position: 'relative',
-                    color: '#7B1113',
-                    transition: 'all 0.15s ease',
                   }}
                 >
-                  <svg
-                    width="19"
-                    height="19"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                    <circle cx="18" cy="5" r="3" />
+                    <circle cx="6" cy="12" r="3" />
+                    <circle cx="18" cy="19" r="3" />
+                    <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
+                    <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
                   </svg>
-                  <span
-                    className="chat-badge-pulse"
-                    id="desktopAdminChatPulseDot"
-                    style={{
-                      position: 'absolute',
-                      top: '5px',
-                      right: '5px',
-                      width: '8px',
-                      height: '8px',
-                      borderRadius: '50%',
-                      background: '#10B981',
-                      border: '1.5px solid #FFFFFF',
-                    }}
-                  ></span>
-                </button>
-              </div>
+                </a>
               )}
 
-              {/* 2. Bell Notification Icon */}
-              <div
-                className="desktop-notification-wrapper"
-                style={{ position: 'relative' }}
-              >
-                <button
-                  type="button"
-                  id="desktopHeaderBellBtn"
-                  className="icon-bell-btn"
-                  title="Announcements"
-                  aria-label="Announcements"
-                  onClick={() =>
-                    (window as unknown as { openAnnouncementsPanel?: (compose?: boolean) => void }).openAnnouncementsPanel?.(false)
-                  }
+              {isAdminUser && (
+                <a
+                  href="/funded-project-registration"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn-icon-header"
+                  title="Share Funded Project Form"
+                  aria-label="Share Funded Project Form"
                   style={{
-                    background: '#FFFFFF',
-                    border: '1px solid #E2E8F0',
-                    width: '38px',
-                    height: '38px',
-                    borderRadius: '8px',
-                    display: 'flex',
+                    background: '#FFFBEB',
+                    color: '#92400E',
+                    border: '1px solid #FDE68A',
+                    textDecoration: 'none',
+                    display: 'inline-flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    cursor: 'pointer',
-                    position: 'relative',
-                    color: '#475569',
-                    transition: 'all 0.15s ease',
                   }}
                 >
-                  <svg
-                    width="19"
-                    height="19"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
-                    <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                    <line x1="12" y1="1" x2="12" y2="23" />
+                    <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
                   </svg>
-                  <span
-                    className="bell-dot"
-                    style={{
-                      position: 'absolute',
-                      top: '7px',
-                      right: '7px',
-                      width: '8px',
-                      height: '8px',
-                      background: '#EF4444',
-                      borderRadius: '50%',
-                      border: '2px solid #FFFFFF',
-                    }}
-                  ></span>
-                </button>
-              </div>
-
-              {/* Share Faculty Registration Link Button (Admin & Super Admin only) */}
-              {isAdminUser && (
-                <div style={{ position: 'relative' }}>
-                  <a
-                    href="/faculty-registration"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    title="Share Faculty Registration Form (Atharva University Mumbai)"
-                    style={{
-                      background: '#F0FDF4',
-                      color: '#166534',
-                      border: '1.5px solid #BBF7D0',
-                      height: '38px',
-                      padding: '0 13px',
-                      borderRadius: '8px',
-                      fontWeight: 700,
-                      fontSize: '12px',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '6px',
-                      textDecoration: 'none',
-                      cursor: 'pointer',
-                      transition: 'all 0.15s ease',
-                      boxShadow: '0 2px 4px rgba(22, 101, 52, 0.08)',
-                    }}
-                  >
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                      <circle cx="18" cy="5" r="3" />
-                      <circle cx="6" cy="12" r="3" />
-                      <circle cx="18" cy="19" r="3" />
-                      <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
-                      <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
-                    </svg>
-                    <span>Share Faculty Form</span>
-                  </a>
-                </div>
-              )}
-
-              {/* Share Already Funded Project Form Button (Admin & Super Admin only) */}
-              {isAdminUser && (
-                <div style={{ position: 'relative' }}>
-                  <a
-                    href="/funded-project-registration"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    title="Share Already Funded Project Registration Form"
-                    style={{
-                      background: '#FFFBEB',
-                      color: '#92400E',
-                      border: '1.5px solid #FDE68A',
-                      height: '38px',
-                      padding: '0 13px',
-                      borderRadius: '8px',
-                      fontWeight: 700,
-                      fontSize: '12px',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '6px',
-                      textDecoration: 'none',
-                      cursor: 'pointer',
-                      transition: 'all 0.15s ease',
-                      boxShadow: '0 2px 4px rgba(146, 64, 14, 0.08)',
-                    }}
-                  >
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                      <line x1="12" y1="1" x2="12" y2="23" />
-                      <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
-                    </svg>
-                    <span>Share Funded Form</span>
-                  </a>
-                </div>
-              )}
-
-              {/* 3. Add Button (Add User on /users for Admins, Add Project elsewhere for all roles) */}
-              {isUsersActive && isAdminUser ? (
-                <button
-                  type="button"
-                  className="btn-apply-desktop"
-                  id="desktopHeaderAddUserBtn"
-                  onClick={() => (window as any).DesktopApp?.openAddUserModal()}
-                  style={{
-                    background: '#7B1113',
-                    color: '#FFFFFF',
-                    border: 'none',
-                    height: '38px',
-                    padding: '0 16px',
-                    borderRadius: '8px',
-                    fontWeight: 700,
-                    fontSize: '12.5px',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                    cursor: 'pointer',
-                    transition: 'all 0.15s ease',
-                    boxShadow: '0 2px 5px rgba(123, 17, 19, 0.2)',
-                  }}
-                >
-                  <svg
-                    width="14"
-                    height="14"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.5"
-                  >
-                    <line x1="12" y1="5" x2="12" y2="19" />
-                    <line x1="5" y1="12" x2="19" y2="12" />
-                  </svg>
-                  <span>Add User</span>
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  className="btn-apply-desktop"
-                  id="desktopHeaderApplyBtn"
-                  onClick={() =>
-                    (window as any).DesktopApp?.openApplyPopup('manual')
-                  }
-                  style={{
-                    background: '#7B1113',
-                    color: '#FFFFFF',
-                    border: 'none',
-                    height: '38px',
-                    padding: '0 16px',
-                    borderRadius: '8px',
-                    fontWeight: 700,
-                    fontSize: '12.5px',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                    cursor: 'pointer',
-                    transition: 'all 0.15s ease',
-                    boxShadow: '0 2px 5px rgba(123, 17, 19, 0.2)',
-                  }}
-                >
-                  <svg
-                    width="14"
-                    height="14"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.5"
-                  >
-                    <line x1="12" y1="5" x2="12" y2="19" />
-                    <line x1="5" y1="12" x2="19" y2="12" />
-                  </svg>
-                  <span>Add Project</span>
-                </button>
+                </a>
               )}
 
               {/* 4. Logged-In Account Profile Photo & Dropdown (Name, Role, Logout) */}

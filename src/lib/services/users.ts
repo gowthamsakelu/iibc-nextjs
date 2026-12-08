@@ -146,6 +146,7 @@ export async function createUser(data: Record<string, unknown>) {
   const errors: Record<string, string> = {};
   if (name.length < 2) errors.name = 'Name must be at least 2 characters.';
   if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.email = 'Valid email is required.';
+  if (email && !/\.(org|edu\.in|in)$/i.test(email)) errors.email = 'Only official emails are allowed (.org, .edu.in, .in). Personal emails are not accepted.';
   if (password && password.length < 6) errors.password = 'Password must be at least 6 characters.';
 
   if (Object.keys(errors).length > 0) {
@@ -186,7 +187,7 @@ export async function createUser(data: Record<string, unknown>) {
       data.phone ? String(data.phone) : null,
       role,
       String(data.gender || 'Male'),
-      data.designation ? String(data.designation) : role,
+      data.designation ? String(data.designation) : (String(data.job_title || role)),
       data.department ? String(data.department) : 'IIBC Center',
       data.reporting_manager ? String(data.reporting_manager) : 'Dr. Anand Barai',
       data.location ? String(data.location) : 'Mumbai Campus',

@@ -371,6 +371,140 @@ CREATE TABLE IF NOT EXISTS admin_project_discussions (
 
 CREATE INDEX IF NOT EXISTS idx_admin_chat_proj ON admin_project_discussions(project_id, created_at);
 
+-- 10B. FUND HANDLING (STUDENT FUNDING LIFECYCLE)
+CREATE TABLE IF NOT EXISTS funding_requests (
+  id SERIAL PRIMARY KEY,
+  project_id INT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  requested_by INT REFERENCES users(id) ON DELETE SET NULL,
+  title VARCHAR(255) NOT NULL,
+  requested_amount NUMERIC(12,2) NOT NULL DEFAULT 0.00,
+  approved_amount NUMERIC(12,2),
+  purpose VARCHAR(255),
+  justification TEXT,
+  expected_outcomes TEXT,
+  budget_breakdown TEXT,
+  utilization_date DATE,
+  remarks TEXT,
+  status VARCHAR(40) NOT NULL DEFAULT 'Submitted',
+  reviewer_id INT REFERENCES users(id) ON DELETE SET NULL,
+  reviewer_name VARCHAR(150),
+  reviewer_remarks TEXT,
+  reviewed_at TIMESTAMP,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_fund_req_project ON funding_requests(project_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS funding_request_documents (
+  id SERIAL PRIMARY KEY,
+  request_id INT NOT NULL REFERENCES funding_requests(id) ON DELETE CASCADE,
+  project_id INT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  original_name VARCHAR(255) NOT NULL,
+  stored_filename VARCHAR(255) NOT NULL,
+  file_path VARCHAR(500),
+  file_size INT DEFAULT 0,
+  mime_type VARCHAR(120),
+  document_type VARCHAR(80) DEFAULT 'supporting_document',
+  file_data TEXT,
+  uploaded_by INT REFERENCES users(id) ON DELETE SET NULL,
+  uploaded_by_name VARCHAR(150),
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS fund_disbursements (
+  id SERIAL PRIMARY KEY,
+  project_id INT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  request_id INT REFERENCES funding_requests(id) ON DELETE SET NULL,
+  approved_amount NUMERIC(12,2) NOT NULL DEFAULT 0.00,
+  disbursed_amount NUMERIC(12,2) NOT NULL DEFAULT 0.00,
+  transfer_date DATE,
+  transaction_id VARCHAR(120),
+  payment_method VARCHAR(80),
+  recipient_details VARCHAR(255),
+  remarks TEXT,
+  proof_name VARCHAR(255),
+  proof_data TEXT,
+  proof_mime VARCHAR(120),
+  recorded_by INT REFERENCES users(id) ON DELETE SET NULL,
+  recorded_by_name VARCHAR(150),
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_fund_disb_project ON fund_disbursements(project_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS fund_expenses (
+  id SERIAL PRIMARY KEY,
+  project_id INT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  disbursement_id INT REFERENCES fund_disbursements(id) ON DELETE SET NULL,
+  submitted_by INT REFERENCES users(id) ON DELETE SET NULL,
+  title VARCHAR(255) NOT NULL,
+  category VARCHAR(120),
+  amount NUMERIC(12,2) NOT NULL DEFAULT 0.00,
+  purchase_date DATE,
+  vendor_name VARCHAR(200),
+  invoice_number VARCHAR(120),
+  payment_method VARCHAR(80),
+  transaction_id VARCHAR(120),
+  description TEXT,
+  budget_category VARCHAR(120),
+  remarks TEXT,
+  status VARCHAR(40) NOT NULL DEFAULT 'Submitted',
+  reviewer_id INT REFERENCES users(id) ON DELETE SET NULL,
+  reviewer_name VARCHAR(150),
+  reviewer_remarks TEXT,
+  verified_at TIMESTAMP,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_fund_exp_project ON fund_expenses(project_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS fund_expense_documents (
+  id SERIAL PRIMARY KEY,
+  expense_id INT NOT NULL REFERENCES fund_expenses(id) ON DELETE CASCADE,
+  project_id INT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  original_name VARCHAR(255) NOT NULL,
+  stored_filename VARCHAR(255) NOT NULL,
+  file_path VARCHAR(500),
+  file_size INT DEFAULT 0,
+  mime_type VARCHAR(120),
+  document_type VARCHAR(80) DEFAULT 'invoice',
+  file_data TEXT,
+  uploaded_by INT REFERENCES users(id) ON DELETE SET NULL,
+  uploaded_by_name VARCHAR(150),
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS fund_utilization_reports (
+  id SERIAL PRIMARY KEY,
+  project_id INT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  submitted_by INT REFERENCES users(id) ON DELETE SET NULL,
+  reporting_period VARCHAR(120),
+  total_funds_received NUMERIC(12,2) DEFAULT 0.00,
+  total_expenditure NUMERIC(12,2) DEFAULT 0.00,
+  remaining_funds NUMERIC(12,2) DEFAULT 0.00,
+  expense_summary TEXT,
+  progress_update TEXT,
+  challenges TEXT,
+  status VARCHAR(40) NOT NULL DEFAULT 'Submitted',
+  reviewer_remarks TEXT,
+  reviewed_at TIMESTAMP,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS fund_audit_logs (
+  id SERIAL PRIMARY KEY,
+  project_id INT REFERENCES projects(id) ON DELETE CASCADE,
+  entity_type VARCHAR(80) NOT NULL,
+  entity_id INT,
+  action VARCHAR(120) NOT NULL,
+  details TEXT,
+  actor_id INT REFERENCES users(id) ON DELETE SET NULL,
+  actor_name VARCHAR(150),
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_fund_audit_project ON fund_audit_logs(project_id, created_at DESC);
+
+
 -- 11. FACULTY REGISTRATIONS (ATHARVA UNIVERSITY MUMBAI)
 CREATE TABLE IF NOT EXISTS faculty_registrations (
   id SERIAL PRIMARY KEY,
