@@ -15,6 +15,14 @@ export default function BottomNav({ activePath, user }: BottomNavProps) {
   const pathname = usePathname();
   const currentUri = activePath ?? pathname ?? '/';
   const roleLower = (user?.role || '').toLowerCase().trim();
+  const isStudentOrFaculty =
+    roleLower === 'student' ||
+    roleLower === 'faculty' ||
+    roleLower === 'mentor';
+  if (isStudentOrFaculty) {
+    return null;
+  }
+
   const isAdminUser =
     !user ||
     roleLower === 'super admin' ||

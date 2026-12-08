@@ -3,6 +3,58 @@
 import React, { useState, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 
+const SIGNUP_DEPARTMENTS = [
+  'BTech',
+  'Bachelor of Computer Applications (BCA)',
+  'B.Sc. Data Science',
+  'Master of Computer Applications (MCA)',
+  'M.Sc. Data Science',
+  'B.Tech in CSE (Cyber Security)',
+  'B.Tech in Artificial Intelligence & Machine Learning',
+  'B.Tech in Robotics & Automation',
+  'B.Tech in Information Technology',
+  'B.Tech in Computer Engineering',
+  'B.Tech in Artificial Intelligence and Data Science',
+  'B.Tech in Electronics & Telecommunications (EXTC)',
+  'B.Tech in Electronics & Computer Science (E-CS)',
+  'B.Tech in Electrical Engineering',
+  'DSY – Information Technology',
+  'DSY – Computer Science Engineering',
+  'DSY– Artificial Intelligence & Data Science',
+  'DSY– Artificial Intelligence & Machine Learning',
+  'DSY - CSE (Cyber Security)',
+  'M.Tech in Computer Engineering',
+  'M.Tech in Micro Electronics & VLSI Design',
+  'Ph.D Engineering & Technology',
+  'B.E INFT',
+  'B.E CMPN',
+  'B.E EXTC',
+  'B.E ECS',
+  'B.E ELEC',
+  'Other',
+];
+
+const FACULTY_DESIGNATIONS = [
+  'Assistant Professor',
+  'Associate Professor',
+  'Professor',
+  'Head of Department (HOD)',
+  'Dean / Associate Dean',
+  'Director',
+  'Visiting / Adjunct Faculty',
+  'Lecturer',
+  'Lab / Technical Assistant',
+  'Other Designation',
+];
+
+const FACULTY_SPECIALIZATIONS = [
+  'Software',
+  'Hardware',
+  'IoT',
+  'Hardware + Software',
+  'Other',
+];
+
 function LoginFormInner() {
   const searchParams = useSearchParams();
   const redirectParam = searchParams.get('redirect') || '/projects';
@@ -11,19 +63,73 @@ function LoginFormInner() {
   const [userId, setUserId] = useState('');
   const [password, setPassword] = useState('');
   const [forgotIdentifier, setForgotIdentifier] = useState('');
+
+  const [signupRole, setSignupRole] = useState<'Student' | 'Faculty' | 'Committee'>('Student');
+  const [signupPhoto, setSignupPhoto] = useState('');
   const [signupName, setSignupName] = useState('');
+  const [signupRollNo, setSignupRollNo] = useState('');
+  const [signupDept, setSignupDept] = useState('');
+  const [signupCustomDept, setSignupCustomDept] = useState('');
+  const [signupAcademicYear, setSignupAcademicYear] = useState('');
+  const [signupPhone, setSignupPhone] = useState('+91 ');
   const [signupEmail, setSignupEmail] = useState('');
+  const [signupEmpId, setSignupEmpId] = useState('');
+  const [signupDesignation, setSignupDesignation] = useState('Assistant Professor');
+  const [signupCustomDesignation, setSignupCustomDesignation] = useState('');
+  const [signupSpecialization, setSignupSpecialization] = useState('Software');
+  const [signupCustomSpec, setSignupCustomSpec] = useState('');
+  const [signupExperience, setSignupExperience] = useState('');
+  const [signupClassTeacherOf, setSignupClassTeacherOf] = useState('');
   const [signupPassword, setSignupPassword] = useState('');
   const [signupConfirm, setSignupConfirm] = useState('');
+
   const [showPwd, setShowPwd] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
 
+  function handleSignupPhotoChange(file: File | null) {
+    if (!file) return;
+    if (file.size > 4 * 1024 * 1024) {
+      setError('Profile photo must be under 4 MB.');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        setSignupPhoto(reader.result);
+      }
+    };
+    reader.readAsDataURL(file);
+  }
+
   async function handleSignupSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError('');
     setSuccess('');
+
+    const finalDept = signupDept === 'Other' ? signupCustomDept.trim() : signupDept.trim();
+    const finalDesignation =
+      signupDesignation === 'Other Designation'
+        ? signupCustomDesignation.trim()
+        : signupDesignation.trim();
+    const finalSpec =
+      signupSpecialization === 'Other'
+        ? signupCustomSpec.trim()
+        : signupSpecialization.trim();
+
+    if (signupRole === 'Student' && !signupPhoto) {
+      setError('Please upload your profile photo.');
+      return;
+    }
+    if (signupRole === 'Faculty' && !signupPhoto) {
+      setError('Please upload your faculty profile photo.');
+      return;
+    }
+    if (!finalDept) {
+      setError('Please select or enter your department.');
+      return;
+    }
     if (signupPassword !== signupConfirm) {
       setError('Passwords do not match.');
       return;
@@ -34,8 +140,19 @@ function LoginFormInner() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          role: signupRole,
           name: signupName,
           email: signupEmail,
+          phone: signupPhone,
+          department: finalDept,
+          academic_year: signupAcademicYear,
+          roll_number: signupRollNo,
+          photo_data: signupPhoto,
+          emp_id: signupEmpId,
+          designation: finalDesignation,
+          specialization: finalSpec,
+          experience_aum: signupExperience,
+          class_teacher_of: signupClassTeacherOf,
           password: signupPassword,
           confirm_password: signupConfirm,
           redirect: redirectParam,
@@ -43,7 +160,7 @@ function LoginFormInner() {
       });
       const data = await resp.json();
       if (!resp.ok || !data.success) {
-        setError(data.message || 'Unable to create student account.');
+        setError(data.message || `Unable to create ${signupRole} account.`);
         setLoading(false);
         return;
       }
@@ -366,14 +483,14 @@ function LoginFormInner() {
                 ? 'Sign In'
                 : mode === 'forgot'
                   ? 'Reset Password'
-                  : 'Create Student Account'}
+                  : `Create ${signupRole} Account`}
             </h2>
             <p>
               {mode === 'login'
                 ? 'Enter your User ID or Email and password to access the portal.'
                 : mode === 'forgot'
                   ? 'Enter your registered Email or User ID to receive a password reset link.'
-                  : 'Use the same email from your project submission form to view & edit your project.'}
+                  : 'Select your role and complete all required details to register.'}
             </p>
           </div>
 
@@ -605,109 +722,394 @@ function LoginFormInner() {
         </form>
         ) : (
         <form onSubmit={handleSignupSubmit} id="signupForm" autoComplete="on">
-          <div style={{ padding: '9px 12px', borderRadius: '10px', background: '#F8FAFC', border: '1px solid #E2E8F0', fontSize: '11.5px', color: '#475569', marginBottom: '14px', lineHeight: 1.45 }}>
-            <strong>Student Registration:</strong> Use the same email you entered in the project submission form. Faculty &amp; Mentors already registered via the Faculty Form should use <strong>Sign In</strong>.
+          {/* Role Selector: Student, Faculty, Committee only */}
+          <div className="form-group-login" style={{ marginBottom: '12px' }}>
+            <label htmlFor="signupRole">
+              Role <span style={{ color: '#EF4444' }}>*</span>
+            </label>
+            <select
+              id="signupRole"
+              className="login-input"
+              style={{ paddingLeft: '14px' }}
+              value={signupRole}
+              onChange={(e) => {
+                setSignupRole(e.target.value as 'Student' | 'Faculty' | 'Committee');
+                setError('');
+              }}
+              required
+            >
+              <option value="Student">Student</option>
+              <option value="Faculty">Faculty</option>
+              <option value="Committee">Committee</option>
+            </select>
           </div>
 
+          {/* Upload Photo */}
+          <div className="form-group-login" style={{ marginBottom: '12px' }}>
+            <label>
+              Upload Photo {(signupRole === 'Student' || signupRole === 'Faculty') && <span style={{ color: '#EF4444' }}>*</span>}
+            </label>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '8px 12px', border: '1px dashed #CBD5E1', borderRadius: '10px', background: '#F8FAFC' }}>
+              {signupPhoto ? (
+                <img src={signupPhoto} alt="Profile" style={{ width: '44px', height: '44px', borderRadius: '50%', objectFit: 'cover', border: '1.5px solid #FECDD3' }} />
+              ) : (
+                <div style={{ width: '44px', height: '44px', borderRadius: '50%', background: '#FDF2F2', color: '#7B1113', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: '12px', flexShrink: 0 }}>
+                  Photo
+                </div>
+              )}
+              <label style={{ fontSize: '12px', fontWeight: 700, color: '#7B1113', cursor: 'pointer', textDecoration: 'underline', margin: 0 }}>
+                {signupPhoto ? 'Change Photo' : 'Upload Photo'}
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  style={{ display: 'none' }}
+                  onChange={(e) => handleSignupPhotoChange(e.target.files?.[0] || null)}
+                />
+              </label>
+            </div>
+          </div>
+
+          {/* Full Name */}
           <div className="form-group-login" style={{ marginBottom: '12px' }}>
             <label htmlFor="signupName">
               Full Name <span style={{ color: '#EF4444' }}>*</span>
             </label>
-            <div className="input-icon-wrapper">
-              <div className="input-icon-left">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-                  <circle cx="12" cy="7" r="4" />
-                </svg>
-              </div>
-              <input
-                type="text"
-                id="signupName"
-                className="login-input"
-                placeholder="Enter your full name"
-                required
-                value={signupName}
-                onChange={(e) => setSignupName(e.target.value)}
-              />
-            </div>
+            <input
+              type="text"
+              id="signupName"
+              className="login-input"
+              style={{ paddingLeft: '14px' }}
+              placeholder="e.g. Gautam Sakelu"
+              required
+              value={signupName}
+              onChange={(e) => setSignupName(e.target.value)}
+            />
           </div>
 
+          {signupRole === 'Student' && (
+            <>
+              <div className="form-group-login" style={{ marginBottom: '12px' }}>
+                <label htmlFor="signupRollNo">
+                  Roll No. <span style={{ color: '#EF4444' }}>*</span>
+                </label>
+                <input
+                  type="text"
+                  id="signupRollNo"
+                  className="login-input"
+                  style={{ paddingLeft: '14px' }}
+                  placeholder="e.g. 2021-IT-017"
+                  required
+                  value={signupRollNo}
+                  onChange={(e) => setSignupRollNo(e.target.value)}
+                />
+              </div>
+
+              <div className="form-group-login" style={{ marginBottom: '12px' }}>
+                <label htmlFor="signupDept">
+                  Department <span style={{ color: '#EF4444' }}>*</span>
+                </label>
+                <select
+                  id="signupDept"
+                  className="login-input"
+                  style={{ paddingLeft: '14px' }}
+                  required
+                  value={signupDept}
+                  onChange={(e) => setSignupDept(e.target.value)}
+                >
+                  <option value="">Select (e.g. BTech)</option>
+                  {SIGNUP_DEPARTMENTS.map((d) => (
+                    <option key={d} value={d}>{d}</option>
+                  ))}
+                </select>
+              </div>
+
+              {signupDept === 'Other' && (
+                <div className="form-group-login" style={{ marginBottom: '12px' }}>
+                  <label htmlFor="signupCustomDept">
+                    Specify Department <span style={{ color: '#EF4444' }}>*</span>
+                  </label>
+                  <input
+                    type="text"
+                    id="signupCustomDept"
+                    className="login-input"
+                    style={{ paddingLeft: '14px' }}
+                    placeholder="Enter department name"
+                    required
+                    value={signupCustomDept}
+                    onChange={(e) => setSignupCustomDept(e.target.value)}
+                  />
+                </div>
+              )}
+
+              <div className="form-group-login" style={{ marginBottom: '12px' }}>
+                <label htmlFor="signupAcademicYear">
+                  Academic Year <span style={{ color: '#EF4444' }}>*</span>
+                </label>
+                <input
+                  type="text"
+                  id="signupAcademicYear"
+                  className="login-input"
+                  style={{ paddingLeft: '14px' }}
+                  placeholder="e.g. 2025-2029"
+                  required
+                  value={signupAcademicYear}
+                  onChange={(e) => setSignupAcademicYear(e.target.value)}
+                />
+              </div>
+            </>
+          )}
+
+          {signupRole === 'Faculty' && (
+            <>
+              <div className="form-group-login" style={{ marginBottom: '12px' }}>
+                <label htmlFor="signupEmpId">
+                  Employee ID <span style={{ color: '#EF4444' }}>*</span>
+                </label>
+                <input
+                  type="text"
+                  id="signupEmpId"
+                  className="login-input"
+                  style={{ paddingLeft: '14px' }}
+                  placeholder="e.g. AUM-FAC-104"
+                  required
+                  value={signupEmpId}
+                  onChange={(e) => setSignupEmpId(e.target.value)}
+                />
+              </div>
+
+              <div className="form-group-login" style={{ marginBottom: '12px' }}>
+                <label htmlFor="signupDesignation">
+                  Designation <span style={{ color: '#EF4444' }}>*</span>
+                </label>
+                <select
+                  id="signupDesignation"
+                  className="login-input"
+                  style={{ paddingLeft: '14px' }}
+                  required
+                  value={signupDesignation}
+                  onChange={(e) => setSignupDesignation(e.target.value)}
+                >
+                  {FACULTY_DESIGNATIONS.map((d) => (
+                    <option key={d} value={d}>{d}</option>
+                  ))}
+                </select>
+              </div>
+
+              {signupDesignation === 'Other Designation' && (
+                <div className="form-group-login" style={{ marginBottom: '12px' }}>
+                  <label htmlFor="signupCustomDesignation">
+                    Specify Designation <span style={{ color: '#EF4444' }}>*</span>
+                  </label>
+                  <input
+                    type="text"
+                    id="signupCustomDesignation"
+                    className="login-input"
+                    style={{ paddingLeft: '14px' }}
+                    required
+                    value={signupCustomDesignation}
+                    onChange={(e) => setSignupCustomDesignation(e.target.value)}
+                  />
+                </div>
+              )}
+
+              <div className="form-group-login" style={{ marginBottom: '12px' }}>
+                <label htmlFor="signupDeptFaculty">
+                  Department <span style={{ color: '#EF4444' }}>*</span>
+                </label>
+                <select
+                  id="signupDeptFaculty"
+                  className="login-input"
+                  style={{ paddingLeft: '14px' }}
+                  required
+                  value={signupDept}
+                  onChange={(e) => setSignupDept(e.target.value)}
+                >
+                  <option value="">Select Department</option>
+                  {SIGNUP_DEPARTMENTS.map((d) => (
+                    <option key={d} value={d}>{d}</option>
+                  ))}
+                </select>
+              </div>
+
+              {signupDept === 'Other' && (
+                <div className="form-group-login" style={{ marginBottom: '12px' }}>
+                  <label htmlFor="signupCustomDeptFaculty">
+                    Specify Department <span style={{ color: '#EF4444' }}>*</span>
+                  </label>
+                  <input
+                    type="text"
+                    id="signupCustomDeptFaculty"
+                    className="login-input"
+                    style={{ paddingLeft: '14px' }}
+                    required
+                    value={signupCustomDept}
+                    onChange={(e) => setSignupCustomDept(e.target.value)}
+                  />
+                </div>
+              )}
+
+              <div className="form-group-login" style={{ marginBottom: '12px' }}>
+                <label htmlFor="signupSpecialization">
+                  Specialization <span style={{ color: '#EF4444' }}>*</span>
+                </label>
+                <select
+                  id="signupSpecialization"
+                  className="login-input"
+                  style={{ paddingLeft: '14px' }}
+                  required
+                  value={signupSpecialization}
+                  onChange={(e) => setSignupSpecialization(e.target.value)}
+                >
+                  {FACULTY_SPECIALIZATIONS.map((s) => (
+                    <option key={s} value={s}>{s}</option>
+                  ))}
+                </select>
+              </div>
+
+              {signupSpecialization === 'Other' && (
+                <div className="form-group-login" style={{ marginBottom: '12px' }}>
+                  <label htmlFor="signupCustomSpec">
+                    Specify Specialization <span style={{ color: '#EF4444' }}>*</span>
+                  </label>
+                  <input
+                    type="text"
+                    id="signupCustomSpec"
+                    className="login-input"
+                    style={{ paddingLeft: '14px' }}
+                    required
+                    value={signupCustomSpec}
+                    onChange={(e) => setSignupCustomSpec(e.target.value)}
+                  />
+                </div>
+              )}
+
+              <div className="form-group-login" style={{ marginBottom: '12px' }}>
+                <label htmlFor="signupExperience">
+                  Experience at AUM (Years) <span style={{ color: '#EF4444' }}>*</span>
+                </label>
+                <input
+                  type="text"
+                  id="signupExperience"
+                  className="login-input"
+                  style={{ paddingLeft: '14px' }}
+                  placeholder="e.g. 5 Years"
+                  required
+                  value={signupExperience}
+                  onChange={(e) => setSignupExperience(e.target.value)}
+                />
+              </div>
+
+              <div className="form-group-login" style={{ marginBottom: '12px' }}>
+                <label htmlFor="signupClassTeacherOf">Class Teacher Of</label>
+                <input
+                  type="text"
+                  id="signupClassTeacherOf"
+                  className="login-input"
+                  style={{ paddingLeft: '14px' }}
+                  placeholder="e.g. TE Computer Engineering (Div A)"
+                  value={signupClassTeacherOf}
+                  onChange={(e) => setSignupClassTeacherOf(e.target.value)}
+                />
+              </div>
+            </>
+          )}
+
+          {signupRole === 'Committee' && (
+            <div className="form-group-login" style={{ marginBottom: '12px' }}>
+              <label htmlFor="signupDeptCommittee">
+                Department <span style={{ color: '#EF4444' }}>*</span>
+              </label>
+              <select
+                id="signupDeptCommittee"
+                className="login-input"
+                style={{ paddingLeft: '14px' }}
+                required
+                value={signupDept}
+                onChange={(e) => setSignupDept(e.target.value)}
+              >
+                <option value="">Select Department</option>
+                {SIGNUP_DEPARTMENTS.map((d) => (
+                  <option key={d} value={d}>{d}</option>
+                ))}
+              </select>
+            </div>
+          )}
+
+          {/* Contact Number */}
+          <div className="form-group-login" style={{ marginBottom: '12px' }}>
+            <label htmlFor="signupPhone">
+              Contact Number <span style={{ color: '#EF4444' }}>*</span>
+            </label>
+            <input
+              type="tel"
+              id="signupPhone"
+              className="login-input"
+              style={{ paddingLeft: '14px' }}
+              placeholder="+91 9876543210"
+              required
+              value={signupPhone}
+              onChange={(e) => setSignupPhone(e.target.value)}
+            />
+          </div>
+
+          {/* Email Id */}
           <div className="form-group-login" style={{ marginBottom: '12px' }}>
             <label htmlFor="signupEmail">
-              Email Address <span style={{ color: '#EF4444' }}>*</span>
+              Email Id <span style={{ color: '#EF4444' }}>*</span>
             </label>
-            <div className="input-icon-wrapper">
-              <div className="input-icon-left">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
-                  <polyline points="22,6 12,13 2,6" />
-                </svg>
-              </div>
-              <input
-                type="email"
-                id="signupEmail"
-                className="login-input"
-                placeholder="Enter your student email"
-                required
-                autoComplete="email"
-                value={signupEmail}
-                onChange={(e) => setSignupEmail(e.target.value)}
-              />
-            </div>
+            <input
+              type="email"
+              id="signupEmail"
+              className="login-input"
+              style={{ paddingLeft: '14px' }}
+              placeholder="e.g. name@atharvauniversity.edu.in"
+              required
+              autoComplete="email"
+              value={signupEmail}
+              onChange={(e) => setSignupEmail(e.target.value)}
+            />
           </div>
 
+          {/* Create Password */}
           <div className="form-group-login" style={{ marginBottom: '12px' }}>
             <label htmlFor="signupPassword">
-              Password <span style={{ color: '#EF4444' }}>*</span>
+              Create Password <span style={{ color: '#EF4444' }}>*</span>
             </label>
-            <div className="input-icon-wrapper">
-              <div className="input-icon-left">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-                  <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-                </svg>
-              </div>
-              <input
-                type={showPwd ? 'text' : 'password'}
-                id="signupPassword"
-                className="login-input"
-                placeholder="Create password (min 6 chars)"
-                required
-                minLength={6}
-                autoComplete="new-password"
-                value={signupPassword}
-                onChange={(e) => setSignupPassword(e.target.value)}
-              />
-            </div>
+            <input
+              type={showPwd ? 'text' : 'password'}
+              id="signupPassword"
+              className="login-input"
+              style={{ paddingLeft: '14px' }}
+              placeholder="Create password (min 6 chars)"
+              required
+              minLength={6}
+              autoComplete="new-password"
+              value={signupPassword}
+              onChange={(e) => setSignupPassword(e.target.value)}
+            />
           </div>
 
+          {/* Confirm Password */}
           <div className="form-group-login" style={{ marginBottom: '14px' }}>
             <label htmlFor="signupConfirm">
               Confirm Password <span style={{ color: '#EF4444' }}>*</span>
             </label>
-            <div className="input-icon-wrapper">
-              <div className="input-icon-left">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-                  <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-                </svg>
-              </div>
-              <input
-                type={showPwd ? 'text' : 'password'}
-                id="signupConfirm"
-                className="login-input"
-                placeholder="Re-enter password"
-                required
-                minLength={6}
-                autoComplete="new-password"
-                value={signupConfirm}
-                onChange={(e) => setSignupConfirm(e.target.value)}
-              />
-            </div>
+            <input
+              type={showPwd ? 'text' : 'password'}
+              id="signupConfirm"
+              className="login-input"
+              style={{ paddingLeft: '14px' }}
+              placeholder="Re-enter password"
+              required
+              minLength={6}
+              autoComplete="new-password"
+              value={signupConfirm}
+              onChange={(e) => setSignupConfirm(e.target.value)}
+            />
           </div>
 
           <button type="submit" className="btn-login-submit" id="btnSignupSubmit" disabled={loading} style={{ marginTop: '12px' }}>
-            <span>{loading ? 'Creating account...' : 'Create Student Account'}</span>
+            <span>{loading ? 'Creating account...' : `Create ${signupRole} Account`}</span>
             {!loading && (
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                 <line x1="5" y1="12" x2="19" y2="12" />

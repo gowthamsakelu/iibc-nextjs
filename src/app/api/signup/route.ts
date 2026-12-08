@@ -11,15 +11,31 @@ import { APP_CONFIG, getDefaultPermissions } from '@/lib/config';
 import { execute, queryOne } from '@/lib/db';
 import { parseRequestBody, getSafeRedirect } from '@/lib/request';
 
+const ALLOWED_SIGNUP_ROLES = new Set(['Student', 'Faculty', 'Committee']);
+
 export async function POST(req: NextRequest) {
   try {
     const body = await parseRequestBody(req);
+    const rawRole = String(body.role || 'Student').trim();
+    const role = ALLOWED_SIGNUP_ROLES.has(rawRole) ? rawRole : 'Student';
+
     const name = String(body.name || body.full_name || '').trim();
     const email = String(body.email || '').trim().toLowerCase();
     const password = String(body.password || '');
     const confirmPassword = String(body.confirm_password || '');
-    const phone = String(body.phone || '').trim();
-    const department = String(body.department || 'B.E. (IT)').trim();
+    const phone = String(body.phone || body.contact_no || '').trim();
+    const department = String(body.department || '').trim();
+    const academicYear = String(body.academic_year || '').trim();
+    const rollNo = String(body.roll_number || body.roll_no || '').trim();
+    const photoData = String(body.photo_data || body.avatar_img || '').trim();
+
+    // Faculty-specific fields
+    const facultyEmpId = String(body.emp_id || '').trim();
+    const designation = String(body.designation || '').trim();
+    const specialization = String(body.specialization || '').trim();
+    const experienceAum = String(body.experience_aum || '').trim();
+    const classTeacherOf = String(body.class_teacher_of || '').trim();
+
     const redirect = getSafeRedirect(body.redirect, '/projects');
 
     if (!name || name.length < 2) {
@@ -40,27 +56,45 @@ export async function POST(req: NextRequest) {
         { status: 422 }
       );
     }
-    if (confirmPassword && password !== confirmPassword) {
+    if (password !== confirmPassword) {
       return NextResponse.json(
         { success: false, message: 'Passwords do not match.' },
         { status: 422 }
       );
     }
 
-    // Do NOT allow creating a new account if this email is already registered as a Faculty/Mentor
-    const existingFaculty = await queryOne<{ id: number }>(
-      `SELECT id FROM faculty_registrations WHERE LOWER(TRIM(email)) = LOWER(TRIM($1)) LIMIT 1`,
-      [email]
-    );
-    if (existingFaculty) {
-      return NextResponse.json(
-        {
-          success: false,
-          message:
-            'This email is already registered as a Faculty/Mentor via the Faculty Form. New mentor accounts cannot be created here—please use Sign In.',
-        },
-        { status: 409 }
-      );
+    if (role === 'Student') {
+      if (!photoData || !rollNo || !department || !academicYear || !phone) {
+        return NextResponse.json(
+          {
+            success: false,
+            message:
+              'For Student registration, Photo, Full Name, Roll No., Department, Academic Year, Contact Number, Email Id, and Password are all mandatory.',
+          },
+          { status: 422 }
+        );
+      }
+    } else if (role === 'Faculty') {
+      if (!photoData || !facultyEmpId || !designation || !department || !specialization || !experienceAum || !phone) {
+        return NextResponse.json(
+          {
+            success: false,
+            message:
+              'For Faculty registration, Photo, Full Name, Employee ID, Designation, Department, Specialization, Experience at AUM, Contact Number, Email Id, and Password are required.',
+          },
+          { status: 422 }
+        );
+      }
+    } else if (role === 'Committee') {
+      if (!department || !phone) {
+        return NextResponse.json(
+          {
+            success: false,
+            message: 'Department and Contact Number are required for Committee registration.',
+          },
+          { status: 422 }
+        );
+      }
     }
 
     const existingUser = await queryOne<{ id: number; role: string }>(
@@ -68,59 +102,120 @@ export async function POST(req: NextRequest) {
       [email]
     );
     if (existingUser) {
-      const roleLower = (existingUser.role || '').toLowerCase().trim();
-      if (roleLower !== 'student') {
-        return NextResponse.json(
-          {
-            success: false,
-            message: `This email is already registered as ${existingUser.role}. Please use Sign In instead.`,
-          },
-          { status: 409 }
-        );
-      }
       return NextResponse.json(
         {
           success: false,
-          message: 'A student account with this email already exists. Please use Sign In.',
+          message: `This email is already registered as ${existingUser.role}. Please use Sign In instead.`,
         },
         { status: 409 }
       );
     }
 
     const passwordHash = await bcrypt.hash(password, 10);
-    const empId = `STU_${Date.now().toString(36).toUpperCase()}_${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
+    const baseEmpId =
+      role === 'Faculty'
+        ? facultyEmpId
+        : role === 'Student'
+          ? rollNo
+          : `COM_${Date.now().toString(36).toUpperCase()}_${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
+
+    // Ensure emp_id uniqueness
+    const dupEmp = await queryOne<{ id: number }>(
+      `SELECT id FROM users WHERE LOWER(TRIM(emp_id)) = LOWER(TRIM($1)) LIMIT 1`,
+      [baseEmpId]
+    );
+    const finalEmpId = dupEmp
+      ? `${baseEmpId}_${crypto.randomBytes(2).toString('hex').toUpperCase()}`
+      : baseEmpId;
+
     const initials = computeInitials(name);
-    const perms = getDefaultPermissions('Student');
+    const permRole = role === 'Committee' ? 'Faculty' : role;
+    const perms = getDefaultPermissions(permRole);
+    const userDesignation =
+      role === 'Faculty'
+        ? designation
+        : role === 'Committee'
+          ? 'Committee Member'
+          : academicYear || 'Student Innovator';
+    const shortDetails =
+      role === 'Faculty'
+        ? [specialization, classTeacherOf ? `Class Teacher: ${classTeacherOf}` : '']
+            .filter(Boolean)
+            .join(' • ')
+        : role === 'Student'
+          ? `Roll No: ${rollNo} • Academic Year: ${academicYear}`
+          : 'Committee Member';
+
+    const avatarColor = role === 'Faculty' ? 'purple' : role === 'Committee' ? 'emerald' : 'blue';
 
     const inserted = await queryOne<{ id: number }>(
       `INSERT INTO users (
         user_id, emp_id, name, email, phone, role, designation, department,
-        status, avatar_color, initials, password, permissions
-      ) VALUES ($1, $2, $3, $4, $5, 'Student', 'Student Innovator', $6, 'Active', 'blue', $7, $8, $9)
+        experience, short_details, status, avatar_img, avatar_color, initials, password, permissions
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'Active', $11, $12, $13, $14, $15)
       RETURNING id`,
-      [email, empId, name, email, phone || null, department, initials, passwordHash, JSON.stringify(perms)]
+      [
+        email,
+        finalEmpId,
+        name,
+        email,
+        phone || null,
+        role,
+        userDesignation,
+        department || 'B.E. (IT)',
+        role === 'Faculty' ? experienceAum : null,
+        shortDetails || null,
+        photoData || null,
+        avatarColor,
+        initials,
+        passwordHash,
+        JSON.stringify(perms),
+      ]
     );
 
     const newUserId = inserted!.id;
 
-    // Link any previously submitted project registrations or team member entries with this email
-    await execute(
-      `UPDATE projects p
-       SET lead_user_id = $1
-       FROM project_registrations pr
-       WHERE pr.project_id = p.id
-         AND LOWER(TRIM(COALESCE(pr.leader_email, ''))) = LOWER(TRIM($2))
-         AND p.lead_user_id IS NULL`,
-      [newUserId, email]
-    ).catch(() => {});
+    if (role === 'Faculty') {
+      await execute(
+        `INSERT INTO faculty_registrations (
+          full_name, emp_id, designation, department, specialization,
+          experience_aum, email, contact_no, class_teacher_of, photo_data
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+        ON CONFLICT DO NOTHING`,
+        [
+          name,
+          facultyEmpId,
+          designation,
+          department,
+          specialization,
+          experienceAum,
+          email,
+          phone,
+          classTeacherOf || null,
+          photoData || null,
+        ]
+      ).catch(() => {});
+    }
 
-    await execute(
-      `UPDATE team_members
-       SET user_id = $1
-       WHERE LOWER(TRIM(COALESCE(email, ''))) = LOWER(TRIM($2))
-         AND user_id IS NULL`,
-      [newUserId, email]
-    ).catch(() => {});
+    if (role === 'Student') {
+      await execute(
+        `UPDATE projects p
+         SET lead_user_id = $1
+         FROM project_registrations pr
+         WHERE pr.project_id = p.id
+           AND LOWER(TRIM(COALESCE(pr.leader_email, ''))) = LOWER(TRIM($2))
+           AND p.lead_user_id IS NULL`,
+        [newUserId, email]
+      ).catch(() => {});
+
+      await execute(
+        `UPDATE team_members
+         SET user_id = $1
+         WHERE LOWER(TRIM(COALESCE(email, ''))) = LOWER(TRIM($2))
+           AND user_id IS NULL`,
+        [newUserId, email]
+      ).catch(() => {});
+    }
 
     const sessionId = crypto.randomUUID();
     const ip = (req.headers.get('x-forwarded-for') || '').slice(0, 64);
@@ -136,22 +231,22 @@ export async function POST(req: NextRequest) {
     const authUser = {
       id: newUserId,
       user_id: email,
-      emp_id: empId,
+      emp_id: finalEmpId,
       name,
       email,
-      role: 'Student',
-      designation: 'Student Innovator',
-      department,
-      avatar_img: null,
-      avatar_color: 'blue',
+      role,
+      designation: userDesignation,
+      department: department || 'B.E. (IT)',
+      avatar_img: photoData || null,
+      avatar_color: avatarColor,
       avatar_initials: initials,
-      permissions: parsePermissions(JSON.stringify(perms), 'Student'),
+      permissions: parsePermissions(JSON.stringify(perms), role),
       logged_in_at: new Date().toISOString(),
     };
 
     const res = NextResponse.json({
       success: true,
-      message: 'Student account created! Signing you in...',
+      message: `${role} account created! Signing you in...`,
       redirect,
       user: authUser,
     });

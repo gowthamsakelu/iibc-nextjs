@@ -82,9 +82,49 @@ export default function DetailSheet({ user }: DetailSheetProps) {
 
             {/* Registration Info Bar (Compact Single Row: Registration Number & Submitted Date Only, Zero Extra Spacing) */}
             <div id="projectRegistrationBanner" style={{ display: 'none', alignItems: 'center', justifyContent: 'space-between', gap: '10px', background: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: '8px', padding: '4px 10px', marginBottom: '6px', boxSizing: 'border-box', width: '100%' }}>
-              <span id="detailRegRefBadge" style={{ fontSize: '11px', fontWeight: 700, color: '#0F172A', background: '#F8FAFC', border: '1px solid #E2E8F0', padding: '2px 7px', borderRadius: '6px', fontFamily: 'monospace', letterSpacing: '0.02em' }}>
-                REG-2024-0012
-              </span>
+              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                <span id="detailRegRefBadge" style={{ fontSize: '11px', fontWeight: 700, color: '#0F172A', background: '#F8FAFC', border: '1px solid #E2E8F0', padding: '2px 7px', borderRadius: '6px', fontFamily: 'monospace', letterSpacing: '0.02em' }}>
+                  REG-2024-0012
+                </span>
+                <button
+                  type="button"
+                  id="detailRegRefCopyBtn"
+                  title="Copy Project Code"
+                  aria-label="Copy Project Code"
+                  onClick={() => {
+                    const el = document.getElementById('detailRegRefBadge');
+                    const val = el?.textContent?.trim() || '';
+                    if (val && navigator.clipboard) {
+                      navigator.clipboard.writeText(val);
+                      const btn = document.getElementById('detailRegRefCopyBtn');
+                      if (btn) {
+                        btn.setAttribute('data-copied', '1');
+                        setTimeout(() => btn.removeAttribute('data-copied'), 1200);
+                      }
+                      callWin('showToast', `Copied ${val}`);
+                    }
+                  }}
+                  style={{
+                    width: '22px',
+                    height: '22px',
+                    padding: 0,
+                    borderRadius: '6px',
+                    border: '1px solid #E2E8F0',
+                    background: '#F8FAFC',
+                    color: '#7B1113',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    cursor: 'pointer',
+                    flexShrink: 0,
+                  }}
+                >
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                  </svg>
+                </button>
+              </div>
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '11px', color: '#64748B', flexShrink: 0 }}>
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" strokeWidth="2" style={{ flexShrink: 0 }}><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
                 <span>Submitted: <strong id="detailRegDate" style={{ color: '#1E293B', fontWeight: 600 }}>--</strong></span>
