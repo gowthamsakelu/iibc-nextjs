@@ -51,7 +51,7 @@ export default function FundHandlingPanel({
   const [data, setData] = useState<FundHandlingData | null>(null);
   const [loading, setLoading] = useState(false);
   const [section, setSection] = useState<
-    'overview' | 'requests' | 'disbursements' | 'expenses' | 'documents' | 'timeline'
+    'overview' | 'requests' | 'disbursements' | 'expenses' | 'documents' | 'reports' | 'timeline'
   >('overview');
   const [modalMode, setModalMode] = useState<
     null | 'request' | 'expense' | 'disbursement' | 'report'
@@ -175,12 +175,13 @@ export default function FundHandlingPanel({
       {/* Sub-navigation pills */}
       <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
         {[
-          { key: 'overview', label: 'Overview' },
-          { key: 'requests', label: `Requests (${data?.requests?.length || 0})` },
-          { key: 'disbursements', label: `Disbursements (${data?.disbursements?.length || 0})` },
-          { key: 'expenses', label: `Expenses (${data?.expenses?.length || 0})` },
-          { key: 'documents', label: `Documents (${data?.documents?.length || 0})` },
-          { key: 'timeline', label: 'Timeline' },
+          { key: 'overview', label: 'Funding Overview' },
+          { key: 'requests', label: `My Funding Requests (${data?.requests?.length || 0})` },
+          { key: 'disbursements', label: `My Disbursements (${data?.disbursements?.length || 0})` },
+          { key: 'expenses', label: `My Expenses (${data?.expenses?.length || 0})` },
+          { key: 'documents', label: `My Documents (${data?.documents?.length || 0})` },
+          { key: 'reports', label: `Utilization Reports (${data?.utilization_reports?.length || 0})` },
+          { key: 'timeline', label: 'Activity Timeline' },
         ].map((tab) => {
           const active = section === tab.key;
           return (
@@ -262,11 +263,11 @@ export default function FundHandlingPanel({
         <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(145px, 1fr))', gap: '8px' }}>
             {[
-              { label: 'Total Requested', val: fmtInr(summary.total_requested), color: '#0F172A' },
-              { label: 'Total Approved', val: fmtInr(summary.total_approved), color: '#047857' },
-              { label: 'Total Disbursed', val: fmtInr(summary.total_disbursed), color: '#1D4ED8' },
-              { label: 'Verified Expenses', val: fmtInr(summary.verified_expenses), color: '#15803D' },
-              { label: 'Pending Verification', val: fmtInr(summary.pending_verification), color: '#B45309' },
+              { label: 'Total Funding Requested', val: fmtInr(summary.total_requested), color: '#0F172A' },
+              { label: 'Total Funding Approved', val: fmtInr(summary.total_approved), color: '#047857' },
+              { label: 'Total Funding Received', val: fmtInr(summary.total_disbursed), color: '#1D4ED8' },
+              { label: 'Total Verified Expenses', val: fmtInr(summary.verified_expenses), color: '#15803D' },
+              { label: 'Expenses Awaiting Verification', val: fmtInr(summary.pending_verification), color: '#B45309' },
               { label: 'Remaining Balance', val: fmtInr(summary.remaining_unspent_balance), color: '#7B1113' },
             ].map((item) => (
               <div key={item.label} style={cardBoxStyle}>
@@ -361,9 +362,21 @@ export default function FundHandlingPanel({
                   <span style={badgeStyle}>{String(d.payment_method || 'Bank Transfer')}</span>
                 </div>
                 <div style={{ fontSize: '12px', color: '#475569', marginTop: '4px' }}>
-                  UTR / Txn ID: <strong>{String(d.transaction_id || '—')}</strong> • Recorded by:{' '}
-                  {String(d.recorded_by_name || 'IIBC Finance')}
+                  UTR / Txn ID: <strong>{String(d.transaction_id || '—')}</strong> • Date:{' '}
+                  {String(d.transfer_date || '').slice(0, 10) || '—'}
                 </div>
+                {d.proof_name ? (
+                  <div style={{ marginTop: '6px' }}>
+                    <a
+                      href={`/api/projects/${projectId}/fund-handling/documents/${d.id}?source=disbursement`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{ fontSize: '11.5px', fontWeight: 700, color: '#7B1113', textDecoration: 'underline' }}
+                    >
+                      View Payment Proof ({String(d.proof_name)})
+                    </a>
+                  </div>
+                ) : null}
               </div>
             ))
           )}
@@ -440,7 +453,38 @@ export default function FundHandlingPanel({
         </div>
       )}
 
-      {/* 6. TIMELINE */}
+      {/* 6. UTILIZATION REPORTS */}
+      {section === 'reports' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+          {(data?.utilization_reports || []).length === 0 ? (
+            <div style={emptyStyle}>No utilization reports submitted yet.</div>
+          ) : (
+            (data?.utilization_reports || []).map((rep) => (
+              <div key={String(rep.id)} style={cardBoxStyle}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
+                  <div style={{ fontSize: '13px', fontWeight: 800, color: '#0F172A' }}>
+                    {String(rep.reporting_period || 'Utilization Report')}
+                  </div>
+                  <span style={badgeStyle}>{String(rep.status || 'Submitted')}</span>
+                </div>
+                <div style={{ fontSize: '12px', color: '#475569', marginTop: '4px' }}>
+                  {String(rep.expense_summary || '')}
+                </div>
+                <div style={{ fontSize: '11.5px', color: '#64748B', marginTop: '4px' }}>
+                  Received: {fmtInr(rep.total_funds_received)} • Spent: {fmtInr(rep.total_expenditure)} • Remaining: {fmtInr(rep.remaining_funds)}
+                </div>
+                {rep.reviewer_remarks ? (
+                  <div style={{ fontSize: '11.5px', color: '#7B1113', marginTop: '4px' }}>
+                    Reviewer Feedback: {String(rep.reviewer_remarks)}
+                  </div>
+                ) : null}
+              </div>
+            ))
+          )}
+        </div>
+      )}
+
+      {/* 7. TIMELINE */}
       {section === 'timeline' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
           {(data?.timeline || []).length === 0 ? (
