@@ -477,142 +477,121 @@ export default function FundHandlingPanel({
         </div>
       </div>
 
-      {/* Unified Timeline Stream (Matches Updates Tab Components on Desktop & Mobile) */}
-      <div className="timeline-stream-container">
-        {viewData.requests.map((r) => (
-          <div key={`req_${String(r.id)}`} className="timeline-item">
-            <div className="timeline-dot-col">
-              <div className="timeline-dot emerald">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                  <polyline points="14 2 14 8 20 8" />
-                </svg>
+      {/* Separate Bifurcation Cards (Matching CRM .sheet-info-card / .details-section-card) */}
+      {/* 1. Funding Requests Card */}
+      <div style={sectionCardStyle}>
+        <div style={sectionHeaderStyle}>
+          <span style={sectionTitleStyle}>Funding Requests</span>
+          <span style={countPillStyle}>{viewData.requests.length}</span>
+        </div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+          {viewData.requests.map((r) => (
+            <div key={`req_${String(r.id)}`} style={itemSubCardStyle}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '8px' }}>
+                <div style={{ fontSize: '13px', fontWeight: 700, color: '#0F172A' }}>{String(r.title || '')}</div>
+                <span style={badgeStyle}>{String(r.status || 'Submitted')}</span>
               </div>
-              <div className="timeline-line"></div>
+              <div style={{ fontSize: '12px', color: '#475569', marginTop: '4px' }}>{String(r.purpose || '')}</div>
+              <div style={{ fontSize: '12px', fontWeight: 700, color: '#7B1113', marginTop: '6px' }}>
+                Requested: {fmtInr(r.requested_amount)}
+                {Number(r.approved_amount || 0) > 0 && ` • Approved: ${fmtInr(r.approved_amount)}`}
+              </div>
+              {r.reviewer_remarks ? (
+                <div style={{ fontSize: '11.5px', color: '#64748B', marginTop: '4px' }}>
+                  Remarks: {String(r.reviewer_remarks)}
+                </div>
+              ) : null}
+              {hasRealRecords && isAdminUser && String(r.status || '') === 'Submitted' && (
+                <div style={{ display: 'flex', gap: '6px', marginTop: '8px' }}>
+                  <button type="button" onClick={() => handleAdminReviewRequest(Number(r.id), 'Approved', Number(r.requested_amount || 0))} style={{ ...primaryBtnStyle, padding: '4px 10px', fontSize: '11px' }}>Approve</button>
+                  <button type="button" onClick={() => handleAdminReviewRequest(Number(r.id), 'Rejected', 0)} style={{ ...secondaryBtnStyle, padding: '4px 10px', fontSize: '11px' }}>Reject</button>
+                </div>
+              )}
             </div>
-            <div className="timeline-content">
-              <div className="timeline-card">
-                <div className="timeline-header">
-                  <div className="timeline-title-wrap">
-                    <span className="timeline-title">{String(r.title || '')}</span>
-                    <span className="timeline-badge emerald">{String(r.status || 'Submitted')}</span>
-                  </div>
-                  <span className="timeline-time">{fmtInr(r.requested_amount)}</span>
+          ))}
+        </div>
+      </div>
+
+      {/* 2. Disbursements Card */}
+      <div style={sectionCardStyle}>
+        <div style={sectionHeaderStyle}>
+          <span style={sectionTitleStyle}>Disbursements</span>
+          <span style={countPillStyle}>{viewData.disbursements.length}</span>
+        </div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+          {viewData.disbursements.map((d) => (
+            <div key={`disb_${String(d.id)}`} style={itemSubCardStyle}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
+                <div style={{ fontSize: '13.5px', fontWeight: 800, color: '#1D4ED8' }}>{fmtInr(d.disbursed_amount)}</div>
+                <span style={{ ...badgeStyle, color: '#1D4ED8', background: '#EFF6FF', borderColor: '#BFDBFE' }}>{String(d.payment_method || 'Bank Transfer')}</span>
+              </div>
+              <div style={{ fontSize: '12px', color: '#475569', marginTop: '4px' }}>
+                UTR / Txn ID: <strong>{String(d.transaction_id || '—')}</strong> • {String(d.transfer_date || '').slice(0, 10) || 'Recent'}
+              </div>
+              {d.proof_name ? (
+                <div style={{ marginTop: '6px' }}>
+                  <a href={`/api/projects/${projectId}/fund-handling/documents/${d.id}?source=disbursement`} target="_blank" rel="noopener noreferrer" style={{ fontSize: '11.5px', fontWeight: 700, color: '#7B1113', textDecoration: 'underline' }}>
+                    View Payment Proof ({String(d.proof_name)})
+                  </a>
                 </div>
-                <p className="timeline-desc">{String(r.purpose || '')}</p>
-                {r.reviewer_remarks ? (
-                  <p className="timeline-desc" style={{ marginTop: '4px', color: '#64748B' }}>
-                    Remarks: {String(r.reviewer_remarks)}
-                  </p>
-                ) : null}
-                <div className="timeline-author">
-                  Funding Request{Number(r.approved_amount || 0) > 0 ? ` • Approved: ${fmtInr(r.approved_amount)}` : ''}
+              ) : null}
+              <div style={{ fontSize: '11px', color: '#64748B', marginTop: '4px' }}>Recorded by {String(d.recorded_by_name || 'IIBC Finance')}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* 3. Expenses & Utilization Card */}
+      <div style={sectionCardStyle}>
+        <div style={sectionHeaderStyle}>
+          <span style={sectionTitleStyle}>Expenses &amp; Utilization</span>
+          <span style={countPillStyle}>{viewData.expenses.length}</span>
+        </div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+          {viewData.expenses.map((e) => {
+            const isVer = String(e.status || '') === 'Verified';
+            const isRej = String(e.status || '') === 'Rejected';
+            return (
+              <div key={`exp_${String(e.id)}`} style={itemSubCardStyle}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '8px' }}>
+                  <div style={{ fontSize: '13px', fontWeight: 700, color: '#0F172A' }}>{String(e.title || '')}</div>
+                  <span style={{
+                    ...badgeStyle,
+                    color: isVer ? '#047857' : isRej ? '#DC2626' : '#B45309',
+                    background: isVer ? '#ECFDF5' : isRej ? '#FEF2F2' : '#FFFBEB',
+                    borderColor: isVer ? '#A7F3D0' : isRej ? '#FECACA' : '#FDE68A',
+                  }}>{String(e.status || 'Submitted')}</span>
                 </div>
-                {hasRealRecords && isAdminUser && String(r.status || '') === 'Submitted' && (
+                <div style={{ fontSize: '12px', color: '#475569', marginTop: '4px' }}>
+                  {String(e.category || '')} • Vendor: {String(e.vendor_name || '')} • <strong>{fmtInr(e.amount)}</strong>
+                </div>
+                {hasRealRecords && isAdminUser && String(e.status || '') === 'Submitted' && (
                   <div style={{ display: 'flex', gap: '6px', marginTop: '8px' }}>
-                    <button type="button" onClick={() => handleAdminReviewRequest(Number(r.id), 'Approved', Number(r.requested_amount || 0))} style={{ ...primaryBtnStyle, padding: '4px 10px', fontSize: '11px' }}>Approve</button>
-                    <button type="button" onClick={() => handleAdminReviewRequest(Number(r.id), 'Rejected', 0)} style={{ ...secondaryBtnStyle, padding: '4px 10px', fontSize: '11px' }}>Reject</button>
+                    <button type="button" onClick={() => handleAdminVerifyExpense(Number(e.id), 'Verified')} style={{ ...primaryBtnStyle, padding: '4px 10px', fontSize: '11px' }}>Verify</button>
+                    <button type="button" onClick={() => handleAdminVerifyExpense(Number(e.id), 'Rejected')} style={{ ...secondaryBtnStyle, padding: '4px 10px', fontSize: '11px' }}>Reject</button>
                   </div>
                 )}
               </div>
-            </div>
-          </div>
-        ))}
+            );
+          })}
+        </div>
+      </div>
 
-        {viewData.disbursements.map((d) => (
-          <div key={`disb_${String(d.id)}`} className="timeline-item">
-            <div className="timeline-dot-col">
-              <div className="timeline-dot blue">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-                  <polyline points="20 6 9 17 4 12" />
-                </svg>
-              </div>
-              <div className="timeline-line"></div>
+      {/* 4. Activity Timeline Card */}
+      <div style={sectionCardStyle}>
+        <div style={sectionHeaderStyle}>
+          <span style={sectionTitleStyle}>Activity Timeline</span>
+          <span style={countPillStyle}>{viewData.timeline.length}</span>
+        </div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+          {viewData.timeline.map((t) => (
+            <div key={`log_${String(t.id)}`} style={itemSubCardStyle}>
+              <div style={{ fontSize: '12.5px', fontWeight: 700, color: '#0F172A' }}>{String(t.action || '')}</div>
+              <div style={{ fontSize: '12px', color: '#475569', marginTop: '2px' }}>{String(t.details || '')}</div>
+              <div style={{ fontSize: '11px', color: '#94A3B8', marginTop: '4px' }}>By {String(t.actor_name || 'System')}</div>
             </div>
-            <div className="timeline-content">
-              <div className="timeline-card">
-                <div className="timeline-header">
-                  <div className="timeline-title-wrap">
-                    <span className="timeline-title">Disbursement Received ({fmtInr(d.disbursed_amount)})</span>
-                    <span className="timeline-badge blue">{String(d.payment_method || 'Bank Transfer')}</span>
-                  </div>
-                  <span className="timeline-time">{String(d.transfer_date || '').slice(0, 10) || 'Recent'}</span>
-                </div>
-                <p className="timeline-desc">UTR / Txn ID: {String(d.transaction_id || '—')}</p>
-                {d.proof_name ? (
-                  <div style={{ marginTop: '4px' }}>
-                    <a href={`/api/projects/${projectId}/fund-handling/documents/${d.id}?source=disbursement`} target="_blank" rel="noopener noreferrer" style={{ fontSize: '11.5px', fontWeight: 700, color: '#7B1113', textDecoration: 'underline' }}>
-                      View Payment Proof ({String(d.proof_name)})
-                    </a>
-                  </div>
-                ) : null}
-                <div className="timeline-author">By {String(d.recorded_by_name || 'IIBC Finance')}</div>
-              </div>
-            </div>
-          </div>
-        ))}
-
-        {viewData.expenses.map((e) => {
-          const isVer = String(e.status || '') === 'Verified';
-          const dotColor = isVer ? 'emerald' : String(e.status || '') === 'Rejected' ? 'red' : 'amber';
-          return (
-            <div key={`exp_${String(e.id)}`} className="timeline-item">
-              <div className="timeline-dot-col">
-                <div className={`timeline-dot ${dotColor}`}>
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-                    <rect x="2" y="5" width="20" height="14" rx="2" />
-                    <line x1="2" y1="10" x2="22" y2="10" />
-                  </svg>
-                </div>
-                <div className="timeline-line"></div>
-              </div>
-              <div className="timeline-content">
-                <div className="timeline-card">
-                  <div className="timeline-header">
-                    <div className="timeline-title-wrap">
-                      <span className="timeline-title">{String(e.title || '')}</span>
-                      <span className={`timeline-badge ${dotColor}`}>{String(e.status || 'Submitted')}</span>
-                    </div>
-                    <span className="timeline-time">{fmtInr(e.amount)}</span>
-                  </div>
-                  <p className="timeline-desc">{String(e.category || '')} • Vendor: {String(e.vendor_name || '')}</p>
-                  <div className="timeline-author">Expense &amp; Utilization</div>
-                  {hasRealRecords && isAdminUser && String(e.status || '') === 'Submitted' && (
-                    <div style={{ display: 'flex', gap: '6px', marginTop: '8px' }}>
-                      <button type="button" onClick={() => handleAdminVerifyExpense(Number(e.id), 'Verified')} style={{ ...primaryBtnStyle, padding: '4px 10px', fontSize: '11px' }}>Verify</button>
-                      <button type="button" onClick={() => handleAdminVerifyExpense(Number(e.id), 'Rejected')} style={{ ...secondaryBtnStyle, padding: '4px 10px', fontSize: '11px' }}>Reject</button>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-          );
-        })}
-
-        {viewData.timeline.map((t, idx) => (
-          <div key={`log_${String(t.id)}`} className="timeline-item">
-            <div className="timeline-dot-col">
-              <div className="timeline-dot purple">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-                  <circle cx="12" cy="12" r="10" />
-                  <polyline points="12 6 12 12 16 14" />
-                </svg>
-              </div>
-              {idx < viewData.timeline.length - 1 && <div className="timeline-line"></div>}
-            </div>
-            <div className="timeline-content">
-              <div className="timeline-card">
-                <div className="timeline-header">
-                  <div className="timeline-title-wrap">
-                    <span className="timeline-title">{String(t.action || '')}</span>
-                  </div>
-                </div>
-                <p className="timeline-desc">{String(t.details || '')}</p>
-                <div className="timeline-author">By {String(t.actor_name || 'System')}</div>
-              </div>
-            </div>
-          </div>
-        ))}
+          ))}
+        </div>
       </div>
 
       {/* Modal / Bottom-Sheet for Actions */}
@@ -898,4 +877,41 @@ const labelSmallStyle: React.CSSProperties = {
   fontWeight: 700,
   color: '#334155',
   marginBottom: '4px',
+};
+
+const sectionCardStyle: React.CSSProperties = {
+  background: '#FFFFFF',
+  border: '1px solid #E2E8F0',
+  borderRadius: '14px',
+  padding: '12px 14px',
+};
+
+const sectionHeaderStyle: React.CSSProperties = {
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'space-between',
+  marginBottom: '10px',
+};
+
+const sectionTitleStyle: React.CSSProperties = {
+  fontSize: '12.5px',
+  fontWeight: 800,
+  color: '#0F172A',
+};
+
+const countPillStyle: React.CSSProperties = {
+  fontSize: '11px',
+  fontWeight: 700,
+  color: '#64748B',
+  background: '#F1F5F9',
+  border: '1px solid #E2E8F0',
+  borderRadius: '999px',
+  padding: '1px 8px',
+};
+
+const itemSubCardStyle: React.CSSProperties = {
+  background: '#F8FAFC',
+  border: '1px solid #E2E8F0',
+  borderRadius: '10px',
+  padding: '10px 12px',
 };
