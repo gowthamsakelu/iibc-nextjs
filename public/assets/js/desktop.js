@@ -1685,12 +1685,14 @@
                 const doms = (m.area_of_interest || 'AI, Software').split(',').map(s => s.trim()).filter(Boolean);
                 domList.innerHTML = doms.map(d => `<span class="id-domain-pill">${d}</span>`).join('');
             }
+            const curEmail = (window.CURRENT_USER?.email || '').trim().toLowerCase();
+            const isSelf = Boolean(curEmail && m.email && curEmail === String(m.email).trim().toLowerCase());
             const pBtn = document.getElementById('dtIdCardPhoneBtn');
             const wBtn = document.getElementById('dtIdCardWaBtn');
             const eBtn = document.getElementById('dtIdCardEmailBtn');
-            if (pBtn) pBtn.href = m.phone ? `tel:${m.phone}` : '#';
-            if (wBtn) wBtn.href = m.phone ? `https://wa.me/${m.phone.replace(/\D/g, '')}` : '#';
-            if (eBtn) eBtn.href = m.email ? `mailto:${m.email}` : '#';
+            if (pBtn) { pBtn.href = m.phone ? `tel:${m.phone}` : '#'; pBtn.style.display = isSelf ? 'none' : 'inline-flex'; }
+            if (wBtn) { wBtn.href = m.phone ? `https://wa.me/${m.phone.replace(/\D/g, '')}` : '#'; wBtn.style.display = isSelf ? 'none' : 'inline-flex'; }
+            if (eBtn) { eBtn.href = m.email ? `mailto:${m.email}` : '#'; eBtn.style.display = isSelf ? 'none' : 'inline-flex'; }
 
             idCard.style.display = 'block';
             idCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });

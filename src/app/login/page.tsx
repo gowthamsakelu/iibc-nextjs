@@ -66,7 +66,7 @@ function LoginFormInner() {
   const [password, setPassword] = useState('');
   const [forgotIdentifier, setForgotIdentifier] = useState('');
 
-  const [signupRole] = useState<'Student'>('Student');
+  const [signupRole] = useState<string>('Student');
   const [departmentList, setDepartmentList] = useState<string[]>(SIGNUP_DEPARTMENTS);
   const [phonePlaceholder, setPhonePlaceholder] = useState('e.g. +91 9823415678');
   const [emailDomainError, setEmailDomainError] = useState('');

@@ -16,7 +16,7 @@ const ALLOWED_SIGNUP_ROLES = new Set(['Student', 'Faculty', 'Committee']);
 export async function POST(req: NextRequest) {
   try {
     const body = await parseRequestBody(req);
-    const role = 'Student';
+    const role: string = 'Student';
 
     const name = String(body.name || body.full_name || '').trim();
     const email = String(body.email || '').trim().toLowerCase();

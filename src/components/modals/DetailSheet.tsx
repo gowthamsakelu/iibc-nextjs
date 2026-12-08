@@ -1,6 +1,7 @@
 'use client';
 
 import { callWin, getWinProp, ModalUser } from './modalUtils';
+import FundHandlingPanel from './FundHandlingPanel';
 
 export interface DetailSheetProps {
   user?: ModalUser | null;
@@ -70,6 +71,9 @@ export default function DetailSheet({ user }: DetailSheetProps) {
             <button type="button" className="sheet-tab-btn" data-tab="tab-evaluation">Evaluation</button>
           )}
           <button type="button" className="sheet-tab-btn" data-tab="tab-updates">Updates</button>
+          {(isStudentUser || isAdminUser) && (
+            <button type="button" className="sheet-tab-btn" data-tab="tab-fund-handling">Fund Handling</button>
+          )}
           {isAdminUser && (
             <button type="button" className="sheet-tab-btn" data-tab="tab-funding">Funding</button>
           )}
@@ -286,8 +290,22 @@ export default function DetailSheet({ user }: DetailSheetProps) {
 
             {/* Repository & Demo Links Card (Visible if github or live demo links present) */}
             <div id="dossierLinksSection" className="sheet-info-card" style={{ display: 'none', marginTop: '6px', padding: '8px 12px' }}>
-              <div style={{ fontSize: '10.5px', fontWeight: 800, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.03em', marginBottom: '6px' }}>
-                Repository &amp; Demo Links
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '6px' }}>
+                <span style={{ fontSize: '10.5px', fontWeight: 800, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.03em' }}>
+                  Repository &amp; Demo Links
+                </span>
+                <button
+                  type="button"
+                  onClick={() => callWin('openEditOverviewSheet')}
+                  title="Edit Repository & Demo Links"
+                  style={{ background: 'none', border: 'none', padding: 0, display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '11px', fontWeight: 700, color: '#7B1113', cursor: 'pointer' }}
+                >
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+                    <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+                  </svg>
+                  <span>Edit</span>
+                </button>
               </div>
               <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                 <a id="detailGithubLink" href="#" target="_blank" rel="noopener noreferrer" style={{ display: 'none', alignItems: 'center', gap: '6px', fontSize: '11.5px', fontWeight: 700, color: '#7B1113', textDecoration: 'none', background: '#FDF2F2', padding: '5px 10px', borderRadius: '7px', border: '1px solid #FECDD3', boxShadow: '0 1px 2px rgba(123, 17, 19, 0.04)', transition: 'all 0.15s ease' }}>
@@ -687,6 +705,16 @@ export default function DetailSheet({ user }: DetailSheetProps) {
               {/* Injected dynamically by JS */}
             </div>
           </div>
+
+          {/* 6. FUND HANDLING TAB */}
+          {(isStudentUser || isAdminUser) && (
+          <div id="tab-fund-handling" className="tab-pane">
+            <FundHandlingPanel
+              projectId={Number(getWinProp<{ id?: number }>('currentProject')?.id || 0)}
+              isAdminUser={isAdminUser}
+            />
+          </div>
+          )}
 
           {/* 5. FUNDING TAB */}
           <div id="tab-funding" className="tab-pane">

@@ -2,6 +2,7 @@
 
 import React from 'react';
 import type { AuthUser } from '@/lib/auth';
+import FundHandlingPanel from '../modals/FundHandlingPanel';
 
 export interface DesktopProjectsProps {
   projects?: any[];
@@ -1634,6 +1635,19 @@ export default function DesktopProjects({
                 >
                   Updates (<span id="dtUpdatesCountBadge">0</span>)
                 </button>
+                {(isStudentUser || isAdminUser) && (
+                <button
+                  type="button"
+                  id="dtTabBtnFundHandling"
+                  className="dt-tab-btn"
+                  data-dt-tab="fund-handling"
+                  onClick={() =>
+                    (window as any).DesktopApp?.switchDetailTab('fund-handling')
+                  }
+                >
+                  Fund Handling
+                </button>
+                )}
                 {isAdminUser && (
                 <button
                   type="button"
@@ -2037,6 +2051,18 @@ export default function DesktopProjects({
                         </div>
                         <h3>Repository &amp; Demo Links</h3>
                       </div>
+                      <button
+                        type="button"
+                        className="btn-edit-action"
+                        onClick={() => (window as any).DesktopApp?.openEditOverviewModal()}
+                        title="Edit Repository & Demo Links"
+                      >
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+                          <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+                        </svg>
+                        <span>Edit</span>
+                      </button>
                     </div>
                     <div
                       style={{
@@ -3040,6 +3066,21 @@ export default function DesktopProjects({
                   </div>
                 </div>
 
+                {/* ==================== 6. FUND HANDLING TAB ==================== */}
+                {(isStudentUser || isAdminUser) && (
+                <div
+                  id="dtTab-fund-handling"
+                  className="dt-tab-pane"
+                  style={{ display: 'none' }}
+                >
+                  <FundHandlingPanel
+                    projectId={Number((typeof window !== 'undefined' && (window as any).DesktopApp?.activeProjectId) || firstProj?.id || 0)}
+                    projectTitle={firstProj?.title}
+                    isAdminUser={isAdminUser}
+                  />
+                </div>
+                )}
+
                 {/* ==================== 5. FUNDING TAB ==================== */}
                 <div
                   id="dtTab-funding"
@@ -3101,7 +3142,8 @@ export default function DesktopProjects({
                 </div>
               </div>
 
-              {/* Sticky Bottom Footer (Single-Row Compact Action Bar: Update Stage + Call Lead + Comment + Mentor) */}
+              {/* Sticky Bottom Footer (Hidden for Student Login) */}
+              {!isStudentUser && (
               <div
                 className="sheet-sticky-footer desktop-drawer-footer"
                 id="dtDrawerFooter"
@@ -3177,7 +3219,20 @@ export default function DesktopProjects({
                     </svg>
                     <span>Comment</span>
                   </button>
-                  {isAdminUser && (
+                  {(isStudentUser || isAdminUser) && (
+                <button
+                  type="button"
+                  id="dtTabBtnFundHandling"
+                  className="dt-tab-btn"
+                  data-dt-tab="fund-handling"
+                  onClick={() =>
+                    (window as any).DesktopApp?.switchDetailTab('fund-handling')
+                  }
+                >
+                  Fund Handling
+                </button>
+                )}
+                {isAdminUser && (
                   <button
                     type="button"
                     className="quick-action-col-btn btn-act-fwd"
@@ -3209,6 +3264,7 @@ export default function DesktopProjects({
                   )}
                 </div>
               </div>
+              )}
             </>
           ) : (
             <div
