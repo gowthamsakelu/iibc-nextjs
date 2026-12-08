@@ -1634,6 +1634,7 @@ export default function DesktopProjects({
                 >
                   Updates (<span id="dtUpdatesCountBadge">0</span>)
                 </button>
+                {isAdminUser && (
                 <button
                   type="button"
                   id="dtTabBtnFunding"
@@ -1645,6 +1646,7 @@ export default function DesktopProjects({
                 >
                   Funding
                 </button>
+                )}
               </nav>
 
               {/* Scrollable Body Container (components/ sheet-body-scroll desktop-body-scroll) */}
@@ -2913,6 +2915,28 @@ export default function DesktopProjects({
                       </div>
                     </div>
 
+                    <div className="decision-options-group" style={{ marginTop: '8px', marginBottom: '10px' }}>
+                      {[
+                        'Recommended for Approval',
+                        'Needs Revision',
+                        'Not Approved',
+                      ].map((opt) => (
+                        <button
+                          key={opt}
+                          type="button"
+                          className="decision-option-label dt-decision-option"
+                          data-decision={opt}
+                          onClick={() =>
+                            (window as any).DesktopApp?.selectReviewDecision(opt)
+                          }
+                          style={{ background: '#FFFFFF', textAlign: 'left' }}
+                        >
+                          <span className="custom-radio"></span>
+                          <span>{opt}</span>
+                        </button>
+                      ))}
+                    </div>
+
                     <div style={{ marginTop: '8px' }}>
                       <label
                         style={{
@@ -3006,25 +3030,6 @@ export default function DesktopProjects({
                   className="dt-tab-pane"
                   style={{ display: 'none' }}
                 >
-                  {/* Sub-Toggle: Project Updates vs Funding Updates */}
-                  <div className="fu-toggle" style={{ margin: '0 0 12px 0', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
-                    <button
-                      type="button"
-                      id="dtUpdatesSubBtnProject"
-                      className="active"
-                      onClick={() => (window as any).DesktopApp?.switchUpdatesSubTab('project')}
-                    >
-                      Project Updates
-                    </button>
-                    <button
-                      type="button"
-                      id="dtUpdatesSubBtnFunding"
-                      onClick={() => (window as any).DesktopApp?.switchUpdatesSubTab('funding')}
-                    >
-                      Funding Updates
-                    </button>
-                  </div>
-
                   {/* Vertical Timeline Stream */}
                   <div
                     id="dtUpdatesTimelineContainer"
@@ -3344,8 +3349,8 @@ export default function DesktopProjects({
             </div>
           </header>
 
-          {/* Mode Switcher (Hidden for Students — they submit directly) */}
-          {!isStudentUser && (
+          {/* Mode Switcher (Admin only — hidden for Faculty and Students) */}
+          {isAdminUser && (
           <div className="fu-toggle" style={{ margin: '14px 24px 6px' }}>
             <button
               type="button"
@@ -3425,6 +3430,207 @@ export default function DesktopProjects({
                   name="lead_name"
                   defaultValue=""
                 />
+
+                {/* Pitch Deck Upload Dropzone (Top of Form) */}
+                <div className="form-group" style={{ marginBottom: '12px' }}>
+                  <label
+                    className="form-label"
+                    style={{
+                      fontSize: '12px',
+                      fontWeight: 700,
+                      color: '#0F172A',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                    }}
+                  >
+                    <span>Pitch Deck Presentation (PPT / PDF)</span>
+                    <span
+                      style={{
+                        fontSize: '11px',
+                        fontWeight: 600,
+                        color: '#64748B',
+                      }}
+                    >
+                      Max 25 MB • Up to 12 Slides
+                    </span>
+                  </label>
+
+                  <input
+                    type="file"
+                    id="popupApplyPitchDeckInput"
+                    accept=".pptx,.ppt,.pdf"
+                    style={{ display: 'none' }}
+                    onChange={(e) =>
+                      (window as any).DesktopApp?.handlePopupPitchDeckFile(
+                        e.currentTarget
+                      )
+                    }
+                  />
+                  <input
+                    type="hidden"
+                    id="popupApplyPitchDeckFileName"
+                    name="pitch_deck_file"
+                    defaultValue=""
+                  />
+
+                  <div
+                    id="popupPitchDeckDropzone"
+                    onClick={() =>
+                      (window as any).DesktopApp?.triggerPopupPitchDeckUpload()
+                    }
+                    style={{
+                      padding: '10px 14px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      border: '1.5px dashed #CBD5E1',
+                      borderRadius: '10px',
+                      background: '#F8FAFC',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '10px',
+                      }}
+                    >
+                      <div
+                        style={{
+                          width: '34px',
+                          height: '34px',
+                          borderRadius: '8px',
+                          background: '#FDF2F2',
+                          color: '#7B1113',
+                          border: '1px solid #FECDD3',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          flexShrink: 0,
+                        }}
+                      >
+                        <svg
+                          width="16"
+                          height="16"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2.2"
+                        >
+                          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                          <polyline points="14 2 14 8 20 8"></polyline>
+                          <line x1="12" y1="18" x2="12" y2="12"></line>
+                          <line x1="9" y1="15" x2="15" y2="15"></line>
+                        </svg>
+                      </div>
+                      <div>
+                        <div
+                          style={{
+                            fontSize: '12.5px',
+                            fontWeight: 700,
+                            color: '#0F172A',
+                          }}
+                        >
+                          Upload Pitch Deck PPT / PDF
+                        </div>
+                        <div style={{ fontSize: '11px', color: '#64748B' }}>
+                          Click to browse presentation file
+                        </div>
+                      </div>
+                    </div>
+                    <span
+                      style={{
+                        fontSize: '11.5px',
+                        fontWeight: 700,
+                        color: '#7B1113',
+                        background: '#FDF2F2',
+                        border: '1px solid #FECDD3',
+                        padding: '4px 10px',
+                        borderRadius: '6px',
+                      }}
+                    >
+                      Browse
+                    </span>
+                  </div>
+
+                  <div
+                    id="popupPitchDeckUploadedState"
+                    style={{
+                      display: 'none',
+                      padding: '8px 12px',
+                      border: '1.5px solid #E2E8F0',
+                      borderRadius: '10px',
+                      background: '#FFFFFF',
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                      }}
+                    >
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '8px',
+                        }}
+                      >
+                        <span
+                          style={{
+                            padding: '2px 6px',
+                            fontSize: '10.5px',
+                            fontWeight: 800,
+                            background: '#FDF2F2',
+                            color: '#7B1113',
+                            borderRadius: '4px',
+                          }}
+                        >
+                          PPTX
+                        </span>
+                        <div>
+                          <div
+                            id="popupPitchDeckFileNameDisplay"
+                            style={{
+                              fontSize: '12.5px',
+                              fontWeight: 700,
+                              color: '#0F172A',
+                            }}
+                          >
+                            Presentation.pptx
+                          </div>
+                          <div
+                            id="popupPitchDeckFileSizeDisplay"
+                            style={{ fontSize: '11px', color: '#64748B' }}
+                          >
+                            3.8 MB • ≤ 12 Slides
+                          </div>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          (window as any).DesktopApp?.removePopupPitchDeck()
+                        }
+                        style={{
+                          width: '26px',
+                          height: '26px',
+                          borderRadius: '6px',
+                          background: '#FEE2E2',
+                          color: '#DC2626',
+                          border: '1px solid #FECDD3',
+                          fontSize: '15px',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        &times;
+                      </button>
+                    </div>
+                  </div>
+                </div>
 
                 {/* Row 1: Title & Tagline */}
                 <div
@@ -3746,6 +3952,69 @@ export default function DesktopProjects({
                   </div>
                 </div>
 
+                {/* Select Class Teacher & Project Friday Week */}
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: '1fr 1fr',
+                    gap: '14px',
+                    marginBottom: '12px',
+                  }}
+                >
+                  <div className="form-group" style={{ margin: 0 }}>
+                    <label
+                      className="form-label"
+                      htmlFor="popupApplyClassTeacher"
+                      style={{
+                        fontSize: '12px',
+                        fontWeight: 700,
+                        color: '#0F172A',
+                      }}
+                    >
+                      Select Class Teacher
+                    </label>
+                    <select
+                      id="popupApplyClassTeacher"
+                      name="class_teacher"
+                      className="form-select"
+                      style={{
+                        fontSize: '12.5px',
+                        height: '38px',
+                        borderRadius: '8px',
+                      }}
+                    >
+                      <option value="">No Class Teacher Selected</option>
+                    </select>
+                  </div>
+                  <div className="form-group" style={{ margin: 0 }}>
+                    <label
+                      className="form-label"
+                      htmlFor="popupApplyProjectFridayWeek"
+                      style={{
+                        fontSize: '12px',
+                        fontWeight: 700,
+                        color: '#0F172A',
+                      }}
+                    >
+                      Project Friday Week
+                    </label>
+                    <input
+                      type="number"
+                      id="popupApplyProjectFridayWeek"
+                      name="project_friday_week"
+                      className="form-input"
+                      min={1}
+                      max={53}
+                      placeholder="e.g. 50"
+                      style={{
+                        fontSize: '12.5px',
+                        height: '38px',
+                        borderRadius: '8px',
+                      }}
+                    />
+                  </div>
+                </div>
+
                 {/* Other Category */}
                 <div
                   className="form-group"
@@ -3859,209 +4128,6 @@ export default function DesktopProjects({
                         borderRadius: '8px',
                       }}
                     />
-                  </div>
-                </div>
-
-                {/* Pitch Deck Upload Dropzone */}
-                <div className="form-group" style={{ marginBottom: '10px' }}>
-                  <label
-                    className="form-label"
-                    style={{
-                      fontSize: '12px',
-                      fontWeight: 700,
-                      color: '#0F172A',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                    }}
-                  >
-                    <span>Pitch Deck Presentation (PPT / PDF)</span>
-                    <span
-                      style={{
-                        fontSize: '11px',
-                        fontWeight: 600,
-                        color: '#64748B',
-                      }}
-                    >
-                      Max 25 MB • Up to 12 Slides
-                    </span>
-                  </label>
-
-                  <input
-                    type="file"
-                    id="popupApplyPitchDeckInput"
-                    accept=".pptx,.ppt,.pdf"
-                    style={{ display: 'none' }}
-                    onChange={(e) =>
-                      (window as any).DesktopApp?.handlePopupPitchDeckFile(
-                        e.currentTarget
-                      )
-                    }
-                  />
-                  <input
-                    type="hidden"
-                    id="popupApplyPitchDeckFileName"
-                    name="pitch_deck_file"
-                    defaultValue=""
-                  />
-
-                  {/* Dropzone Box */}
-                  <div
-                    id="popupPitchDeckDropzone"
-                    onClick={() =>
-                      (window as any).DesktopApp?.triggerPopupPitchDeckUpload()
-                    }
-                    style={{
-                      padding: '10px 14px',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      border: '1.5px dashed #CBD5E1',
-                      borderRadius: '10px',
-                      background: '#F8FAFC',
-                      cursor: 'pointer',
-                    }}
-                  >
-                    <div
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '10px',
-                      }}
-                    >
-                      <div
-                        style={{
-                          width: '34px',
-                          height: '34px',
-                          borderRadius: '8px',
-                          background: '#FDF2F2',
-                          color: '#7B1113',
-                          border: '1px solid #FECDD3',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          flexShrink: 0,
-                        }}
-                      >
-                        <svg
-                          width="16"
-                          height="16"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2.2"
-                        >
-                          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                          <polyline points="14 2 14 8 20 8"></polyline>
-                          <line x1="12" y1="18" x2="12" y2="12"></line>
-                          <line x1="9" y1="15" x2="15" y2="15"></line>
-                        </svg>
-                      </div>
-                      <div>
-                        <div
-                          style={{
-                            fontSize: '12.5px',
-                            fontWeight: 700,
-                            color: '#0F172A',
-                          }}
-                        >
-                          Upload Pitch Deck PPT / PDF
-                        </div>
-                        <div style={{ fontSize: '11px', color: '#64748B' }}>
-                          Click to browse presentation file
-                        </div>
-                      </div>
-                    </div>
-                    <span
-                      style={{
-                        fontSize: '11.5px',
-                        fontWeight: 700,
-                        color: '#7B1113',
-                        background: '#FDF2F2',
-                        border: '1px solid #FECDD3',
-                        padding: '4px 10px',
-                        borderRadius: '6px',
-                      }}
-                    >
-                      Browse
-                    </span>
-                  </div>
-
-                  {/* Uploaded State */}
-                  <div
-                    id="popupPitchDeckUploadedState"
-                    style={{
-                      display: 'none',
-                      padding: '8px 12px',
-                      border: '1.5px solid #E2E8F0',
-                      borderRadius: '10px',
-                      background: '#FFFFFF',
-                    }}
-                  >
-                    <div
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                      }}
-                    >
-                      <div
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '8px',
-                        }}
-                      >
-                        <span
-                          style={{
-                            padding: '2px 6px',
-                            fontSize: '10.5px',
-                            fontWeight: 800,
-                            background: '#FDF2F2',
-                            color: '#7B1113',
-                            borderRadius: '4px',
-                          }}
-                        >
-                          PPTX
-                        </span>
-                        <div>
-                          <div
-                            id="popupPitchDeckFileNameDisplay"
-                            style={{
-                              fontSize: '12.5px',
-                              fontWeight: 700,
-                              color: '#0F172A',
-                            }}
-                          >
-                            Presentation.pptx
-                          </div>
-                          <div
-                            id="popupPitchDeckFileSizeDisplay"
-                            style={{ fontSize: '11px', color: '#64748B' }}
-                          >
-                            3.8 MB • ≤ 12 Slides
-                          </div>
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          (window as any).DesktopApp?.removePopupPitchDeck()
-                        }
-                        style={{
-                          width: '26px',
-                          height: '26px',
-                          borderRadius: '6px',
-                          background: '#FEE2E2',
-                          color: '#DC2626',
-                          border: '1px solid #FECDD3',
-                          fontSize: '15px',
-                          cursor: 'pointer',
-                        }}
-                      >
-                        &times;
-                      </button>
-                    </div>
                   </div>
                 </div>
               </form>

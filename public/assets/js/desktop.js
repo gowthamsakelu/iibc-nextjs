@@ -2130,11 +2130,8 @@
             if (badge) badge.textContent = list.length;
             if (!container) return;
 
-            const wantFunding = this.activeUpdatesSubTab === 'funding';
-            list = list.filter(u => wantFunding ? u.type === 'Funding' : u.type !== 'Funding');
-
             if (list.length === 0) {
-                container.innerHTML = `<div style="text-align: center; padding: 24px; color: #94a3b8; font-size: 13px;">${wantFunding ? 'No funding updates recorded yet.' : 'No updates registered yet.'}</div>`;
+                container.innerHTML = `<div style="text-align: center; padding: 24px; color: #94a3b8; font-size: 13px;">No updates registered yet.</div>`;
                 return;
             }
 
@@ -5388,6 +5385,7 @@
                 team_size: teamMembers.length,
                 mentor_name: mentorName,
                 class_teacher: document.getElementById('popupApplyClassTeacher')?.value?.trim() || '',
+                project_friday_week: document.getElementById('popupApplyProjectFridayWeek')?.value ? Number(document.getElementById('popupApplyProjectFridayWeek')?.value) : null,
                 development_stage: document.getElementById('popupApplyDevStage')?.value || '',
                 category: category,
                 description: document.getElementById('popupApplyDescription')?.value || '',
@@ -6386,6 +6384,26 @@
                         applySel.value = currentVal;
                     }
                     this.syncDesktopSelectLabel(applySel);
+                }
+
+                const ctSel = document.getElementById('popupApplyClassTeacher');
+                if (ctSel) {
+                    const currentCt = ctSel.value || '';
+                    ctSel.innerHTML = '';
+                    const noneCt = document.createElement('option');
+                    noneCt.value = '';
+                    noneCt.textContent = 'No Class Teacher Selected';
+                    ctSel.appendChild(noneCt);
+                    mentors.forEach((m) => {
+                        const opt = document.createElement('option');
+                        opt.value = m.name;
+                        opt.textContent = m.label || m.name;
+                        ctSel.appendChild(opt);
+                    });
+                    if (currentCt && Array.from(ctSel.options).some((o) => o.value === currentCt)) {
+                        ctSel.value = currentCt;
+                    }
+                    this.syncDesktopSelectLabel(ctSel);
                 }
             } catch (err) {
                 console.error('Failed to refresh desktop mentors:', err);

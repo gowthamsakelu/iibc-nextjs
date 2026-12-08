@@ -69,6 +69,36 @@ export interface ProjectRecord {
   created_at: string;
 }
 
+export function getBranchPrefix(department?: string | null): string {
+  const dept = String(department || '').trim().toUpperCase();
+  if (!dept) return 'PR';
+  if (dept.startsWith('B.E') || dept.startsWith('BE ') || dept === 'BE') return 'BE';
+  if (dept.startsWith('B.TECH') || dept.startsWith('BTECH')) return 'BT';
+  if (dept.includes('BCA') || dept.includes('BACHELOR OF COMPUTER')) return 'BC';
+  if (dept.includes('MCA') || dept.includes('MASTER OF COMPUTER')) return 'MC';
+  if (dept.startsWith('B.SC') || dept.startsWith('BSC')) return 'BS';
+  if (dept.startsWith('M.SC') || dept.startsWith('MSC')) return 'MS';
+  if (dept.startsWith('M.TECH') || dept.startsWith('MTECH')) return 'MT';
+  if (dept.startsWith('DSY')) return 'DS';
+  if (dept.startsWith('PH.D') || dept.startsWith('PHD')) return 'PH';
+  const letters = dept.replace(/[^A-Z]/g, '');
+  return (letters.slice(0, 2) || 'PR').padEnd(2, 'X');
+}
+
+export function formatProjectUniqueId(
+  rawRef: string | null | undefined,
+  department?: string | null
+): string | null {
+  const ref = String(rawRef || '').trim();
+  if (!ref) return null;
+  if (/^[A-Z]{2}\s+[0-9]{6}$/.test(ref)) return ref;
+  if (/^[A-Z]{2}[0-9]{6}$/.test(ref)) return `${ref.slice(0, 2)} ${ref.slice(2)}`;
+  if (/^[0-9]{1,6}$/.test(ref)) {
+    return `${getBranchPrefix(department)} ${ref.padStart(6, '0')}`;
+  }
+  return ref;
+}
+
 function formatProject(row: Record<string, unknown>): ProjectRecord {
   let assets: ProjectAsset[] = [];
   if (Array.isArray(row.allotted_assets)) {
@@ -115,7 +145,12 @@ function formatProject(row: Record<string, unknown>): ProjectRecord {
     technologies: row.technologies ? String(row.technologies) : null,
     expected_outcomes: row.expected_outcomes ? String(row.expected_outcomes) : null,
     source: String(row.source || 'Direct / Manual'),
-    registration_reference: row.registration_reference ? String(row.registration_reference) : null,
+    registration_reference: row.registration_reference
+      ? formatProjectUniqueId(
+          String(row.registration_reference),
+          row.department ? String(row.department) : null
+        )
+      : null,
     github_url: row.github_url ? String(row.github_url) : null,
     demo_url: row.demo_url ? String(row.demo_url) : null,
     presentation_url: row.presentation_url ? String(row.presentation_url) : null,
@@ -374,33 +409,43 @@ export function getIsoWeekNumber(date: Date = new Date()): number {
 }
 
 /**
- * Generates a compact 4-digit Project Friday code:
- * First 2 digits = serial number of the project in that week (01..99)
- * Last 2 digits  = Project Friday week / episode number (01..53)
- * Example: 2151 -> 21st project in episode/week 51
+ * Generates an 8-character branch-prefixed Project Friday code:
+ * 2-letter Branch Code + space + 6 digits (4-digit serial + 2-digit week/episode)
+ * Example: BE 009051 -> B.E branch, 90th project in episode/week 51
  */
-export async function generateProjectEpisodeCode(date: Date = new Date()): Promise<string> {
-  const weekNum = getIsoWeekNumber(date);
+export async function generateProjectEpisodeCode(
+  department?: string | null,
+  date: Date = new Date(),
+  customWeek?: number | null
+): Promise<string> {
+  const branchPrefix = getBranchPrefix(department);
+  const weekNum =
+    customWeek && Number.isFinite(customWeek) && customWeek >= 1 && customWeek <= 53
+      ? Math.floor(customWeek)
+      : getIsoWeekNumber(date);
   const weekSuffix = String(weekNum).padStart(2, '0');
   const existing = await query<{ registration_reference: string }>(
     `SELECT registration_reference FROM projects WHERE registration_reference ~ $1
      UNION
      SELECT registration_reference FROM project_registrations WHERE registration_reference ~ $1`,
-    [`^[0-9]{2,}${weekSuffix}$`]
+    [`[0-9]{2,}${weekSuffix}$`]
   ).catch(() => []);
 
   const usedSerials = new Set<number>();
   for (const row of existing) {
-    const ref = String(row.registration_reference || '');
-    const serialPart = ref.slice(0, ref.length - 2);
+    const ref = String(row.registration_reference || '').trim();
+    const match = ref.match(/([0-9]+)$/);
+    if (!match) continue;
+    const digits = match[1];
+    const serialPart = digits.slice(0, digits.length - 2);
     const num = Number(serialPart);
     if (Number.isFinite(num) && num > 0) usedSerials.add(num);
   }
 
   let serial = 1;
   while (usedSerials.has(serial)) serial++;
-  const serialPrefix = String(serial).padStart(2, '0');
-  return `${serialPrefix}${weekSuffix}`;
+  const serialPrefix = String(serial).padStart(4, '0');
+  return `${branchPrefix} ${serialPrefix}${weekSuffix}`;
 }
 
 export async function getProjectDetail(id: number, viewer?: AuthUser | null) {
@@ -576,7 +621,9 @@ export async function createProject(data: Record<string, unknown>, authorName = 
     'PR';
   const appliedDate = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short' });
   const teamSize = Math.min(4, Math.max(1, Number(data.team_size || 1)));
-  const regRef = await generateProjectEpisodeCode();
+  const deptValue = String(data.department || 'B.E. (IT)').trim();
+  const customWeekNum = data.project_friday_week ? Number(data.project_friday_week) : null;
+  const regRef = await generateProjectEpisodeCode(deptValue, new Date(), customWeekNum);
 
   const projectId = await withTransaction(async (client) => {
     const res = await client.query<{ id: number }>(

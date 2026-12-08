@@ -266,7 +266,7 @@ export async function submitPublicRegistration(
       : String(fields.category || 'AI / Productivity').trim()
   ).slice(0, 100);
 
-  const ref = await generateProjectEpisodeCode();
+  const ref = await generateProjectEpisodeCode(department);
   const code = title.split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() || '').join('') || 'PR';
 
   // Process uploaded files

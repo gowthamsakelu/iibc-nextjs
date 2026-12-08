@@ -2,7 +2,8 @@
 
 import { callWin } from './modalUtils';
 
-export default function ApplySheet() {
+export default function ApplySheet({ isAdminUser = false }: { isAdminUser?: boolean }) {
+  void isAdminUser;
   return (
     <div id="applySheet" className="sheet-modal" style={{ height: '88vh' }}>
       <div className="sheet-handle-bar"></div>
@@ -27,20 +28,77 @@ export default function ApplySheet() {
       </div>
 
       <form id="applyForm" className="sheet-body-content no-scrollbar">
-        <div className="fu-toggle" style={{ margin: '0 0 12px 0' }}>
-          <button
-            type="button"
-            className="active"
-            onClick={() => {}}
-          >
-            <span>Manual Proposal Form</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => callWin('selectAddProjectChoice', 'link')}
-          >
-            <span>Generate Link &amp; Share</span>
-          </button>
+        {/* Pitch Deck Presentation Upload Field (Top of Form) */}
+        <div className="form-group" style={{ marginBottom: '14px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '6px' }}>
+            <label className="form-label" style={{ margin: 0, fontSize: '13px', fontWeight: 700, color: '#0F172A', display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#7B1113" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
+                <line x1="8" y1="21" x2="16" y2="21"></line>
+                <line x1="12" y1="17" x2="12" y2="21"></line>
+              </svg>
+              <span>Pitch Deck Presentation (PPT)</span>
+            </label>
+            <button type="button" onClick={(e) => callWin('openPitchDeckGuidelines', e)} style={{ background: 'none', border: 'none', padding: 0, fontSize: '11.5px', fontWeight: 700, color: '#7B1113', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+              <span>Instructions</span>
+            </button>
+          </div>
+
+          <input type="file" id="applyPitchDeckInput" name="pitch_deck" accept=".pptx,.ppt,.pdf,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/vnd.ms-powerpoint,application/pdf" style={{ display: 'none' }} onChange={(e) => callWin('handleApplyPitchDeckFile', e.target)} />
+          <input type="hidden" id="applyPitchDeckFileName" name="pitch_deck_file" defaultValue="" />
+
+          <div id="pitchDeckDropzone" className="pitch-deck-dropzone" onClick={() => callWin('triggerPitchDeckUpload')} onDragOver={(e) => callWin('handlePitchDeckDragOver', e)} onDragLeave={(e) => callWin('handlePitchDeckDragLeave', e)} onDrop={(e) => callWin('handlePitchDeckDrop', e)} style={{ padding: '10px 14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', border: '1.5px dashed #CBD5E1', borderRadius: '12px', background: '#F8FAFC', cursor: 'pointer', textAlign: 'left' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0, flex: 1 }}>
+              <div style={{ width: '36px', height: '36px', borderRadius: '9px', background: '#FDF2F2', border: '1px solid #FECDD3', color: '#7B1113', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                  <polyline points="14 2 14 8 20 8"></polyline>
+                  <line x1="12" y1="18" x2="12" y2="12"></line>
+                  <line x1="9" y1="15" x2="15" y2="15"></line>
+                </svg>
+              </div>
+              <div style={{ minWidth: 0, flex: 1 }}>
+                <div style={{ fontSize: '13px', fontWeight: 700, color: '#0F172A', lineHeight: 1.2 }}>
+                  Upload Pitch Deck PPT / PDF
+                </div>
+                <div style={{ fontSize: '11px', color: '#64748B', marginTop: '2px' }}>
+                  Tap to browse (.pdf recommended, .pptx, .ppt) • Max 25 MB / 12 Slides
+                </div>
+              </div>
+            </div>
+            <div style={{ flexShrink: 0 }}>
+              <span style={{ fontSize: '11px', fontWeight: 700, color: '#7B1113', background: '#FDF2F2', border: '1px solid #FECDD3', padding: '4px 10px', borderRadius: '7px', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                Browse
+              </span>
+            </div>
+          </div>
+
+          <div id="pitchDeckUploadedState" className="pitch-deck-uploaded-box" style={{ display: 'none', padding: '9px 12px', border: '1.5px solid #E2E8F0', borderRadius: '12px', background: '#FFFFFF' }} onClick={(e) => callWin('openPitchDeckGuidelines', e)} title="Click to view slide deck instructions & 12-slide checklist">
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '9px', minWidth: 0, flex: 1 }}>
+                <div className="pitch-deck-file-tag" style={{ padding: '4px 8px', fontSize: '10.5px' }}>
+                  PPTX
+                </div>
+                <div style={{ minWidth: 0, flex: 1 }}>
+                  <div id="pitchDeckFileNameDisplay" style={{ fontSize: '12.5px', fontWeight: 700, color: '#0F172A', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    Presentation.pptx
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '10.5px', marginTop: '1px' }}>
+                    <span id="pitchDeckFileSizeDisplay" style={{ color: '#64748B', fontWeight: 600 }}>3.8 MB</span>
+                    <span style={{ color: '#CBD5E1' }}>•</span>
+                    <span style={{ color: '#16A34A', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '2px' }}>
+                      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                      ≤ 12 Slides Compliant
+                    </span>
+                  </div>
+                </div>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', flexShrink: 0 }}>
+                <button type="button" onClick={(e) => callWin('removeApplyPitchDeck', e)} className="pitch-deck-remove-btn" title="Remove presentation" style={{ width: '28px', height: '28px', fontSize: '16px' }}>&times;</button>
+              </div>
+            </div>
+          </div>
         </div>
 
         <div className="form-group">
@@ -146,6 +204,27 @@ export default function ApplySheet() {
           </select>
         </div>
 
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+          <div className="form-group">
+            <label className="form-label" htmlFor="applyClassTeacher">Select Class Teacher</label>
+            <select id="applyClassTeacher" name="class_teacher" className="form-select">
+              <option value="">No Class Teacher Selected</option>
+            </select>
+          </div>
+          <div className="form-group">
+            <label className="form-label" htmlFor="applyProjectFridayWeek">Project Friday Week</label>
+            <input
+              type="number"
+              id="applyProjectFridayWeek"
+              name="project_friday_week"
+              className="form-input"
+              min={1}
+              max={53}
+              placeholder="e.g. 50"
+            />
+          </div>
+        </div>
+
         <div className="form-group">
           <label className="form-label" htmlFor="applyCategory">Category / Project Type</label>
           <select id="applyCategory" name="category" className="form-select" onChange={(e) => callWin('toggleApplyOtherCategory', e.target.value)}>
@@ -204,82 +283,6 @@ export default function ApplySheet() {
                 </svg>
               </div>
               <input type="url" id="applyDemoUrl" name="demo_url" className="form-input" style={{ paddingLeft: '34px', fontSize: '12.5px' }} placeholder="Demo live URL - e.g Render/vercel" />
-            </div>
-          </div>
-        </div>
-
-        {/* Pitch Deck Presentation Upload Field (Compact & Space-Efficient) */}
-        <div className="form-group" style={{ marginBottom: '14px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '6px' }}>
-            <label className="form-label" style={{ margin: 0, fontSize: '13px', fontWeight: 700, color: '#0F172A', display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#7B1113" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
-                <line x1="8" y1="21" x2="16" y2="21"></line>
-                <line x1="12" y1="17" x2="12" y2="21"></line>
-              </svg>
-              <span>Pitch Deck Presentation (PPT)</span>
-            </label>
-            <button type="button" onClick={(e) => callWin('openPitchDeckGuidelines', e)} style={{ background: 'none', border: 'none', padding: 0, fontSize: '11.5px', fontWeight: 700, color: '#7B1113', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
-              <span>Instructions</span>
-            </button>
-          </div>
-
-          {/* Hidden File Input */}
-          <input type="file" id="applyPitchDeckInput" name="pitch_deck" accept=".pptx,.ppt,.pdf,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/vnd.ms-powerpoint,application/pdf" style={{ display: 'none' }} onChange={(e) => callWin('handleApplyPitchDeckFile', e.target)} />
-          <input type="hidden" id="applyPitchDeckFileName" name="pitch_deck_file" defaultValue="" />
-
-          {/* State 1: Dropzone Box (Empty State - Compact Row) */}
-          <div id="pitchDeckDropzone" className="pitch-deck-dropzone" onClick={() => callWin('triggerPitchDeckUpload')} onDragOver={(e) => callWin('handlePitchDeckDragOver', e)} onDragLeave={(e) => callWin('handlePitchDeckDragLeave', e)} onDrop={(e) => callWin('handlePitchDeckDrop', e)} style={{ padding: '10px 14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', border: '1.5px dashed #CBD5E1', borderRadius: '12px', background: '#F8FAFC', cursor: 'pointer', textAlign: 'left' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0, flex: 1 }}>
-              <div style={{ width: '36px', height: '36px', borderRadius: '9px', background: '#FDF2F2', border: '1px solid #FECDD3', color: '#7B1113', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                  <polyline points="14 2 14 8 20 8"></polyline>
-                  <line x1="12" y1="18" x2="12" y2="12"></line>
-                  <line x1="9" y1="15" x2="15" y2="15"></line>
-                </svg>
-              </div>
-              <div style={{ minWidth: 0, flex: 1 }}>
-                <div style={{ fontSize: '13px', fontWeight: 700, color: '#0F172A', lineHeight: 1.2 }}>
-                  Upload Pitch Deck PPT
-                </div>
-                <div style={{ fontSize: '11px', color: '#64748B', marginTop: '2px' }}>
-                  Tap to browse (.pptx, .pdf) • Max 25 MB / 12 Slides
-                </div>
-              </div>
-            </div>
-            <div style={{ flexShrink: 0 }}>
-              <span style={{ fontSize: '11px', fontWeight: 700, color: '#7B1113', background: '#FDF2F2', border: '1px solid #FECDD3', padding: '4px 10px', borderRadius: '7px', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                Browse
-              </span>
-            </div>
-          </div>
-
-          {/* State 2: Uploaded File Box (Active State - Compact) */}
-          <div id="pitchDeckUploadedState" className="pitch-deck-uploaded-box" style={{ display: 'none', padding: '9px 12px', border: '1.5px solid #E2E8F0', borderRadius: '12px', background: '#FFFFFF' }} onClick={(e) => callWin('openPitchDeckGuidelines', e)} title="Click to view slide deck instructions & 12-slide checklist">
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '9px', minWidth: 0, flex: 1 }}>
-                <div className="pitch-deck-file-tag" style={{ padding: '4px 8px', fontSize: '10.5px' }}>
-                  PPTX
-                </div>
-                <div style={{ minWidth: 0, flex: 1 }}>
-                  <div id="pitchDeckFileNameDisplay" style={{ fontSize: '12.5px', fontWeight: 700, color: '#0F172A', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                    Presentation.pptx
-                  </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '10.5px', marginTop: '1px' }}>
-                    <span id="pitchDeckFileSizeDisplay" style={{ color: '#64748B', fontWeight: 600 }}>3.8 MB</span>
-                    <span style={{ color: '#CBD5E1' }}>•</span>
-                    <span style={{ color: '#16A34A', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '2px' }}>
-                      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                      ≤ 12 Slides Compliant
-                    </span>
-                  </div>
-                </div>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', flexShrink: 0 }}>
-                <button type="button" onClick={(e) => callWin('removeApplyPitchDeck', e)} className="pitch-deck-remove-btn" title="Remove presentation" style={{ width: '28px', height: '28px', fontSize: '16px' }}>&times;</button>
-              </div>
             </div>
           </div>
         </div>

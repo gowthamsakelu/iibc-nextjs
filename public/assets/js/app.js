@@ -281,6 +281,19 @@ async function refreshMobileMentorDropdowns(preferredAssignMentor = null, prefer
             if (prev) applyMentorSel.value = prev;
         }
 
+        const applyClassTeacherSel = document.querySelector('#applySheet #applyClassTeacher');
+        if (applyClassTeacherSel) {
+            const prevCt = applyClassTeacherSel.value || '';
+            applyClassTeacherSel.innerHTML = '<option value="">No Class Teacher Selected</option>';
+            mentors.forEach((m) => {
+                const opt = document.createElement('option');
+                opt.value = m.name;
+                opt.textContent = m.label || m.name;
+                applyClassTeacherSel.appendChild(opt);
+            });
+            if (prevCt) applyClassTeacherSel.value = prevCt;
+        }
+
         const editMentorSel = document.getElementById('editOverviewMentor');
         if (editMentorSel) {
             const desiredEdit = preferredEditMentor !== null ? preferredEditMentor : (editMentorSel.value || '');
@@ -1368,6 +1381,27 @@ async function renderOverviewTab(project) {
     document.getElementById('overviewLead').textContent = project.lead_name;
     document.getElementById('overviewCategory').textContent = project.category;
     document.getElementById('overviewDepartment').textContent = project.department;
+
+    const uidEl = document.getElementById('mobileOvUniqueId');
+    if (uidEl) uidEl.textContent = project.registration_reference || `IIBC-${project.id}`;
+    const ctEl = document.getElementById('mobileOvClassTeacher');
+    if (ctEl) ctEl.textContent = (project.class_teacher || '').trim() || 'Not Assigned';
+    const tsEl = document.getElementById('overviewTeamSize');
+    if (tsEl) tsEl.textContent = `${Number(project.team_size || 1)} Members`;
+
+    const scoreBadgeEl = document.getElementById('mobileOverviewTotalScoreBadge');
+    const approvalEl = document.getElementById('mobileOverviewApprovalDecision');
+    const noteEl = document.getElementById('mobileOverviewNoteText');
+    const criteria = Array.isArray(currentProjectCriteria) ? currentProjectCriteria : [];
+    const totalMarks = criteria.length > 0
+        ? criteria.reduce((sum, c) => sum + Number(c.marks_awarded || 0), 0)
+        : Number(project.total_score || 0);
+    const maxMarks = criteria.length > 0
+        ? criteria.reduce((sum, c) => sum + Number(c.max_marks || 0), 0)
+        : 50;
+    if (scoreBadgeEl) scoreBadgeEl.textContent = `Total Marks: ${totalMarks} / ${maxMarks || 50}`;
+    if (approvalEl) approvalEl.textContent = (project.review_decision || project.review_status || 'Pending Review').trim();
+    if (noteEl) noteEl.textContent = (project.review_remarks || project.project_note || project.evaluation_remarks || 'No review notes added yet.').trim();
 
     // Registration Info Bar (Registration Number & Submitted Date Only, Zero Extra Spacing)
     const banner = document.getElementById('projectRegistrationBanner');
@@ -3209,8 +3243,7 @@ function renderUpdatesTab(updates) {
         });
     }
 
-    const wantFunding = mobileUpdatesSubTab === 'funding';
-    let filtered = list.filter(u => wantFunding ? u.type === 'Funding' : u.type !== 'Funding');
+    let filtered = list;
     if (activeUpdateFilter && activeUpdateFilter !== 'All') {
         filtered = filtered.filter(u => {
             if ((u.type || '') === activeUpdateFilter) return true;
@@ -5197,10 +5230,10 @@ function initForms() {
         document.querySelectorAll('#applyTeamMembersList .apply-member-card').forEach(card => {
             existingData.push({
                 name: card.querySelector('.apply-member-name')?.value || '',
-                studentClass: card.querySelector('.apply-member-class')?.value || '',
+                phone: card.querySelector('.apply-member-phone')?.value || '',
                 roll: card.querySelector('.apply-member-roll')?.value || '',
                 dept: card.querySelector('.apply-member-dept')?.value || currentDept,
-                batch: card.querySelector('.apply-member-batch')?.value || '',
+                email: card.querySelector('.apply-member-email')?.value || '',
                 year: card.querySelector('.apply-member-year')?.value || '',
                 photo: card.querySelector('.apply-member-photo-data')?.value || ''
             });
@@ -5210,7 +5243,35 @@ function initForms() {
         const currentLeadName = leadNameInput ? leadNameInput.value.trim() : '';
 
         let html = '';
-        const deptList = ['BE', 'Btech', 'BSc Data science', 'Bca', 'Mca', 'Msc', 'Hotel Management'];
+        const deptList = [
+            'Bachelor of Computer Applications (BCA)',
+            'B.Sc. Data Science',
+            'Master of Computer Applications (MCA)',
+            'M.Sc. Data Science',
+            'B.Tech in CSE (Cyber Security)',
+            'B.Tech in Artificial Intelligence & Machine Learning',
+            'B.Tech in Robotics & Automation',
+            'B.Tech in Information Technology',
+            'B.Tech in Computer Engineering',
+            'B.Tech in Artificial Intelligence and Data Science',
+            'B.Tech in Electronics & Telecommunications (EXTC)',
+            'B.Tech in Electronics & Computer Science (E-CS)',
+            'B.Tech in Electrical Engineering',
+            'DSY – Information Technology',
+            'DSY – Computer Science Engineering',
+            'DSY– Artificial Intelligence & Data Science',
+            'DSY– Artificial Intelligence & Machine Learning',
+            'DSY - CSE (Cyber Security)',
+            'M.Tech in Computer Engineering',
+            'M.Tech in Micro Electronics & VLSI Design',
+            'Ph.D Engineering & Technology',
+            'B.E INFT',
+            'B.E CMPN',
+            'B.E EXTC',
+            'B.E ECS',
+            'B.E ELEC',
+            'other option'
+        ];
         const academicYears = [
             'Final Year (Sem 8)',
             'Final Year (Sem 7)',
@@ -5226,15 +5287,15 @@ function initForms() {
             const isLead = (i === 1);
             const prev = existingData[i - 1] || {};
             const memberName = prev.name !== undefined && prev.name !== '' ? prev.name : (isLead ? currentLeadName : '');
-            const memberClass = prev.studentClass !== undefined && prev.studentClass !== '' ? prev.studentClass : 'Final Year B.E.';
+            const memberPhone = prev.phone !== undefined ? prev.phone : '';
             const memberRoll = prev.roll !== undefined && prev.roll !== '' ? prev.roll : '';
             const memberDept = prev.dept || currentDept;
-            const memberBatch = prev.batch !== undefined && prev.batch !== '' ? prev.batch : '2021-2025';
-            const memberYear = prev.year || 'Final Year (Sem 8)';
+            const memberEmail = prev.email !== undefined ? prev.email : '';
+            const memberYear = prev.year || '';
             const prevPhoto = prev.photo || '';
 
             const deptOptions = `<option value="" disabled ${!memberDept ? 'selected' : ''}>Select</option>` + deptList.map(d => `<option value="${escapeHtml(d)}" ${d === memberDept ? 'selected' : ''}>${escapeHtml(d)}</option>`).join('');
-            const yearOptions = academicYears.map(y => `<option value="${escapeHtml(y)}" ${y === memberYear ? 'selected' : ''}>${escapeHtml(y)}</option>`).join('');
+            const yearOptions = `<option value="" disabled ${!memberYear ? 'selected' : ''}>Select</option>` + academicYears.map(y => `<option value="${escapeHtml(y)}" ${y === memberYear ? 'selected' : ''}>${escapeHtml(y)}</option>`).join('');
 
             html += `
             <div class="apply-member-card" data-member-index="${i}" style="background: #FFFFFF; border: 1.5px solid ${isLead ? '#FECDD3' : '#E2E8F0'}; border-radius: 12px; padding: 10px 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.03);">
@@ -5249,28 +5310,26 @@ function initForms() {
                         </span>
                     </div>
                     <span style="font-size: 10px; font-weight: 700; white-space: nowrap; color: ${isLead ? '#7B1113' : '#64748B'}; background: ${isLead ? '#FDF2F2' : '#F1F5F9'}; padding: 2px 7px; border-radius: 9999px; border: 1px solid ${isLead ? '#FECDD3' : '#E2E8F0'}; line-height: 1.2;">
-                        ${isLead ? '👑 Project Lead' : 'Contributor'}
+                        ${isLead ? 'Project Lead' : 'Contributor'}
                     </span>
                 </div>
 
                 <!-- Photo Upload Row -->
-                <div class="member-photo-upload-row" style="display: flex; align-items: center; gap: 9px; margin-bottom: 8px; padding: 5px 8px; background: #F8FAFC; border: 1px dashed #CBD5E1; border-radius: 8px;">
-                    <div class="member-avatar-box" id="applyAvatarBox_${i}" onclick="document.getElementById('applyPhotoInput_${i}').click()" title="Click to upload student photo" style="width: 36px; height: 36px; border-radius: 50%; background: #FDF2F2; border: 1.5px solid #FECDD3; display: flex; align-items: center; justify-content: center; flex-shrink: 0; cursor: pointer; overflow: hidden; position: relative;">
-                        <svg id="applyAvatarIcon_${i}" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7B1113" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="${prevPhoto ? 'display: none;' : ''}">
+                <div class="member-photo-upload-row" style="display: flex; align-items: center; gap: 9px; margin-bottom: 8px; padding: 7px 9px; background: #F8FAFC; border: 1px dashed #CBD5E1; border-radius: 8px;">
+                    <div class="member-avatar-box" id="applyAvatarBox_${i}" onclick="document.getElementById('applyPhotoInput_${i}').click()" title="Click to upload student photo" style="width: 40px; height: 40px; border-radius: 50%; background: #FDF2F2; border: 1.5px solid #FECDD3; display: flex; align-items: center; justify-content: center; flex-shrink: 0; cursor: pointer; overflow: hidden; position: relative;">
+                        <svg id="applyAvatarIcon_${i}" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#7B1113" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="${prevPhoto ? 'display: none;' : ''}">
                             <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
                             <circle cx="12" cy="13" r="4"></circle>
                         </svg>
                         <img id="applyAvatarImg_${i}" src="${escapeHtml(prevPhoto)}" alt="Student photo" style="${prevPhoto ? 'display: block;' : 'display: none;'} width: 100%; height: 100%; object-fit: cover;">
                     </div>
                     <div style="flex: 1; min-width: 0;">
-                        <div style="display: flex; align-items: center; justify-content: space-between;">
-                            <span style="font-size: 10.5px; font-weight: 700; color: #334155;">Student Profile Photo</span>
-                            <span style="font-size: 9.5px; color: #64748B; font-weight: 600;">Optional</span>
-                        </div>
-                        <div style="display: flex; align-items: center; gap: 6px; margin-top: 2px;">
-                            <button type="button" onclick="document.getElementById('applyPhotoInput_${i}').click()" style="background: #FFFFFF; border: 1px solid #CBD5E1; border-radius: 5px; padding: 2px 7px; font-size: 10px; font-weight: 700; color: #7B1113; cursor: pointer; display: inline-flex; align-items: center; gap: 3px;">
+                        <div style="font-size: 11px; font-weight: 700; color: #0F172A;">Student Profile Photo <span style="color:#DC2626;">*</span></div>
+                        <div style="font-size: 9.5px; color: #64748B; margin-top: 1px;">Please upload a clear, recent photograph with your full face clearly visible.</div>
+                        <div style="display: flex; align-items: center; gap: 6px; margin-top: 4px;">
+                            <button type="button" onclick="document.getElementById('applyPhotoInput_${i}').click()" style="background: #FFFFFF; border: 1px solid #CBD5E1; border-radius: 6px; padding: 2px 8px; font-size: 10px; font-weight: 700; color: #7B1113; cursor: pointer; display: inline-flex; align-items: center; gap: 3px;">
                                 <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="16 16 12 12 8 16"></polyline><line x1="12" y1="12" x2="12" y2="21"></line><path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"></path></svg>
-                                <span id="applyPhotoBtnText_${i}">${prevPhoto ? 'Change Photo' : 'Upload Photo'}</span>
+                                <span id="applyPhotoBtnText_${i}">${prevPhoto ? 'Change Photo' : 'Upload Photo *'}</span>
                             </button>
                             <button type="button" id="applyPhotoRemoveBtn_${i}" onclick="removeApplyMemberPhoto(${i})" style="${prevPhoto ? 'display: inline-block;' : 'display: none;'} background: #FFF1F2; border: 1px solid #FECDD3; border-radius: 5px; padding: 2px 6px; font-size: 10px; font-weight: 700; color: #E11D48; cursor: pointer;">
                                 Remove
@@ -5281,15 +5340,15 @@ function initForms() {
                     <input type="hidden" class="apply-member-photo-data" id="applyPhotoData_${i}" value="${escapeHtml(prevPhoto)}">
                 </div>
 
-                <!-- Row 1: Name and Class -->
+                <!-- Row 1: Name and Contact Number -->
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 6px;">
                     <div>
                         <label class="form-label" style="font-size: 10.5px; margin-bottom: 2px; font-weight: 700; color: #334155;">Name *</label>
-                        <input type="text" class="form-input apply-member-name" placeholder="Student Full Name" value="${escapeHtml(memberName)}" ${isLead ? 'oninput="syncMember1ToLead(this.value)"' : ''} required style="padding: 5px 8px; font-size: 11.5px; height: 32px; border-radius: 8px;">
+                        <input type="text" class="form-input apply-member-name" placeholder="e.g. Gautam Sakelu" value="${escapeHtml(memberName)}" ${isLead ? 'oninput="syncMember1ToLead(this.value)"' : ''} required style="padding: 5px 8px; font-size: 11.5px; height: 32px; border-radius: 8px;">
                     </div>
                     <div>
-                        <label class="form-label" style="font-size: 10.5px; margin-bottom: 2px; font-weight: 700; color: #334155;">Class *</label>
-                        <input type="text" class="form-input apply-member-class" placeholder="e.g. Final Year B.E." value="${escapeHtml(memberClass)}" required style="padding: 5px 8px; font-size: 11.5px; height: 32px; border-radius: 8px;">
+                        <label class="form-label" style="font-size: 10.5px; margin-bottom: 2px; font-weight: 700; color: #334155;">Contact Number *</label>
+                        <input type="tel" class="form-input apply-member-phone" placeholder="e.g. 9876543210" value="${escapeHtml(memberPhone)}" ${isLead ? 'required' : ''} style="padding: 5px 8px; font-size: 11.5px; height: 32px; border-radius: 8px;">
                     </div>
                 </div>
 
@@ -5307,15 +5366,15 @@ function initForms() {
                     </div>
                 </div>
 
-                <!-- Row 3: Batch and Academic Year -->
+                <!-- Row 3: Email Id and Academic Year -->
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
                     <div>
-                        <label class="form-label" style="font-size: 10.5px; margin-bottom: 2px; font-weight: 700; color: #334155;">Batch *</label>
-                        <input type="text" class="form-input apply-member-batch" placeholder="e.g. 2021-2025" value="${escapeHtml(memberBatch)}" required style="padding: 5px 8px; font-size: 11.5px; height: 32px; border-radius: 8px;">
+                        <label class="form-label" style="font-size: 10.5px; margin-bottom: 2px; font-weight: 700; color: #334155;">Email Id *</label>
+                        <input type="email" class="form-input apply-member-email" placeholder="e.g. gautam@gmail.com" value="${escapeHtml(memberEmail)}" ${isLead ? 'required' : ''} style="padding: 5px 8px; font-size: 11.5px; height: 32px; border-radius: 8px;">
                     </div>
                     <div>
                         <label class="form-label" style="font-size: 10.5px; margin-bottom: 2px; font-weight: 700; color: #334155;">Academic Year *</label>
-                        <select class="form-select apply-member-year" style="padding: 5px 8px; font-size: 11.5px; height: 32px; border-radius: 8px;">
+                        <select class="form-select apply-member-year" style="padding: 5px 8px; font-size: 11.5px; height: 32px; border-radius: 8px;" required>
                             ${yearOptions}
                         </select>
                     </div>
@@ -5473,10 +5532,10 @@ function initForms() {
             const teamMembers = [];
             document.querySelectorAll('#applyTeamMembersList .apply-member-card').forEach((card, idx) => {
                 const name = card.querySelector('.apply-member-name')?.value?.trim();
-                const studentClass = card.querySelector('.apply-member-class')?.value?.trim();
+                const phone = card.querySelector('.apply-member-phone')?.value?.trim();
                 const roll = card.querySelector('.apply-member-roll')?.value?.trim();
                 const dept = card.querySelector('.apply-member-dept')?.value;
-                const batch = card.querySelector('.apply-member-batch')?.value?.trim();
+                const email = card.querySelector('.apply-member-email')?.value?.trim();
                 const year = card.querySelector('.apply-member-year')?.value?.trim();
                 const photo = card.querySelector('.apply-member-photo-data')?.value || '';
                 const isLead = (idx === 0);
@@ -5484,10 +5543,10 @@ function initForms() {
                 if (name) {
                     teamMembers.push({
                         name: name,
-                        class: studentClass || 'Final Year B.E.',
+                        phone: phone || '',
+                        email: email || '',
                         roll_number: roll || `2021-IT-00${idx + 1}`,
                         department: dept || deptVal,
-                        batch: batch || '2021-2025',
                         academic_year: year || 'Final Year (Sem 8)',
                         avatar_img: photo,
                         role: isLead ? 'Project Lead & System Architect' : 'Contributor',
@@ -5498,6 +5557,8 @@ function initForms() {
 
             const teamSize = Math.min(4, Math.max(1, parsedSize));
             const mentorName = document.getElementById('applyMentor')?.value || '';
+            const classTeacher = document.getElementById('applyClassTeacher')?.value || '';
+            const projectFridayWeek = document.getElementById('applyProjectFridayWeek')?.value || '';
             const leadName = (teamMembers[0] && teamMembers[0].name) ? teamMembers[0].name : (document.getElementById('applyLeadName').value.trim() || 'Project Lead');
             const leadDept = (teamMembers[0] && teamMembers[0].department) ? teamMembers[0].department : deptVal;
 
@@ -5520,6 +5581,8 @@ function initForms() {
                 department: leadDept,
                 team_size: teamSize,
                 mentor_name: mentorName,
+                class_teacher: classTeacher,
+                project_friday_week: projectFridayWeek ? Number(projectFridayWeek) : null,
                 category: category,
                 description: document.getElementById('applyDescription').value,
                 github_url: githubUrl,

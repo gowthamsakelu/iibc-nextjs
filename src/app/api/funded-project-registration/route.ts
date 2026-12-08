@@ -213,7 +213,7 @@ export async function POST(req: NextRequest) {
     };
   }
 
-  const regRef = await generateProjectEpisodeCode();
+  const regRef = await generateProjectEpisodeCode(department);
   const code =
     title
       .split(/\s+/)

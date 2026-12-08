@@ -70,7 +70,9 @@ export default function DetailSheet({ user }: DetailSheetProps) {
             <button type="button" className="sheet-tab-btn" data-tab="tab-evaluation">Evaluation</button>
           )}
           <button type="button" className="sheet-tab-btn" data-tab="tab-updates">Updates</button>
-          <button type="button" className="sheet-tab-btn" data-tab="tab-funding">Funding</button>
+          {isAdminUser && (
+            <button type="button" className="sheet-tab-btn" data-tab="tab-funding">Funding</button>
+          )}
         </nav>
 
         {/* Scrollable Tab Content Container */}
@@ -113,8 +115,53 @@ export default function DetailSheet({ user }: DetailSheetProps) {
                 An AI-powered workflow platform to help businesses automate repetitive tasks, collaborate and track project progress.
               </p>
 
-              {/* 2x2 Details Grid (6 items: Project Lead, Mentor, Category, Department, Current Stage, Team Size) */}
+              {/* 2x2 Details Grid (Unique ID, Class Teacher, Project Lead, Faculty Mentor, Category, Department, Team Size) */}
               <div className="details-2x2-grid" style={{ gap: '6px', marginTop: '6px' }}>
+                <div className="detail-box-item" style={{ padding: '6px 8px' }}>
+                  <div className="detail-box-label">
+                    <span>Unique ID</span>
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <div id="mobileOvUniqueId" className="detail-box-value" style={{ fontFamily: 'monospace', letterSpacing: '0.02em' }}>—</div>
+                    <button
+                      type="button"
+                      title="Copy Unique ID"
+                      onClick={() => {
+                        const val = document.getElementById('mobileOvUniqueId')?.textContent?.trim() || '';
+                        if (val && navigator.clipboard) {
+                          navigator.clipboard.writeText(val);
+                        }
+                      }}
+                      style={{
+                        width: '20px',
+                        height: '20px',
+                        padding: 0,
+                        borderRadius: '5px',
+                        border: '1px solid #E2E8F0',
+                        background: '#F8FAFC',
+                        color: '#7B1113',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        cursor: 'pointer',
+                        flexShrink: 0,
+                      }}
+                    >
+                      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                        <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="detail-box-item" style={{ padding: '6px 8px' }}>
+                  <div className="detail-box-label">
+                    <span>Class Teacher</span>
+                  </div>
+                  <div id="mobileOvClassTeacher" className="detail-box-value">Not Assigned</div>
+                </div>
+
                 <div className="detail-box-item" style={{ padding: '6px 8px' }}>
                   <div className="detail-box-label">
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
@@ -127,7 +174,7 @@ export default function DetailSheet({ user }: DetailSheetProps) {
                   <div className="detail-box-label" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
                       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><polyline points="17 11 19 13 23 9"></polyline></svg>
-                      <span>Mentor</span>
+                      <span>Faculty Mentor</span>
                     </span>
                     {isAdminUser && (
                       <span id="overviewMentorBadge" style={{ fontSize: '10px', fontWeight: 700, color: '#7B1113', textTransform: 'none', letterSpacing: 0 }}>Change ↗</span>
@@ -152,15 +199,7 @@ export default function DetailSheet({ user }: DetailSheetProps) {
                   <div id="overviewDepartment" className="detail-box-value">B.E. (IT)</div>
                 </div>
 
-                <div className="detail-box-item" style={{ padding: '6px 8px' }}>
-                  <div className="detail-box-label">
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path><line x1="4" y1="22" x2="4" y2="15"></line></svg>
-                    <span>Current Stage</span>
-                  </div>
-                  <div id="overviewCurrentStageBadge" className="detail-box-value">Presentation</div>
-                </div>
-
-                <div className="detail-box-item" style={{ padding: '6px 8px' }}>
+                <div className="detail-box-item" style={{ padding: '6px 8px', gridColumn: '1 / -1' }}>
                   <div className="detail-box-label">
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
                     <span>Team Size</span>
@@ -187,14 +226,20 @@ export default function DetailSheet({ user }: DetailSheetProps) {
                 </div>
                 )}
 
-                {/* Total Evaluation Marks & Approval Note Summary (Visible to all, no evaluator names) */}
-                <div className="detail-box-item" style={{ gridColumn: '1 / -1', padding: '8px 10px', background: '#F8FAFC' }}>
-                  <div className="detail-box-label" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span>Approval &amp; Total Marks</span>
-                    <span id="mobileOverviewTotalScoreBadge" style={{ fontSize: '11px', fontWeight: 800, color: '#7B1113' }}>Total: 0 / 50</span>
+                {/* Approval & Total Evaluation Score Card (Matches Desktop) */}
+                <div className="detail-box-item" style={{ gridColumn: '1 / -1', padding: '10px 11px', background: '#F8FAFC' }}>
+                  <div className="detail-box-label" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                    <span style={{ fontSize: '11.5px', fontWeight: 800, color: '#0F172A', textTransform: 'none', letterSpacing: 0 }}>Approval &amp; Total Evaluation Score</span>
+                    <span id="mobileOverviewTotalScoreBadge" style={{ fontSize: '11px', fontWeight: 800, color: '#7B1113', background: '#FDF2F2', border: '1px solid #FECDD3', padding: '2px 8px', borderRadius: '999px', textTransform: 'none' }}>Total Marks: 0 / 50</span>
                   </div>
-                  <div id="mobileOverviewApprovalDecision" style={{ fontSize: '12px', fontWeight: 700, color: '#0F172A', marginTop: '2px' }}>Pending Review</div>
-                  <div id="mobileOverviewNoteText" style={{ fontSize: '11.5px', color: '#475569', marginTop: '3px' }}>No review notes added yet.</div>
+                  <div style={{ background: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: '8px', padding: '7px 9px', marginBottom: '6px' }}>
+                    <div style={{ fontSize: '9.5px', fontWeight: 700, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.03em' }}>Approval Status</div>
+                    <div id="mobileOverviewApprovalDecision" style={{ fontSize: '12px', fontWeight: 700, color: '#0F172A', marginTop: '2px' }}>Pending Review</div>
+                  </div>
+                  <div style={{ background: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: '8px', padding: '7px 9px' }}>
+                    <div style={{ fontSize: '9.5px', fontWeight: 700, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.03em' }}>Mentor / Review Note</div>
+                    <div id="mobileOverviewNoteText" style={{ fontSize: '11.5px', color: '#475569', marginTop: '2px' }}>No review notes added yet.</div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -517,6 +562,43 @@ export default function DetailSheet({ user }: DetailSheetProps) {
                 </div>
               </div>
 
+              {/* 3 Quick Review Decision Options */}
+              <div
+                className="decision-options-group"
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+                  gap: '6px',
+                  marginTop: '6px',
+                  marginBottom: '10px',
+                }}
+              >
+                {[
+                  'Recommended for Approval',
+                  'Needs Revision',
+                  'Not Approved',
+                ].map((opt) => (
+                  <button
+                    key={opt}
+                    type="button"
+                    className="decision-option-label"
+                    data-decision={opt}
+                    onClick={() => callWin('selectReviewDecision', opt)}
+                    style={{
+                      background: '#FFFFFF',
+                      textAlign: 'left',
+                      padding: '7px 8px',
+                      fontSize: '11px',
+                      lineHeight: 1.25,
+                      gap: '6px',
+                    }}
+                  >
+                    <span className="custom-radio" style={{ width: '14px', height: '14px' }}></span>
+                    <span>{opt}</span>
+                  </button>
+                ))}
+              </div>
+
               {/* Dropdown Remark Note */}
               <div id="reviewRemarkDropdownSection" className="review-remark-dropdown-wrap">
                 <div id="reviewRemarkToggleBar" className="review-remark-toggle-bar is-open" onClick={() => callWin('toggleReviewRemarkDropdown')}>
@@ -558,25 +640,6 @@ export default function DetailSheet({ user }: DetailSheetProps) {
 
           {/* 4. UPDATES TAB */}
           <div id="tab-updates" className="tab-pane">
-            {/* Sub-Toggle: Project Updates vs Funding Updates */}
-            <div className="fu-toggle" style={{ margin: '0 0 12px 0', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
-              <button
-                type="button"
-                id="mobileUpdatesSubBtnProject"
-                className="active"
-                onClick={() => (window as unknown as { switchMobileUpdatesSubTab?: (t: string) => void }).switchMobileUpdatesSubTab?.('project')}
-              >
-                Project Updates
-              </button>
-              <button
-                type="button"
-                id="mobileUpdatesSubBtnFunding"
-                onClick={() => (window as unknown as { switchMobileUpdatesSubTab?: (t: string) => void }).switchMobileUpdatesSubTab?.('funding')}
-              >
-                Funding Updates
-              </button>
-            </div>
-
             {/* Vertical Timeline Stream */}
             <div id="updatesTimelineContainer" className="timeline-stream-container">
               {/* Injected dynamically by JS */}

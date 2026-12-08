@@ -56,12 +56,12 @@ export default function AllModals({
       {/* Universal Sheet Backdrop */}
       <div id="sheetBackdrop" className="sheet-backdrop"></div>
 
-      <AddOptionsSheet />
+      <AddOptionsSheet isAdminUser={isAdminUser} />
       <AddTeamSheet />
       <AddUpdateSheet />
       {isAdminUser && <AdminChatSheet />}
       {isSuperAdminUser && <AllottedAssetsSheet />}
-      <ApplySheet />
+      <ApplySheet isAdminUser={isAdminUser} />
       <AssignMentorSheet />
       <CardActionSheet />
       <DeleteConfirmSheet />

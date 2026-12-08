@@ -2,7 +2,7 @@
 
 import { callWin } from './modalUtils';
 
-export default function AddOptionsSheet() {
+export default function AddOptionsSheet({ isAdminUser = false }: { isAdminUser?: boolean }) {
   return (
     <div id="addProjectOptionsSheet" className="sheet-modal" style={{ maxHeight: '44vh', paddingBottom: '18px' }}>
       {/* Grab Handle */}
@@ -44,7 +44,8 @@ export default function AddOptionsSheet() {
             </svg>
           </div>
 
-          {/* Option 2: Generate Link & Share */}
+          {/* Option 2: Generate Link & Share (Admin only) */}
+          {isAdminUser && (
           <div className="action-option-card" onClick={() => callWin('selectAddProjectChoice', 'link')} style={{ background: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: '12px', padding: '11px 13px', display: 'flex', alignItems: 'center', gap: '11px', cursor: 'pointer', transition: 'all 0.15s ease', boxShadow: '0 1px 3px rgba(15, 23, 42, 0.03)' }}>
             {/* Crisp Vector Icon Box */}
             <div style={{ width: '36px', height: '36px', borderRadius: '9px', background: '#F0FDF4', border: '1px solid #BBF7D0', color: '#16A34A', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
@@ -67,6 +68,7 @@ export default function AddOptionsSheet() {
               <polyline points="9 18 15 12 9 6"></polyline>
             </svg>
           </div>
+          )}
 
         </div>
       </div>
