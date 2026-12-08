@@ -122,6 +122,160 @@ const DEMO_FUND_DATA: FundHandlingData = {
   ],
 };
 
+function DropzoneUpload({
+  label,
+  required,
+  file,
+  onSelect,
+  accept = '.pdf,.jpg,.jpeg,.png',
+  hint = 'Tap to browse (.pdf, .jpg, .png) • Max 10 MB',
+}: {
+  label: string;
+  required?: boolean;
+  file: File | null;
+  onSelect: (file: File | null) => void;
+  accept?: string;
+  hint?: string;
+}) {
+  const inputRef = React.useRef<HTMLInputElement | null>(null);
+  return (
+    <div>
+      <label style={labelSmallStyle}>
+        {label} {required && <span style={{ color: '#DC2626' }}>*</span>}
+      </label>
+      <input
+        ref={inputRef}
+        type="file"
+        accept={accept}
+        style={{ display: 'none' }}
+        onChange={(e) => onSelect(e.target.files?.[0] || null)}
+      />
+      {!file ? (
+        <div
+          onClick={() => inputRef.current?.click()}
+          style={{
+            padding: '10px 12px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '10px',
+            border: '1.5px dashed #CBD5E1',
+            borderRadius: '12px',
+            background: '#F8FAFC',
+            cursor: 'pointer',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0, flex: 1 }}>
+            <div
+              style={{
+                width: '34px',
+                height: '34px',
+                borderRadius: '9px',
+                background: '#FDF2F2',
+                border: '1px solid #FECDD3',
+                color: '#7B1113',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0,
+              }}
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <polyline points="14 2 14 8 20 8" />
+                <line x1="12" y1="18" x2="12" y2="12" />
+                <line x1="9" y1="15" x2="15" y2="15" />
+              </svg>
+            </div>
+            <div style={{ minWidth: 0, flex: 1 }}>
+              <div style={{ fontSize: '12.5px', fontWeight: 700, color: '#0F172A' }}>
+                Upload Document
+              </div>
+              <div style={{ fontSize: '11px', color: '#64748B', marginTop: '1px' }}>
+                {hint}
+              </div>
+            </div>
+          </div>
+          <span
+            style={{
+              fontSize: '11px',
+              fontWeight: 700,
+              color: '#7B1113',
+              background: '#FDF2F2',
+              border: '1px solid #FECDD3',
+              padding: '4px 10px',
+              borderRadius: '7px',
+              flexShrink: 0,
+            }}
+          >
+            Browse
+          </span>
+        </div>
+      ) : (
+        <div
+          style={{
+            padding: '9px 12px',
+            border: '1.5px solid #E2E8F0',
+            borderRadius: '12px',
+            background: '#FFFFFF',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '10px',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0, flex: 1 }}>
+            <span
+              style={{
+                padding: '3px 7px',
+                fontSize: '10px',
+                fontWeight: 800,
+                background: '#FDF2F2',
+                color: '#7B1113',
+                borderRadius: '5px',
+                textTransform: 'uppercase',
+                flexShrink: 0,
+              }}
+            >
+              {(file.name.split('.').pop() || 'FILE').toUpperCase()}
+            </span>
+            <div style={{ minWidth: 0, flex: 1 }}>
+              <div style={{ fontSize: '12px', fontWeight: 700, color: '#0F172A', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                {file.name}
+              </div>
+              <div style={{ fontSize: '10.5px', color: '#64748B' }}>
+                {(file.size / 1024).toFixed(1)} KB
+              </div>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              onSelect(null);
+              if (inputRef.current) inputRef.current.value = '';
+            }}
+            title="Remove file"
+            style={{
+              width: '26px',
+              height: '26px',
+              borderRadius: '6px',
+              background: '#FEE2E2',
+              color: '#DC2626',
+              border: '1px solid #FECDD3',
+              fontSize: '15px',
+              lineHeight: 1,
+              cursor: 'pointer',
+              flexShrink: 0,
+            }}
+          >
+            ×
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function FundHandlingPanel({
   projectId,
   projectTitle,
@@ -323,130 +477,139 @@ export default function FundHandlingPanel({
         </div>
       </div>
 
-      {/* Funding Requests */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-        <div style={{ fontSize: '12px', fontWeight: 800, color: '#0F172A', textTransform: 'uppercase', letterSpacing: '0.03em' }}>
-          Funding Requests
-        </div>
+      {/* Unified Timeline Stream (Matches Updates Tab Components on Desktop & Mobile) */}
+      <div className="timeline-stream-container">
         {viewData.requests.map((r) => (
-          <div key={String(r.id)} style={cardBoxStyle}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px', alignItems: 'center' }}>
-              <div style={{ fontSize: '13px', fontWeight: 800, color: '#0F172A' }}>{String(r.title || '')}</div>
-              <span style={badgeStyle}>{String(r.status || 'Submitted')}</span>
-            </div>
-            <div style={{ fontSize: '12px', color: '#475569', marginTop: '4px' }}>{String(r.purpose || '')}</div>
-            <div style={{ fontSize: '12px', fontWeight: 700, color: '#7B1113', marginTop: '6px' }}>
-              Requested: {fmtInr(r.requested_amount)}
-              {Number(r.approved_amount || 0) > 0 && ` • Approved: ${fmtInr(r.approved_amount)}`}
-            </div>
-            {r.reviewer_remarks ? (
-              <div style={{ fontSize: '11.5px', color: '#64748B', marginTop: '4px' }}>
-                Remarks: {String(r.reviewer_remarks)}
+          <div key={`req_${String(r.id)}`} className="timeline-item">
+            <div className="timeline-dot-col">
+              <div className="timeline-dot emerald">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                  <polyline points="14 2 14 8 20 8" />
+                </svg>
               </div>
-            ) : null}
-            {hasRealRecords && isAdminUser && String(r.status || '') === 'Submitted' && (
-              <div style={{ display: 'flex', gap: '6px', marginTop: '8px' }}>
-                <button
-                  type="button"
-                  onClick={() => handleAdminReviewRequest(Number(r.id), 'Approved', Number(r.requested_amount || 0))}
-                  style={{ ...primaryBtnStyle, padding: '4px 10px', fontSize: '11px' }}
-                >
-                  Approve
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleAdminReviewRequest(Number(r.id), 'Rejected', 0)}
-                  style={{ ...secondaryBtnStyle, padding: '4px 10px', fontSize: '11px' }}
-                >
-                  Reject
-                </button>
+              <div className="timeline-line"></div>
+            </div>
+            <div className="timeline-content">
+              <div className="timeline-card">
+                <div className="timeline-header">
+                  <div className="timeline-title-wrap">
+                    <span className="timeline-title">{String(r.title || '')}</span>
+                    <span className="timeline-badge emerald">{String(r.status || 'Submitted')}</span>
+                  </div>
+                  <span className="timeline-time">{fmtInr(r.requested_amount)}</span>
+                </div>
+                <p className="timeline-desc">{String(r.purpose || '')}</p>
+                {r.reviewer_remarks ? (
+                  <p className="timeline-desc" style={{ marginTop: '4px', color: '#64748B' }}>
+                    Remarks: {String(r.reviewer_remarks)}
+                  </p>
+                ) : null}
+                <div className="timeline-author">
+                  Funding Request{Number(r.approved_amount || 0) > 0 ? ` • Approved: ${fmtInr(r.approved_amount)}` : ''}
+                </div>
+                {hasRealRecords && isAdminUser && String(r.status || '') === 'Submitted' && (
+                  <div style={{ display: 'flex', gap: '6px', marginTop: '8px' }}>
+                    <button type="button" onClick={() => handleAdminReviewRequest(Number(r.id), 'Approved', Number(r.requested_amount || 0))} style={{ ...primaryBtnStyle, padding: '4px 10px', fontSize: '11px' }}>Approve</button>
+                    <button type="button" onClick={() => handleAdminReviewRequest(Number(r.id), 'Rejected', 0)} style={{ ...secondaryBtnStyle, padding: '4px 10px', fontSize: '11px' }}>Reject</button>
+                  </div>
+                )}
               </div>
-            )}
+            </div>
           </div>
         ))}
-      </div>
 
-      {/* Disbursements */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-        <div style={{ fontSize: '12px', fontWeight: 800, color: '#0F172A', textTransform: 'uppercase', letterSpacing: '0.03em' }}>
-          Disbursements
-        </div>
         {viewData.disbursements.map((d) => (
-          <div key={String(d.id)} style={cardBoxStyle}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <div style={{ fontSize: '13px', fontWeight: 800, color: '#1D4ED8' }}>
-                {fmtInr(d.disbursed_amount)}
+          <div key={`disb_${String(d.id)}`} className="timeline-item">
+            <div className="timeline-dot-col">
+              <div className="timeline-dot blue">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                  <polyline points="20 6 9 17 4 12" />
+                </svg>
               </div>
-              <span style={badgeStyle}>{String(d.payment_method || 'Bank Transfer')}</span>
+              <div className="timeline-line"></div>
             </div>
-            <div style={{ fontSize: '12px', color: '#475569', marginTop: '4px' }}>
-              UTR / Txn ID: <strong>{String(d.transaction_id || '—')}</strong> • Date:{' '}
-              {String(d.transfer_date || '').slice(0, 10) || '—'}
-            </div>
-            {d.proof_name ? (
-              <div style={{ marginTop: '6px' }}>
-                <a
-                  href={`/api/projects/${projectId}/fund-handling/documents/${d.id}?source=disbursement`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  style={{ fontSize: '11.5px', fontWeight: 700, color: '#7B1113', textDecoration: 'underline' }}
-                >
-                  View Payment Proof ({String(d.proof_name)})
-                </a>
+            <div className="timeline-content">
+              <div className="timeline-card">
+                <div className="timeline-header">
+                  <div className="timeline-title-wrap">
+                    <span className="timeline-title">Disbursement Received ({fmtInr(d.disbursed_amount)})</span>
+                    <span className="timeline-badge blue">{String(d.payment_method || 'Bank Transfer')}</span>
+                  </div>
+                  <span className="timeline-time">{String(d.transfer_date || '').slice(0, 10) || 'Recent'}</span>
+                </div>
+                <p className="timeline-desc">UTR / Txn ID: {String(d.transaction_id || '—')}</p>
+                {d.proof_name ? (
+                  <div style={{ marginTop: '4px' }}>
+                    <a href={`/api/projects/${projectId}/fund-handling/documents/${d.id}?source=disbursement`} target="_blank" rel="noopener noreferrer" style={{ fontSize: '11.5px', fontWeight: 700, color: '#7B1113', textDecoration: 'underline' }}>
+                      View Payment Proof ({String(d.proof_name)})
+                    </a>
+                  </div>
+                ) : null}
+                <div className="timeline-author">By {String(d.recorded_by_name || 'IIBC Finance')}</div>
               </div>
-            ) : null}
+            </div>
           </div>
         ))}
-      </div>
 
-      {/* Expenses */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-        <div style={{ fontSize: '12px', fontWeight: 800, color: '#0F172A', textTransform: 'uppercase', letterSpacing: '0.03em' }}>
-          Expenses &amp; Utilization
-        </div>
-        {viewData.expenses.map((e) => (
-          <div key={String(e.id)} style={cardBoxStyle}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px', alignItems: 'center' }}>
-              <div style={{ fontSize: '13px', fontWeight: 800, color: '#0F172A' }}>{String(e.title || '')}</div>
-              <span style={badgeStyle}>{String(e.status || 'Submitted')}</span>
-            </div>
-            <div style={{ fontSize: '12px', color: '#475569', marginTop: '4px' }}>
-              {String(e.category || '')} • Vendor: {String(e.vendor_name || '')} •{' '}
-              <strong>{fmtInr(e.amount)}</strong>
-            </div>
-            {hasRealRecords && isAdminUser && String(e.status || '') === 'Submitted' && (
-              <div style={{ display: 'flex', gap: '6px', marginTop: '8px' }}>
-                <button
-                  type="button"
-                  onClick={() => handleAdminVerifyExpense(Number(e.id), 'Verified')}
-                  style={{ ...primaryBtnStyle, padding: '4px 10px', fontSize: '11px' }}
-                >
-                  Verify
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleAdminVerifyExpense(Number(e.id), 'Rejected')}
-                  style={{ ...secondaryBtnStyle, padding: '4px 10px', fontSize: '11px' }}
-                >
-                  Reject
-                </button>
+        {viewData.expenses.map((e) => {
+          const isVer = String(e.status || '') === 'Verified';
+          const dotColor = isVer ? 'emerald' : String(e.status || '') === 'Rejected' ? 'red' : 'amber';
+          return (
+            <div key={`exp_${String(e.id)}`} className="timeline-item">
+              <div className="timeline-dot-col">
+                <div className={`timeline-dot ${dotColor}`}>
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                    <rect x="2" y="5" width="20" height="14" rx="2" />
+                    <line x1="2" y1="10" x2="22" y2="10" />
+                  </svg>
+                </div>
+                <div className="timeline-line"></div>
               </div>
-            )}
-          </div>
-        ))}
-      </div>
+              <div className="timeline-content">
+                <div className="timeline-card">
+                  <div className="timeline-header">
+                    <div className="timeline-title-wrap">
+                      <span className="timeline-title">{String(e.title || '')}</span>
+                      <span className={`timeline-badge ${dotColor}`}>{String(e.status || 'Submitted')}</span>
+                    </div>
+                    <span className="timeline-time">{fmtInr(e.amount)}</span>
+                  </div>
+                  <p className="timeline-desc">{String(e.category || '')} • Vendor: {String(e.vendor_name || '')}</p>
+                  <div className="timeline-author">Expense &amp; Utilization</div>
+                  {hasRealRecords && isAdminUser && String(e.status || '') === 'Submitted' && (
+                    <div style={{ display: 'flex', gap: '6px', marginTop: '8px' }}>
+                      <button type="button" onClick={() => handleAdminVerifyExpense(Number(e.id), 'Verified')} style={{ ...primaryBtnStyle, padding: '4px 10px', fontSize: '11px' }}>Verify</button>
+                      <button type="button" onClick={() => handleAdminVerifyExpense(Number(e.id), 'Rejected')} style={{ ...secondaryBtnStyle, padding: '4px 10px', fontSize: '11px' }}>Reject</button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          );
+        })}
 
-      {/* Activity Timeline */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-        <div style={{ fontSize: '12px', fontWeight: 800, color: '#0F172A', textTransform: 'uppercase', letterSpacing: '0.03em' }}>
-          Activity Timeline
-        </div>
-        {viewData.timeline.map((t) => (
-          <div key={String(t.id)} style={cardBoxStyle}>
-            <div style={{ fontSize: '12.5px', fontWeight: 800, color: '#0F172A' }}>{String(t.action || '')}</div>
-            <div style={{ fontSize: '12px', color: '#475569', marginTop: '2px' }}>{String(t.details || '')}</div>
-            <div style={{ fontSize: '11px', color: '#94A3B8', marginTop: '4px' }}>
-              By {String(t.actor_name || 'System')}
+        {viewData.timeline.map((t, idx) => (
+          <div key={`log_${String(t.id)}`} className="timeline-item">
+            <div className="timeline-dot-col">
+              <div className="timeline-dot purple">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                  <circle cx="12" cy="12" r="10" />
+                  <polyline points="12 6 12 12 16 14" />
+                </svg>
+              </div>
+              {idx < viewData.timeline.length - 1 && <div className="timeline-line"></div>}
+            </div>
+            <div className="timeline-content">
+              <div className="timeline-card">
+                <div className="timeline-header">
+                  <div className="timeline-title-wrap">
+                    <span className="timeline-title">{String(t.action || '')}</span>
+                  </div>
+                </div>
+                <p className="timeline-desc">{String(t.details || '')}</p>
+                <div className="timeline-author">By {String(t.actor_name || 'System')}</div>
+              </div>
             </div>
           </div>
         ))}
@@ -529,14 +692,17 @@ export default function FundHandlingPanel({
                 <input type="text" placeholder="Expected Outcomes" value={reqOutcomes} onChange={(e) => setReqOutcomes(e.target.value)} style={inputStyle} />
                 <input type="date" value={reqDate} onChange={(e) => setReqDate(e.target.value)} style={inputStyle} />
                 <input type="text" placeholder="Additional Remarks" value={reqRemarks} onChange={(e) => setReqRemarks(e.target.value)} style={inputStyle} />
-                <div>
-                  <label style={labelSmallStyle}>Official Funding Request Letter (PDF/JPG/PNG) *</label>
-                  <input type="file" required accept=".pdf,.jpg,.jpeg,.png" onChange={(e) => setReqLetter(e.target.files?.[0] || null)} />
-                </div>
-                <div>
-                  <label style={labelSmallStyle}>Vendor Quotation / Cost Estimate (Optional)</label>
-                  <input type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={(e) => setReqQuotation(e.target.files?.[0] || null)} />
-                </div>
+                <DropzoneUpload
+                  label="Official Funding Request Letter (PDF/JPG/PNG)"
+                  required
+                  file={reqLetter}
+                  onSelect={setReqLetter}
+                />
+                <DropzoneUpload
+                  label="Vendor Quotation / Cost Estimate (Optional)"
+                  file={reqQuotation}
+                  onSelect={setReqQuotation}
+                />
                 <button type="submit" disabled={submitting} style={primaryBtnStyle}>
                   {submitting ? 'Submitting...' : 'Submit Funding Request'}
                 </button>
@@ -590,10 +756,12 @@ export default function FundHandlingPanel({
                     ))}
                   </select>
                 )}
-                <div>
-                  <label style={labelSmallStyle}>Supporting Document (Invoice / Receipt / Proof) *</label>
-                  <input type="file" required accept=".pdf,.jpg,.jpeg,.png" onChange={(e) => setExpDoc(e.target.files?.[0] || null)} />
-                </div>
+                <DropzoneUpload
+                  label="Supporting Document (Invoice / Receipt / Proof)"
+                  required
+                  file={expDoc}
+                  onSelect={setExpDoc}
+                />
                 <button type="submit" disabled={submitting} style={primaryBtnStyle}>
                   {submitting ? 'Submitting...' : 'Submit Expense'}
                 </button>
@@ -621,10 +789,11 @@ export default function FundHandlingPanel({
                 <input type="text" placeholder="Payment Method (Bank Transfer / UPI)" value={disbMethod} onChange={(e) => setDisbMethod(e.target.value)} style={inputStyle} />
                 <input type="text" placeholder="Recipient Details" value={disbRecipient} onChange={(e) => setDisbRecipient(e.target.value)} style={inputStyle} />
                 <input type="text" placeholder="Remarks" value={disbRemarks} onChange={(e) => setDisbRemarks(e.target.value)} style={inputStyle} />
-                <div>
-                  <label style={labelSmallStyle}>Bank Transfer Receipt / Proof</label>
-                  <input type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={(e) => setDisbProof(e.target.files?.[0] || null)} />
-                </div>
+                <DropzoneUpload
+                  label="Bank Transfer Receipt / Proof"
+                  file={disbProof}
+                  onSelect={setDisbProof}
+                />
                 <button type="submit" disabled={submitting} style={primaryBtnStyle}>
                   {submitting ? 'Saving...' : 'Record Disbursement'}
                 </button>

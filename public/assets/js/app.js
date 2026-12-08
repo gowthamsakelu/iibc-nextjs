@@ -3661,17 +3661,16 @@ function selectTeamMemberForIdCard(memberId, shouldScroll = true) {
     const cleanPhone = (m.phone || '').replace(/[^0-9+]/g, '') || '+919823456789';
     const cleanWa = cleanPhone.replace(/[^0-9]/g, '');
 
-    const curEmail = (window.CURRENT_USER?.email || '').trim().toLowerCase();
-    const isSelf = Boolean(curEmail && m.email && curEmail === String(m.email).trim().toLowerCase());
+    const isStudentRole = (window.CURRENT_USER?.role || '').toLowerCase().trim() === 'student';
 
     const phoneBtn = document.getElementById('idCardPhoneBtn');
-    if (phoneBtn) { phoneBtn.href = `tel:${cleanPhone}`; phoneBtn.style.display = isSelf ? 'none' : 'inline-flex'; }
+    if (phoneBtn) { phoneBtn.href = `tel:${cleanPhone}`; phoneBtn.style.display = isStudentRole ? 'none' : 'inline-flex'; }
 
     const waBtn = document.getElementById('idCardWaBtn');
-    if (waBtn) { waBtn.href = `https://wa.me/${cleanWa}?text=${encodeURIComponent('Hi ' + m.name + ', regarding your incubation project ' + (currentProject ? currentProject.title : ''))}`; waBtn.style.display = isSelf ? 'none' : 'inline-flex'; }
+    if (waBtn) { waBtn.href = `https://wa.me/${cleanWa}?text=${encodeURIComponent('Hi ' + m.name + ', regarding your incubation project ' + (currentProject ? currentProject.title : ''))}`; waBtn.style.display = isStudentRole ? 'none' : 'inline-flex'; }
 
     const emailBtn = document.getElementById('idCardEmailBtn');
-    if (emailBtn) { emailBtn.href = `mailto:${m.email || 'student@iibc.ac.in'}?subject=${encodeURIComponent('IIBC Incubation - ' + (currentProject ? currentProject.title : ''))}`; emailBtn.style.display = isSelf ? 'none' : 'inline-flex'; }
+    if (emailBtn) { emailBtn.href = `mailto:${m.email || 'student@iibc.ac.in'}?subject=${encodeURIComponent('IIBC Incubation - ' + (currentProject ? currentProject.title : ''))}`; emailBtn.style.display = isStudentRole ? 'none' : 'inline-flex'; }
 
     // ID Card in Team Tab - No border pulse animation
     if (idCard) {
