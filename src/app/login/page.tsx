@@ -1,7 +1,9 @@
 'use client';
 
-import React, { useState, Suspense } from 'react';
+import React, { useEffect, useState, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
+
+const ALLOWED_EMAIL_DOMAIN_RE = /^[^\s@]+@[^\s@]+\.(org|edu\.in|in)$/i;
 
 const SIGNUP_DEPARTMENTS = [
   'BTech',
@@ -64,7 +66,10 @@ function LoginFormInner() {
   const [password, setPassword] = useState('');
   const [forgotIdentifier, setForgotIdentifier] = useState('');
 
-  const [signupRole, setSignupRole] = useState<'Student' | 'Faculty' | 'Committee'>('Student');
+  const [signupRole] = useState<'Student'>('Student');
+  const [departmentList, setDepartmentList] = useState<string[]>(SIGNUP_DEPARTMENTS);
+  const [phonePlaceholder, setPhonePlaceholder] = useState('e.g. +91 9823415678');
+  const [emailDomainError, setEmailDomainError] = useState('');
   const [signupPhoto, setSignupPhoto] = useState('');
   const [signupName, setSignupName] = useState('');
   const [signupRollNo, setSignupRollNo] = useState('');
@@ -87,6 +92,19 @@ function LoginFormInner() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+
+  useEffect(() => {
+    const suffix = Math.floor(100000000 + Math.random() * 899999999);
+    setPhonePlaceholder(`e.g. +91 9${suffix}`);
+    fetch('/api/departments')
+      .then((res) => res.json())
+      .then((data) => {
+        if (Array.isArray(data?.departments) && data.departments.length > 0) {
+          setDepartmentList([...data.departments, 'Other']);
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   function handleSignupPhotoChange(file: File | null) {
     if (!file) return;
@@ -128,6 +146,12 @@ function LoginFormInner() {
     }
     if (!finalDept) {
       setError('Please select or enter your department.');
+      return;
+    }
+    if (!ALLOWED_EMAIL_DOMAIN_RE.test(signupEmail.trim())) {
+      const msg = 'Only institutional emails ending in .org, .edu.in, or .in are accepted.';
+      setEmailDomainError(msg);
+      setError(msg);
       return;
     }
     if (signupPassword !== signupConfirm) {
@@ -291,16 +315,30 @@ function LoginFormInner() {
         .btn-login-submit:hover { background: #5A0005; transform: translateY(-1px); }
         .btn-login-submit:disabled { opacity: 0.7; cursor: not-allowed; transform: none; }
         .login-footer-meta { text-align: center; margin-top: 24px; padding-top: 18px; border-top: 1px solid #F1F5F9; font-size: 11.5px; color: #94A3B8; font-weight: 600; }
+        .signup-grid-2 { display: grid; grid-template-columns: 1fr; gap: 0; }
+        #signupForm .form-group-login { margin-bottom: 10px !important; }
+        #signupForm .form-group-login label { font-size: 12px; margin-bottom: 4px; }
+        #signupForm .login-input { height: 40px; border-radius: 10px; font-size: 13px; padding: 0 12px !important; }
+        @media (min-width: 540px) {
+          .signup-grid-2 { grid-template-columns: 1fr 1fr; gap: 10px; }
+        }
+        @media (max-width: 539px) {
+          .login-card { padding: 22px 16px; border-radius: 18px; }
+          .login-brand { margin-bottom: 16px; }
+          .login-brand-logo-box { max-width: 110px; }
+          .login-title { font-size: 18px; }
+        }
 
         @media (min-width: 860px) {
           .login-body {
             padding: 36px 24px !important;
           }
           .login-card {
-            max-width: 920px;
+            max-width: 960px;
             flex-direction: row;
             padding: 0;
             min-height: 540px;
+            max-height: 92vh;
             border-radius: 26px;
             box-shadow: 0 28px 60px -18px rgba(123, 17, 19, 0.2), 0 8px 20px rgba(15, 23, 42, 0.05);
           }
@@ -396,10 +434,12 @@ function LoginFormInner() {
           }
           .login-form-pane {
             width: 55%;
-            padding: 46px 44px;
+            padding: 32px 36px;
             display: flex;
             flex-direction: column;
-            justify-content: center;
+            justify-content: flex-start;
+            overflow-y: auto;
+            max-height: 92vh;
           }
           .login-brand {
             display: none;
@@ -722,39 +762,17 @@ function LoginFormInner() {
         </form>
         ) : (
         <form onSubmit={handleSignupSubmit} id="signupForm" autoComplete="on">
-          {/* Role Selector: Student, Faculty, Committee only */}
-          <div className="form-group-login" style={{ marginBottom: '12px' }}>
-            <label htmlFor="signupRole">
-              Role <span style={{ color: '#EF4444' }}>*</span>
-            </label>
-            <select
-              id="signupRole"
-              className="login-input"
-              style={{ paddingLeft: '14px' }}
-              value={signupRole}
-              onChange={(e) => {
-                setSignupRole(e.target.value as 'Student' | 'Faculty' | 'Committee');
-                setError('');
-              }}
-              required
-            >
-              <option value="Student">Student</option>
-              <option value="Faculty">Faculty</option>
-              <option value="Committee">Committee</option>
-            </select>
-          </div>
-
           {/* Upload Photo */}
           <div className="form-group-login" style={{ marginBottom: '12px' }}>
             <label>
-              Upload Photo {(signupRole === 'Student' || signupRole === 'Faculty') && <span style={{ color: '#EF4444' }}>*</span>}
+              Upload Photo <span style={{ color: '#EF4444' }}>*</span>
             </label>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '8px 12px', border: '1px dashed #CBD5E1', borderRadius: '10px', background: '#F8FAFC' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', height: '40px', padding: '0 10px', border: '1px dashed #CBD5E1', borderRadius: '10px', background: '#F8FAFC', boxSizing: 'border-box' }}>
               {signupPhoto ? (
-                <img src={signupPhoto} alt="Profile" style={{ width: '44px', height: '44px', borderRadius: '50%', objectFit: 'cover', border: '1.5px solid #FECDD3' }} />
+                <img src={signupPhoto} alt="Profile" style={{ width: '28px', height: '28px', borderRadius: '50%', objectFit: 'cover', border: '1.5px solid #FECDD3' }} />
               ) : (
-                <div style={{ width: '44px', height: '44px', borderRadius: '50%', background: '#FDF2F2', color: '#7B1113', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: '12px', flexShrink: 0 }}>
-                  Photo
+                <div style={{ width: '28px', height: '28px', borderRadius: '50%', background: '#FDF2F2', color: '#7B1113', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: '10px', flexShrink: 0 }}>
+                  Pic
                 </div>
               )}
               <label style={{ fontSize: '12px', fontWeight: 700, color: '#7B1113', cursor: 'pointer', textDecoration: 'underline', margin: 0 }}>
@@ -817,7 +835,7 @@ function LoginFormInner() {
                   onChange={(e) => setSignupDept(e.target.value)}
                 >
                   <option value="">Select (e.g. BTech)</option>
-                  {SIGNUP_DEPARTMENTS.map((d) => (
+                  {departmentList.map((d) => (
                     <option key={d} value={d}>{d}</option>
                   ))}
                 </select>
@@ -1035,77 +1053,92 @@ function LoginFormInner() {
             </div>
           )}
 
-          {/* Contact Number */}
-          <div className="form-group-login" style={{ marginBottom: '12px' }}>
-            <label htmlFor="signupPhone">
-              Contact Number <span style={{ color: '#EF4444' }}>*</span>
-            </label>
-            <input
-              type="tel"
-              id="signupPhone"
-              className="login-input"
-              style={{ paddingLeft: '14px' }}
-              placeholder="+91 9876543210"
-              required
-              value={signupPhone}
-              onChange={(e) => setSignupPhone(e.target.value)}
-            />
+          {/* Contact Number & Email Id */}
+          <div className="signup-grid-2">
+            <div className="form-group-login" style={{ marginBottom: '12px' }}>
+              <label htmlFor="signupPhone">
+                Contact Number <span style={{ color: '#EF4444' }}>*</span>
+              </label>
+              <input
+                type="tel"
+                id="signupPhone"
+                className="login-input"
+                style={{ paddingLeft: '14px' }}
+                placeholder={phonePlaceholder}
+                required
+                value={signupPhone}
+                onChange={(e) => setSignupPhone(e.target.value)}
+              />
+            </div>
+
+            <div className="form-group-login" style={{ marginBottom: '12px' }}>
+              <label htmlFor="signupEmail">
+                Email Id (.org, .edu.in, .in) <span style={{ color: '#EF4444' }}>*</span>
+              </label>
+              <input
+                type="email"
+                id="signupEmail"
+                className="login-input"
+                style={{ paddingLeft: '14px', borderColor: emailDomainError ? '#DC2626' : undefined }}
+                placeholder="e.g. name@atharvauniversity.edu.in"
+                required
+                autoComplete="email"
+                value={signupEmail}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setSignupEmail(val);
+                  if (val.trim() && val.includes('@') && !ALLOWED_EMAIL_DOMAIN_RE.test(val.trim())) {
+                    setEmailDomainError('Only .org, .edu.in, or .in emails are accepted.');
+                  } else {
+                    setEmailDomainError('');
+                  }
+                }}
+              />
+              {emailDomainError && (
+                <div style={{ fontSize: '11px', fontWeight: 600, color: '#DC2626', marginTop: '3px' }}>
+                  {emailDomainError}
+                </div>
+              )}
+            </div>
           </div>
 
-          {/* Email Id */}
-          <div className="form-group-login" style={{ marginBottom: '12px' }}>
-            <label htmlFor="signupEmail">
-              Email Id <span style={{ color: '#EF4444' }}>*</span>
-            </label>
-            <input
-              type="email"
-              id="signupEmail"
-              className="login-input"
-              style={{ paddingLeft: '14px' }}
-              placeholder="e.g. name@atharvauniversity.edu.in"
-              required
-              autoComplete="email"
-              value={signupEmail}
-              onChange={(e) => setSignupEmail(e.target.value)}
-            />
-          </div>
+          {/* Create Password & Confirm Password */}
+          <div className="signup-grid-2">
+            <div className="form-group-login" style={{ marginBottom: '12px' }}>
+              <label htmlFor="signupPassword">
+                Create Password <span style={{ color: '#EF4444' }}>*</span>
+              </label>
+              <input
+                type={showPwd ? 'text' : 'password'}
+                id="signupPassword"
+                className="login-input"
+                style={{ paddingLeft: '14px' }}
+                placeholder="Create password (min 6 chars)"
+                required
+                minLength={6}
+                autoComplete="new-password"
+                value={signupPassword}
+                onChange={(e) => setSignupPassword(e.target.value)}
+              />
+            </div>
 
-          {/* Create Password */}
-          <div className="form-group-login" style={{ marginBottom: '12px' }}>
-            <label htmlFor="signupPassword">
-              Create Password <span style={{ color: '#EF4444' }}>*</span>
-            </label>
-            <input
-              type={showPwd ? 'text' : 'password'}
-              id="signupPassword"
-              className="login-input"
-              style={{ paddingLeft: '14px' }}
-              placeholder="Create password (min 6 chars)"
-              required
-              minLength={6}
-              autoComplete="new-password"
-              value={signupPassword}
-              onChange={(e) => setSignupPassword(e.target.value)}
-            />
-          </div>
-
-          {/* Confirm Password */}
-          <div className="form-group-login" style={{ marginBottom: '14px' }}>
-            <label htmlFor="signupConfirm">
-              Confirm Password <span style={{ color: '#EF4444' }}>*</span>
-            </label>
-            <input
-              type={showPwd ? 'text' : 'password'}
-              id="signupConfirm"
-              className="login-input"
-              style={{ paddingLeft: '14px' }}
-              placeholder="Re-enter password"
-              required
-              minLength={6}
-              autoComplete="new-password"
-              value={signupConfirm}
-              onChange={(e) => setSignupConfirm(e.target.value)}
-            />
+            <div className="form-group-login" style={{ marginBottom: '14px' }}>
+              <label htmlFor="signupConfirm">
+                Confirm Password <span style={{ color: '#EF4444' }}>*</span>
+              </label>
+              <input
+                type={showPwd ? 'text' : 'password'}
+                id="signupConfirm"
+                className="login-input"
+                style={{ paddingLeft: '14px' }}
+                placeholder="Re-enter password"
+                required
+                minLength={6}
+                autoComplete="new-password"
+                value={signupConfirm}
+                onChange={(e) => setSignupConfirm(e.target.value)}
+              />
+            </div>
           </div>
 
           <button type="submit" className="btn-login-submit" id="btnSignupSubmit" disabled={loading} style={{ marginTop: '12px' }}>

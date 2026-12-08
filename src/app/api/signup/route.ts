@@ -16,8 +16,7 @@ const ALLOWED_SIGNUP_ROLES = new Set(['Student', 'Faculty', 'Committee']);
 export async function POST(req: NextRequest) {
   try {
     const body = await parseRequestBody(req);
-    const rawRole = String(body.role || 'Student').trim();
-    const role = ALLOWED_SIGNUP_ROLES.has(rawRole) ? rawRole : 'Student';
+    const role = 'Student';
 
     const name = String(body.name || body.full_name || '').trim();
     const email = String(body.email || '').trim().toLowerCase();
@@ -44,9 +43,13 @@ export async function POST(req: NextRequest) {
         { status: 422 }
       );
     }
-    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    if (!email || !/^[^\s@]+@[^\s@]+\.(org|edu\.in|in)$/i.test(email)) {
       return NextResponse.json(
-        { success: false, message: 'Please enter a valid email address.' },
+        {
+          success: false,
+          message:
+            'Only institutional emails ending in .org, .edu.in, or .in are accepted (personal emails are not allowed).',
+        },
         { status: 422 }
       );
     }

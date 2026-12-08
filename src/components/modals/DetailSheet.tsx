@@ -608,9 +608,9 @@ export default function DetailSheet({ user }: DetailSheetProps) {
                 style={{
                   display: 'grid',
                   gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
-                  gap: '6px',
+                  gap: '5px',
                   marginTop: '6px',
-                  marginBottom: '10px',
+                  marginBottom: '8px',
                 }}
               >
                 {[
@@ -627,13 +627,15 @@ export default function DetailSheet({ user }: DetailSheetProps) {
                     style={{
                       background: '#FFFFFF',
                       textAlign: 'left',
-                      padding: '7px 8px',
-                      fontSize: '11px',
-                      lineHeight: 1.25,
-                      gap: '6px',
+                      padding: '5px 6px',
+                      fontSize: '10px',
+                      lineHeight: 1.2,
+                      gap: '4px',
+                      borderRadius: '8px',
+                      minHeight: '30px',
                     }}
                   >
-                    <span className="custom-radio" style={{ width: '14px', height: '14px' }}></span>
+                    <span className="custom-radio" style={{ width: '11px', height: '11px', borderWidth: '1.5px' }}></span>
                     <span>{opt}</span>
                   </button>
                 ))}

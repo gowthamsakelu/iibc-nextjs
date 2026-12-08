@@ -1653,6 +1653,7 @@ export default function DesktopProjects({
               <div
                 className="sheet-body-scroll desktop-body-scroll no-scrollbar"
                 id="dtSheetBody"
+                style={{ paddingBottom: '56px' }}
               >
                 {/* ==================== 1. OVERVIEW TAB ==================== */}
                 <div id="dtTab-overview" className="dt-tab-pane active">

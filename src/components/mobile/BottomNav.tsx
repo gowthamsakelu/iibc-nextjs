@@ -15,21 +15,17 @@ export default function BottomNav({ activePath, user }: BottomNavProps) {
   const pathname = usePathname();
   const currentUri = activePath ?? pathname ?? '/';
   const roleLower = (user?.role || '').toLowerCase().trim();
-  const isStudentOrFaculty =
-    roleLower === 'student' ||
-    roleLower === 'faculty' ||
-    roleLower === 'mentor';
-  if (isStudentOrFaculty) {
+  const isAdminUser =
+    Boolean(user) &&
+    (roleLower === 'super admin' ||
+      roleLower === 'super administrator' ||
+      roleLower === 'admin' ||
+      roleLower === 'manager' ||
+      user?.emp_id === 'IIBC_SUPERADMIN');
+
+  if (!isAdminUser) {
     return null;
   }
-
-  const isAdminUser =
-    !user ||
-    roleLower === 'super admin' ||
-    roleLower === 'super administrator' ||
-    roleLower === 'admin' ||
-    roleLower === 'manager' ||
-    user?.emp_id === 'IIBC_SUPERADMIN';
 
   return (
     <nav className="bottom-nav-bar">

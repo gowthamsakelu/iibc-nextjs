@@ -15,6 +15,7 @@ const PUBLIC_EXACT_PATHS = new Set([
   '/funded-project-registration',
   '/api/funded-project-registration',
   '/api/mentors',
+  '/api/departments',
 ]);
 
 const PUBLIC_PREFIXES = [
