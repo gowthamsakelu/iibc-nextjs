@@ -67,7 +67,7 @@ export async function GET(req: NextRequest) {
       creator || approver
         ? await query(
             `SELECT a.id, a.title, a.message, a.is_important, a.is_confidential, a.status, a.target_group,
-                    a.created_by_role, u.name AS sender_name, u.avatar_img AS sender_avatar, a.approved_at, a.created_at
+                    a.created_by_role, u.avatar_img AS sender_avatar, a.approved_at, a.created_at
              FROM announcements a
              LEFT JOIN users u ON u.id = a.created_by_id
              WHERE a.status <> 'Rejected' ${groupFilterSql}
@@ -77,7 +77,7 @@ export async function GET(req: NextRequest) {
           )
         : await query(
             `SELECT a.id, a.title, a.message, a.is_important, a.is_confidential, a.status, a.target_group,
-                    a.created_by_role, u.name AS sender_name, u.avatar_img AS sender_avatar, a.approved_at, a.created_at
+                    a.created_by_role, u.avatar_img AS sender_avatar, a.approved_at, a.created_at
              FROM announcements a
              LEFT JOIN users u ON u.id = a.created_by_id
              WHERE a.status = 'Approved' ${groupFilterSql}
@@ -100,7 +100,6 @@ export async function GET(req: NextRequest) {
         is_confidential: r.is_confidential !== false,
         status: String(r.status || 'Pending Approval'),
         target_group: String(r.target_group || 'all'),
-        sender_name: r.sender_name ? String(r.sender_name) : String(r.created_by_role || 'IIBC Admin'),
         sender_avatar: (r.sender_avatar ? String(r.sender_avatar) : null) || fallbackAvatar,
         is_super_sender: isSuperSender,
         approved_at: r.approved_at || null,

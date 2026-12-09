@@ -87,15 +87,14 @@ export function getBranchPrefix(department?: string | null): string {
 
 export function formatProjectUniqueId(
   rawRef: string | null | undefined,
-  department?: string | null
+  _department?: string | null
 ): string | null {
   const ref = String(rawRef || '').trim();
   if (!ref) return null;
-  if (/^IIBC-[A-Z]{2}-[0-9]{6}$/.test(ref)) return ref;
-  const branch = getBranchPrefix(department);
-  const numMatch = ref.match(/([0-9]{1,6})$/);
-  if (numMatch) {
-    return `IIBC-$branch-${numMatch[1].padStart(6, '0')}`;
+  const branchMatch = ref.match(/^[A-Z]{2}\s*([0-9]{6})$/);
+  if (branchMatch) return branchMatch[1];
+  if (/^[0-9]{1,6}$/.test(ref)) {
+    return ref.padStart(6, '0');
   }
   return ref;
 }

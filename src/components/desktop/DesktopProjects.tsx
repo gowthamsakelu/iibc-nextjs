@@ -1625,7 +1625,6 @@ export default function DesktopProjects({
                   Evaluation
                 </button>
                 )}
-                {!isStudentUser && (
                 <button
                   type="button"
                   className="dt-tab-btn"
@@ -1636,7 +1635,6 @@ export default function DesktopProjects({
                 >
                   Updates (<span id="dtUpdatesCountBadge">0</span>)
                 </button>
-                )}
                 {(isStudentUser || isAdminUser) && (
                 <button
                   type="button"
@@ -1789,11 +1787,10 @@ export default function DesktopProjects({
                             id="dtOvCopyIibcIdBtn"
                             title="Copy Unique ID"
                             onClick={() => {
-                              const raw = document.getElementById('dtOvIibcId')?.textContent?.trim() || '';
-                              const numOnly = raw.match(/(\d{6})$/)?.[1] || raw.replace(/\D/g, '') || raw;
-                              if (numOnly && navigator.clipboard) {
-                                navigator.clipboard.writeText(numOnly);
-                                (window as any).DesktopApp?.showToast?.(`Copied ${numOnly}`);
+                              const val = document.getElementById('dtOvIibcId')?.textContent?.trim() || '';
+                              if (val && navigator.clipboard) {
+                                navigator.clipboard.writeText(val);
+                                (window as any).DesktopApp?.showToast?.(`Copied ${val}`);
                               }
                             }}
                             style={{

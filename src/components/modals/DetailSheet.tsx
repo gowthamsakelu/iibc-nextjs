@@ -70,9 +70,7 @@ export default function DetailSheet({ user }: DetailSheetProps) {
           {!isStudentUser && (
             <button type="button" className="sheet-tab-btn" data-tab="tab-evaluation">Evaluation</button>
           )}
-          {!isStudentUser && (
-            <button type="button" className="sheet-tab-btn" data-tab="tab-updates">Updates</button>
-          )}
+          <button type="button" className="sheet-tab-btn" data-tab="tab-updates">Updates</button>
           {(isStudentUser || isAdminUser) && (
             <button type="button" className="sheet-tab-btn" data-tab="tab-fund-handling">Fund Handling</button>
           )}
@@ -99,16 +97,15 @@ export default function DetailSheet({ user }: DetailSheetProps) {
                   aria-label="Copy Project Code"
                   onClick={() => {
                     const el = document.getElementById('detailRegRefBadge');
-                    const raw = el?.textContent?.trim() || '';
-                    const numOnly = raw.match(/(\d{6})$/)?.[1] || raw.replace(/\D/g, '') || raw;
-                    if (numOnly && navigator.clipboard) {
-                      navigator.clipboard.writeText(numOnly);
+                    const val = el?.textContent?.trim() || '';
+                    if (val && navigator.clipboard) {
+                      navigator.clipboard.writeText(val);
                       const btn = document.getElementById('detailRegRefCopyBtn');
                       if (btn) {
                         btn.setAttribute('data-copied', '1');
                         setTimeout(() => btn.removeAttribute('data-copied'), 1200);
                       }
-                      callWin('showToast', `Copied ${numOnly}`);
+                      callWin('showToast', `Copied ${val}`);
                     }
                   }}
                   style={{
@@ -174,11 +171,9 @@ export default function DetailSheet({ user }: DetailSheetProps) {
                       type="button"
                       title="Copy Unique ID"
                       onClick={() => {
-                        const raw = document.getElementById('mobileOvUniqueId')?.textContent?.trim() || '';
-                        const numOnly = raw.match(/(\d{6})$/)?.[1] || raw.replace(/\D/g, '') || raw;
-                        if (numOnly && navigator.clipboard) {
-                          navigator.clipboard.writeText(numOnly);
-                          callWin('showToast', `Copied ${numOnly}`);
+                        const val = document.getElementById('mobileOvUniqueId')?.textContent?.trim() || '';
+                        if (val && navigator.clipboard) {
+                          navigator.clipboard.writeText(val);
                         }
                       }}
                       style={{
