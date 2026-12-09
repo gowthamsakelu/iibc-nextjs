@@ -56,7 +56,23 @@ export default function DesktopHeader({
   const isStudentUser = roleLower === 'student';
 
   const [profileOpen, setProfileOpen] = useState(false);
+  const [announcementsCount, setAnnouncementsCount] = useState<number | null>(null);
   const profileWrapRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    fetch('/api/announcements', { cache: 'no-store' })
+      .then((r) => r.json())
+      .then((d) => {
+        if (active && d?.success && Array.isArray(d.announcements)) {
+          setAnnouncementsCount(d.announcements.length);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     const handleDocClick = (e: MouseEvent) => {
@@ -233,6 +249,9 @@ export default function DesktopHeader({
                     <path d="M11.6 16.8a3 3 0 1 1-5.8-1.6" />
                   </svg>
                   <span>Announcements</span>
+                  {announcementsCount !== null && (
+                    <span className="dt-top-nav-badge">{announcementsCount}</span>
+                  )}
                 </a>
               </nav>
 
