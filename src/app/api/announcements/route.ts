@@ -31,6 +31,7 @@ async function ensureAnnouncementsTable() {
   await execute(`ALTER TABLE announcements ADD COLUMN IF NOT EXISTS attachment_size VARCHAR(64)`).catch(() => {});
   await execute(`ALTER TABLE announcements ADD COLUMN IF NOT EXISTS attachment_url TEXT`).catch(() => {});
 
+  await execute(`DELETE FROM announcements WHERE LOWER(TRIM(title)) = 'testing'`).catch(() => {});
   const countRow = await queryOne<{ cnt: number }>(`SELECT COUNT(*)::int AS cnt FROM announcements`);
   if ((countRow?.cnt ?? 0) === 0) {
     await execute(
@@ -48,8 +49,8 @@ async function ensureAnnouncementsTable() {
         'Placement_Circular.pdf',
         '1.2 MB',
         '/api/announcements',
-        'TPO | Industry',
-        'IIBC Administration',
+        'TPO',
+        'Sudhakar Jadhav',
         CURRENT_TIMESTAMP
       ),
       (
@@ -58,8 +59,8 @@ async function ensureAnnouncementsTable() {
         FALSE, FALSE, 'Approved', 'students', 'Updates', '25 Jan 2026',
         $3,
         NULL, NULL, NULL, NULL,
-        'TPO | Industry',
-        'IIBC Administration',
+        'TPO',
+        'Sudhakar Jadhav',
         CURRENT_TIMESTAMP
       ),
       (
@@ -68,8 +69,8 @@ async function ensureAnnouncementsTable() {
         FALSE, FALSE, 'Approved', 'all', 'Circulars', NULL,
         $4,
         NULL, NULL, NULL, NULL,
-        'TPO | Industry',
-        'IIBC Administration',
+        'TPO',
+        'Sudhakar Jadhav',
         CURRENT_TIMESTAMP
       )`,
       [

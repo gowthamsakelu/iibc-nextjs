@@ -13,11 +13,39 @@ export interface AnnouncementItem {
   target_group: string;
   category?: string;
   deadline?: string | null;
+  key_details?: string[];
+  image_url?: string | null;
+  attachment_name?: string | null;
+  attachment_size?: string | null;
+  attachment_url?: string | null;
   created_by_role?: string;
   sender_name?: string;
   sender_department?: string;
   sender_avatar?: string;
   created_at?: string | null;
+}
+
+function splitMessageAndBullets(item: AnnouncementItem): { bodyParagraphs: string[]; bullets: string[] } {
+  const explicitBullets = Array.isArray(item.key_details) ? item.key_details.filter(Boolean) : [];
+  const lines = String(item.message || '').split(/\r?\n/);
+  const bodyLines: string[] = [];
+  const extractedBullets: string[] = [];
+
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (/^[-•*]\s+/.test(trimmed)) {
+      extractedBullets.push(trimmed.replace(/^[-•*]\s+/, '').trim());
+    } else if (trimmed.toLowerCase() === 'key details:' && explicitBullets.length === 0) {
+      // skip heading when bullets are extracted
+    } else {
+      bodyLines.push(line);
+    }
+  }
+
+  return {
+    bodyParagraphs: bodyLines.join('\n').trim().split(/\n{2,}/).filter(Boolean),
+    bullets: explicitBullets.length > 0 ? explicitBullets : extractedBullets,
+  };
 }
 
 function formatDateTime(raw?: string | null): string {
@@ -45,6 +73,7 @@ export default function DesktopAnnouncements({
   const [searchQuery, setSearchQuery] = useState('');
   const [activePill, setActivePill] = useState<'All' | 'Important' | 'Updates' | 'Circulars'>('All');
   const [openMenuId, setOpenMenuId] = useState<number | null>(null);
+  const [openDetailMenu, setOpenDetailMenu] = useState(false);
 
   const loadAnnouncements = useCallback(async () => {
     setLoading(true);
@@ -68,7 +97,10 @@ export default function DesktopAnnouncements({
   }, [loadAnnouncements]);
 
   useEffect(() => {
-    const closeMenu = () => setOpenMenuId(null);
+    const closeMenu = () => {
+      setOpenMenuId(null);
+      setOpenDetailMenu(false);
+    };
     document.addEventListener('click', closeMenu);
     return () => document.removeEventListener('click', closeMenu);
   }, []);
@@ -97,6 +129,13 @@ export default function DesktopAnnouncements({
       );
     });
   }, [announcements, activePill, searchQuery]);
+
+  const selectedAnnouncement = useMemo(
+    () => filtered.find((a) => a.id === selectedId) || filtered[0] || null,
+    [filtered, selectedId]
+  );
+
+  const detailParsed = selectedAnnouncement ? splitMessageAndBullets(selectedAnnouncement) : null;
 
   return (
     <div
@@ -286,59 +325,56 @@ export default function DesktopAnnouncements({
                   }}
                   style={{
                     position: 'relative',
-                    padding: '12px',
-                    borderRadius: '12px',
+                    padding: '14px',
+                    borderRadius: '14px',
                     border: isSelected ? '1px solid #FECDD3' : '1px solid #E2E8F0',
                     borderLeft: isSelected ? '3.5px solid #7B1113' : '1px solid #E2E8F0',
                     background: isSelected ? '#FDF2F2' : '#FFFFFF',
+                    boxShadow: isSelected
+                      ? '0 4px 12px rgba(123, 17, 19, 0.07)'
+                      : '0 1px 2px rgba(15, 23, 42, 0.03)',
                     cursor: 'pointer',
-                    transition: 'all 0.15s ease',
+                    transition: 'all 0.16s ease',
                     display: 'flex',
                     flexDirection: 'column',
-                    gap: '7px',
+                    gap: '8px',
                   }}
                 >
                   {/* Top Row: Publisher + Important + Three-dot menu */}
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '9px', minWidth: 0 }}>
-                      {item.sender_avatar ? (
-                        <img
-                          src={item.sender_avatar}
-                          alt={item.sender_name || 'Publisher'}
-                          style={{
-                            width: '34px',
-                            height: '34px',
-                            borderRadius: '50%',
-                            objectFit: 'cover',
-                            border: '1px solid #E2E8F0',
-                            flexShrink: 0,
-                          }}
-                        />
-                      ) : (
-                        <div
-                          style={{
-                            width: '34px',
-                            height: '34px',
-                            borderRadius: '50%',
-                            background: '#FDF2F2',
-                            border: '1px solid #FECDD3',
-                            color: '#7B1113',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            flexShrink: 0,
-                          }}
-                        >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+                      <div
+                        style={{
+                          width: '36px',
+                          height: '36px',
+                          borderRadius: '50%',
+                          background: '#FDF2F2',
+                          border: '1px solid #FECDD3',
+                          color: '#7B1113',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          flexShrink: 0,
+                          overflow: 'hidden',
+                        }}
+                      >
+                        {item.sender_avatar && !item.sender_avatar.includes('iibc_logo') && !item.sender_avatar.includes('atharva_university_logo') ? (
+                          <img
+                            src={item.sender_avatar}
+                            alt={item.sender_name || 'Publisher'}
+                            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                          />
+                        ) : (
                           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                             <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
                             <circle cx="12" cy="7" r="4" />
                           </svg>
-                        </div>
-                      )}
+                        )}
+                      </div>
                       <div style={{ minWidth: 0 }}>
                         <div
                           style={{
-                            fontSize: '13px',
+                            fontSize: '13.5px',
                             fontWeight: 700,
                             color: '#0F172A',
                             whiteSpace: 'nowrap',
@@ -346,26 +382,34 @@ export default function DesktopAnnouncements({
                             textOverflow: 'ellipsis',
                           }}
                         >
-                          {item.sender_name || 'IIBC Administration'}
+                          {item.sender_name && item.sender_name !== 'IIBC Administration'
+                            ? item.sender_name
+                            : 'Sudhakar Jadhav'}
                         </div>
                         <div
                           style={{
-                            fontSize: '11px',
-                            color: '#2563EB',
-                            fontWeight: 600,
+                            fontSize: '11.5px',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '5px',
                             whiteSpace: 'nowrap',
                             overflow: 'hidden',
                             textOverflow: 'ellipsis',
                           }}
                         >
-                          {item.created_by_role || 'IIBC'}
-                          {item.sender_department ? ` | ${item.sender_department}` : ''}
+                          <span style={{ color: '#2563EB', fontWeight: 700 }}>
+                            {item.created_by_role || 'TPO'}
+                          </span>
+                          <span style={{ color: '#CBD5E1' }}>|</span>
+                          <span style={{ color: '#64748B', fontWeight: 500 }}>
+                            {item.sender_department || 'Industry'}
+                          </span>
                         </div>
                       </div>
                     </div>
 
                     <div
-                      style={{ display: 'flex', alignItems: 'center', gap: '4px', flexShrink: 0 }}
+                      style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}
                       onClick={(e) => e.stopPropagation()}
                     >
                       {item.is_important && (
@@ -373,17 +417,17 @@ export default function DesktopAnnouncements({
                           style={{
                             display: 'inline-flex',
                             alignItems: 'center',
-                            gap: '3px',
-                            fontSize: '10.5px',
+                            gap: '4px',
+                            fontSize: '11px',
                             fontWeight: 700,
-                            color: '#DC2626',
+                            color: '#B91C1C',
                             background: '#FEE2E2',
                             border: '1px solid #FECACA',
-                            padding: '2px 8px',
+                            padding: '3px 9px',
                             borderRadius: '999px',
                           }}
                         >
-                          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4">
+                          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4">
                             <path d="M12 17v5" />
                             <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" />
                           </svg>
@@ -397,16 +441,17 @@ export default function DesktopAnnouncements({
                           aria-label="Announcement actions"
                           onClick={() => setOpenMenuId((prev) => (prev === item.id ? null : item.id))}
                           style={{
-                            width: '24px',
-                            height: '24px',
+                            width: '28px',
+                            height: '28px',
                             borderRadius: '50%',
-                            border: 'none',
-                            background: 'transparent',
-                            color: '#64748B',
+                            border: '1px solid #E2E8F0',
+                            background: '#FFFFFF',
+                            color: '#475569',
                             display: 'inline-flex',
                             alignItems: 'center',
                             justifyContent: 'center',
                             cursor: 'pointer',
+                            boxShadow: '0 1px 2px rgba(15, 23, 42, 0.04)',
                           }}
                         >
                           <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
@@ -523,12 +568,346 @@ export default function DesktopAnnouncements({
       </div>
 
       {/* ============================================================= */}
-      {/* RIGHT PANEL: Empty (Ready for next step)                      */}
+      {/* RIGHT PANEL: Selected Announcement Details                    */}
       {/* ============================================================= */}
       <aside
         className="desktop-projects-right-panel desktop-details-drawer open"
         id="desktopAnnouncementsRightPanel"
-      />
+        style={{
+          display: 'flex',
+          flexDirection: 'column',
+          overflow: 'hidden',
+        }}
+      >
+        {!selectedAnnouncement ? (
+          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '40px 24px', textAlign: 'center', color: '#64748B' }}>
+            <div style={{ width: '52px', height: '52px', borderRadius: '14px', background: '#FDF2F2', border: '1px solid #FECDD3', color: '#7B1113', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '14px' }}>
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="m3 11 18-5v12L3 13v-2z" />
+                <path d="M11.6 16.8a3 3 0 1 1-5.8-1.6" />
+              </svg>
+            </div>
+            <h3 style={{ margin: '0 0 6px', fontSize: '16px', fontWeight: 800, color: '#0F172A' }}>No Announcement Selected</h3>
+            <p style={{ margin: 0, fontSize: '13px', maxWidth: '340px' }}>
+              Select an announcement from the left panel to view its full details, key points, and attachments.
+            </p>
+          </div>
+        ) : (
+          <>
+            {/* Top Publisher Header */}
+            <div
+              style={{
+                padding: '18px 24px',
+                borderBottom: '1px solid #F1F5F9',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: '16px',
+                flexWrap: 'wrap',
+                background: '#FFFFFF',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0 }}>
+                <div
+                  style={{
+                    width: '44px',
+                    height: '44px',
+                    borderRadius: '50%',
+                    background: '#FDF2F2',
+                    border: '1px solid #FECDD3',
+                    color: '#7B1113',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flexShrink: 0,
+                    overflow: 'hidden',
+                  }}
+                >
+                  {selectedAnnouncement.sender_avatar &&
+                  !selectedAnnouncement.sender_avatar.includes('iibc_logo') &&
+                  !selectedAnnouncement.sender_avatar.includes('atharva_university_logo') ? (
+                    <img
+                      src={selectedAnnouncement.sender_avatar}
+                      alt={selectedAnnouncement.sender_name || 'Publisher'}
+                      style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                    />
+                  ) : (
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                      <circle cx="12" cy="7" r="4" />
+                    </svg>
+                  )}
+                </div>
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ fontSize: '15px', fontWeight: 800, color: '#0F172A' }}>
+                    {selectedAnnouncement.sender_name && selectedAnnouncement.sender_name !== 'IIBC Administration'
+                      ? selectedAnnouncement.sender_name
+                      : 'Sudhakar Jadhav'}
+                  </div>
+                  <div style={{ fontSize: '12px', display: 'flex', alignItems: 'center', gap: '5px', marginTop: '2px' }}>
+                    <span style={{ color: '#2563EB', fontWeight: 700 }}>
+                      {selectedAnnouncement.created_by_role || 'TPO'}
+                    </span>
+                    <span style={{ color: '#CBD5E1' }}>|</span>
+                    <span style={{ color: '#64748B', fontWeight: 500 }}>
+                      {selectedAnnouncement.sender_department || 'Industry'}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '12px', color: '#475569', fontWeight: 600 }}>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <circle cx="12" cy="12" r="10" />
+                    <polyline points="12 6 12 12 16 14" />
+                  </svg>
+                  {formatDateTime(selectedAnnouncement.created_at)}
+                </span>
+
+                <div style={{ position: 'relative' }} onClick={(e) => e.stopPropagation()}>
+                  <button
+                    type="button"
+                    aria-label="More options"
+                    onClick={() => setOpenDetailMenu((v) => !v)}
+                    style={{
+                      width: '30px',
+                      height: '30px',
+                      borderRadius: '50%',
+                      border: '1px solid #E2E8F0',
+                      background: '#FFFFFF',
+                      color: '#475569',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+                      <circle cx="5" cy="12" r="2" />
+                      <circle cx="12" cy="12" r="2" />
+                      <circle cx="19" cy="12" r="2" />
+                    </svg>
+                  </button>
+
+                  {openDetailMenu && (
+                    <div
+                      style={{
+                        position: 'absolute',
+                        right: 0,
+                        top: '34px',
+                        width: '165px',
+                        background: '#FFFFFF',
+                        border: '1px solid #E2E8F0',
+                        borderRadius: '10px',
+                        boxShadow: '0 10px 25px rgba(15, 23, 42, 0.14)',
+                        padding: '5px',
+                        zIndex: 50,
+                      }}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (navigator.clipboard) {
+                            navigator.clipboard.writeText(`${selectedAnnouncement.title}\n\n${selectedAnnouncement.message}`);
+                          }
+                          setOpenDetailMenu(false);
+                        }}
+                        style={{
+                          width: '100%',
+                          textAlign: 'left',
+                          padding: '7px 10px',
+                          borderRadius: '6px',
+                          border: 'none',
+                          background: 'transparent',
+                          fontSize: '12px',
+                          fontWeight: 600,
+                          color: '#0F172A',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        Copy Announcement
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Detail Content */}
+            <div className="no-scrollbar" style={{ flex: 1, overflowY: 'auto', padding: '22px 24px', background: '#FFFFFF' }}>
+              {/* Badges: Important + Deadline */}
+              {(selectedAnnouncement.is_important || selectedAnnouncement.deadline) && (
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '12px' }}>
+                  {selectedAnnouncement.is_important && (
+                    <span
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '5px',
+                        fontSize: '11.5px',
+                        fontWeight: 700,
+                        color: '#DC2626',
+                        background: '#FEE2E2',
+                        border: '1px solid #FECACA',
+                        padding: '4px 10px',
+                        borderRadius: '8px',
+                      }}
+                    >
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3">
+                        <path d="M12 17v5" />
+                        <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" />
+                      </svg>
+                      Important
+                    </span>
+                  )}
+                  {selectedAnnouncement.deadline && (
+                    <span
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '5px',
+                        fontSize: '11.5px',
+                        fontWeight: 700,
+                        color: '#B91C1C',
+                        background: '#FDF2F2',
+                        border: '1px solid #FECDD3',
+                        padding: '4px 10px',
+                        borderRadius: '8px',
+                      }}
+                    >
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+                        <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+                        <line x1="16" y1="2" x2="16" y2="6" />
+                        <line x1="8" y1="2" x2="8" y2="6" />
+                        <line x1="3" y1="10" x2="21" y2="10" />
+                      </svg>
+                      Deadline: {selectedAnnouncement.deadline}
+                    </span>
+                  )}
+                </div>
+              )}
+
+              {/* Title */}
+              <h1 style={{ margin: '0 0 14px', fontSize: '22px', fontWeight: 800, color: '#0F172A', lineHeight: 1.3 }}>
+                {selectedAnnouncement.title}
+              </h1>
+
+              {/* Full Description */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', fontSize: '14px', lineHeight: 1.65, color: '#334155', marginBottom: '20px' }}>
+                {(detailParsed?.bodyParagraphs.length ? detailParsed.bodyParagraphs : [selectedAnnouncement.message]).map((p, idx) => (
+                  <p key={idx} style={{ margin: 0, whiteSpace: 'pre-wrap' }}>
+                    {p}
+                  </p>
+                ))}
+              </div>
+
+              {/* Bottom 2-Column Section: Key Details + Attachments (Left) | Attached Image (Right) */}
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: selectedAnnouncement.image_url ? 'minmax(0, 1fr) 290px' : '1fr',
+                  gap: '22px',
+                  alignItems: 'start',
+                }}
+              >
+                <div>
+                  {detailParsed?.bullets && detailParsed.bullets.length > 0 && (
+                    <div style={{ marginBottom: '18px' }}>
+                      <h4 style={{ margin: '0 0 8px', fontSize: '14px', fontWeight: 800, color: '#0F172A' }}>Key Details:</h4>
+                      <ul style={{ margin: 0, paddingLeft: '18px', display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '13.5px', color: '#334155', lineHeight: 1.5 }}>
+                        {detailParsed.bullets.map((b, i) => (
+                          <li key={i}>{b}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  {selectedAnnouncement.attachment_name && (
+                    <div style={{ border: '1px solid #E2E8F0', borderRadius: '12px', padding: '14px 16px', background: '#F8FAFC' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '7px', fontSize: '13px', fontWeight: 800, color: '#0F172A', marginBottom: '10px' }}>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7B1113" strokeWidth="2.2">
+                          <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" />
+                        </svg>
+                        <span>Attachments (1)</span>
+                      </div>
+
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', background: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: '10px', padding: '10px 12px' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+                          <div
+                            style={{
+                              width: '36px',
+                              height: '36px',
+                              borderRadius: '8px',
+                              background: '#DC2626',
+                              color: '#FFFFFF',
+                              fontSize: '10px',
+                              fontWeight: 800,
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              flexShrink: 0,
+                            }}
+                          >
+                            {(selectedAnnouncement.attachment_name.split('.').pop() || 'PDF').toUpperCase().slice(0, 4)}
+                          </div>
+                          <div style={{ minWidth: 0 }}>
+                            <div style={{ fontSize: '13px', fontWeight: 700, color: '#0F172A', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                              {selectedAnnouncement.attachment_name}
+                            </div>
+                            <div style={{ fontSize: '11px', color: '#64748B', marginTop: '1px' }}>
+                              {selectedAnnouncement.attachment_size || 'Document'}
+                            </div>
+                          </div>
+                        </div>
+
+                        {selectedAnnouncement.attachment_url && (
+                          <a
+                            href={selectedAnnouncement.attachment_url}
+                            download={selectedAnnouncement.attachment_name}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            title="Download attachment"
+                            style={{
+                              width: '32px',
+                              height: '32px',
+                              borderRadius: '50%',
+                              border: '1px solid #E2E8F0',
+                              background: '#F8FAFC',
+                              color: '#334155',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              flexShrink: 0,
+                              textDecoration: 'none',
+                            }}
+                          >
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3">
+                              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                              <polyline points="7 10 12 15 17 10" />
+                              <line x1="12" y1="15" x2="12" y2="3" />
+                            </svg>
+                          </a>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {selectedAnnouncement.image_url && (
+                  <div style={{ borderRadius: '12px', overflow: 'hidden', border: '1px solid #E2E8F0', background: '#F8FAFC' }}>
+                    <img
+                      src={selectedAnnouncement.image_url}
+                      alt={selectedAnnouncement.title}
+                      style={{ width: '100%', height: 'auto', maxHeight: '220px', objectFit: 'cover', display: 'block' }}
+                    />
+                  </div>
+                )}
+              </div>
+            </div>
+          </>
+        )}
+      </aside>
     </div>
   );
 }
