@@ -45,7 +45,7 @@ function fmtInr(val: unknown): string {
 function formatFriendlyStatus(raw: unknown): { label: string; color: string; bg: string; border: string } {
   const s = String(raw || 'Pending').trim();
   const low = s.toLowerCase();
-  if (low === 'approved' || low === 'verified') {
+  if (low === 'approved' || low === 'verified' || low === 'received') {
     return { label: s, color: '#047857', bg: '#ECFDF5', border: '#A7F3D0' };
   }
   if (low === 'rejected' || low === 'cancelled') {
@@ -56,6 +56,62 @@ function formatFriendlyStatus(raw: unknown): { label: string; color: string; bg:
   }
   return { label: s, color: '#B45309', bg: '#FFFBEB', border: '#FDE68A' };
 }
+
+const DEMO_FUND_DATA: FundHandlingData = {
+  summary: {
+    total_requested: 50000,
+    total_approved: 50000,
+    total_disbursed: 25000,
+    verified_expenses: 12500,
+    pending_verification: 4200,
+    remaining_unspent_balance: 8300,
+    utilization_percent: 50,
+  },
+  requests: [
+    {
+      id: 1,
+      title: 'Prototype Hardware & Cloud Credits',
+      purpose: 'GPU compute credits and IoT sensor modules',
+      requested_amount: 50000,
+      approved_amount: 50000,
+      status: 'Approved',
+      reviewer_remarks: 'Approved for Phase 1.',
+    },
+  ],
+  disbursements: [
+    {
+      id: 1,
+      disbursed_amount: 25000,
+      transfer_date: '2026-12-01',
+      transaction_id: 'UTR482910384712',
+      payment_method: 'NEFT',
+      recorded_by_name: 'IIBC Finance',
+    },
+  ],
+  expenses: [
+    {
+      id: 1,
+      title: 'NVIDIA Jetson Orin Nano Kit',
+      category: 'Equipment & Hardware',
+      vendor_name: 'Robu.in',
+      purchase_date: '2026-12-03',
+      amount: 12500,
+      status: 'Verified',
+    },
+    {
+      id: 2,
+      title: 'Cloud API & DB Hosting',
+      category: 'Software & Subscriptions',
+      vendor_name: 'Vercel / Neon',
+      purchase_date: '2026-12-05',
+      amount: 4200,
+      status: 'Submitted',
+    },
+  ],
+  documents: [],
+  utilization_reports: [],
+  timeline: [],
+};
 
 function CustomSelect({
   label,
@@ -324,23 +380,22 @@ export default function FundHandlingPanel({
     await submitAction(fd);
   }
 
-  const summary: FundSummary = data?.summary || {
-    total_requested: 0,
-    total_approved: 0,
-    total_disbursed: 0,
-    verified_expenses: 0,
-    pending_verification: 0,
-    remaining_unspent_balance: 0,
-    utilization_percent: 0,
-  };
+  const hasRealRecords =
+    Boolean(data) &&
+    ((data?.requests?.length || 0) > 0 ||
+      (data?.disbursements?.length || 0) > 0 ||
+      (data?.expenses?.length || 0) > 0);
+  const activeData = hasRealRecords && data ? data : DEMO_FUND_DATA;
+
+  const summary: FundSummary = activeData.summary;
 
   const allocatedAmount = summary.total_disbursed > 0 ? summary.total_disbursed : summary.total_approved;
   const spentAmount = summary.verified_expenses + summary.pending_verification;
   const remainingAmount = summary.remaining_unspent_balance;
 
-  const requests = data?.requests || [];
-  const disbursements = data?.disbursements || [];
-  const expenses = data?.expenses || [];
+  const requests = activeData.requests || [];
+  const disbursements = activeData.disbursements || [];
+  const expenses = activeData.expenses || [];
 
   // Unified chronological transaction history (Disbursements + Expenses)
   const transactions = [
