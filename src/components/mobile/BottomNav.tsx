@@ -23,8 +23,105 @@ export default function BottomNav({ activePath, user }: BottomNavProps) {
       roleLower === 'manager' ||
       user?.emp_id === 'IIBC_SUPERADMIN');
 
-  if (!isAdminUser) {
+  const isStudentUser = Boolean(user) && roleLower === 'student';
+
+  if (!isAdminUser && !isStudentUser) {
     return null;
+  }
+
+  if (isStudentUser) {
+    return (
+      <nav className="bottom-nav-bar">
+        <Link
+          href="/projects"
+          className={`nav-item ${currentUri === '/' || currentUri.startsWith('/projects') ? 'active' : ''}`}
+        >
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M3 21h18"></path>
+            <path d="M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16"></path>
+            <path d="M9 9h1"></path>
+            <path d="M9 13h1"></path>
+            <path d="M9 17h1"></path>
+            <path d="M14 9h1"></path>
+            <path d="M14 13h1"></path>
+            <path d="M14 17h1"></path>
+          </svg>
+          <span>Projects</span>
+        </Link>
+
+        <Link
+          href="/announcements"
+          className={`nav-item ${currentUri.startsWith('/announcements') ? 'active' : ''}`}
+        >
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="m3 11 18-5v12L3 13v-2z"></path>
+            <path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"></path>
+          </svg>
+          <span>Announcements</span>
+        </Link>
+
+        <div
+          className="nav-item"
+          aria-disabled="true"
+          style={{
+            opacity: 0.65,
+            cursor: 'not-allowed',
+            pointerEvents: 'none',
+            userSelect: 'none',
+          }}
+        >
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+            <line x1="16" y1="2" x2="16" y2="6"></line>
+            <line x1="8" y1="2" x2="8" y2="6"></line>
+            <line x1="3" y1="10" x2="21" y2="10"></line>
+          </svg>
+          <span>Calendar</span>
+          <span
+            style={{
+              fontSize: '8.5px',
+              fontWeight: 800,
+              color: '#7B1113',
+              background: '#FEE2E2',
+              border: '1px solid #FECACA',
+              padding: '1px 5px',
+              borderRadius: '999px',
+              lineHeight: 1.15,
+              marginTop: '1px',
+            }}
+          >
+            Coming Soon
+          </span>
+        </div>
+      </nav>
+    );
   }
 
   return (
