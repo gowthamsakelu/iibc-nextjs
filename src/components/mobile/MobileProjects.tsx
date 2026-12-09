@@ -909,7 +909,21 @@ export default function MobileProjects({
       <button
         type="button"
         className="fab-apply-btn"
-        onClick={() => (window as unknown as { SheetManager?: { open: (id: string) => void } }).SheetManager?.open('addProjectOptionsSheet')}
+        onClick={() => {
+          const w = window as unknown as {
+            selectAddProjectChoice?: (choice: string) => void;
+            SheetManager?: { open: (id: string) => void };
+          };
+          if (isStudentUser) {
+            if (w.selectAddProjectChoice) {
+              w.selectAddProjectChoice('manual');
+            } else {
+              w.SheetManager?.open('applySheet');
+            }
+          } else {
+            w.SheetManager?.open('addProjectOptionsSheet');
+          }
+        }}
         title="Add / Apply Project"
         style={{ touchAction: 'manipulation' }}
       >

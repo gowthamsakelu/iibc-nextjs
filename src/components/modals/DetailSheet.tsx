@@ -224,7 +224,7 @@ export default function DetailSheet({ user }: DetailSheetProps) {
                   <div id="overviewDepartment" className="detail-box-value">B.E. (IT)</div>
                 </div>
 
-                <div className="detail-box-item" style={{ padding: '6px 8px', gridColumn: '1 / -1' }}>
+                <div className="detail-box-item" style={{ padding: '6px 8px' }}>
                   <div className="detail-box-label">
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
                     <span>Team Size</span>
@@ -911,9 +911,12 @@ export default function DetailSheet({ user }: DetailSheetProps) {
         >
           <div
             onClick={(e) => e.stopPropagation()}
+            onTouchMove={(e) => e.stopPropagation()}
+            onWheel={(e) => e.stopPropagation()}
             style={{
               width: '100%',
               maxWidth: '540px',
+              height: '86vh',
               maxHeight: '86vh',
               background: '#FFFFFF',
               borderTopLeftRadius: '20px',
@@ -924,8 +927,8 @@ export default function DetailSheet({ user }: DetailSheetProps) {
               boxShadow: '0 -10px 30px rgba(15, 23, 42, 0.2)',
             }}
           >
-            <div style={{ width: '40px', height: '4px', background: '#CBD5E1', borderRadius: '99px', margin: '10px auto 6px' }} />
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '6px 16px 12px', borderBottom: '1px solid #E2E8F0' }}>
+            <div style={{ width: '40px', height: '4px', background: '#CBD5E1', borderRadius: '99px', margin: '10px auto 6px', flexShrink: 0 }} />
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '6px 16px 12px', borderBottom: '1px solid #E2E8F0', flexShrink: 0 }}>
               <div>
                 <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 800, color: '#0F172A' }}>Pitch Deck Presentation Rules</h3>
                 <p style={{ margin: '2px 0 0', fontSize: '11.5px', color: '#64748B' }}>Atharva University Mumbai • 12-Slide Format</p>
@@ -938,7 +941,21 @@ export default function DetailSheet({ user }: DetailSheetProps) {
                 ×
               </button>
             </div>
-            <div style={{ padding: '14px 16px 24px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            <div
+              className="no-scrollbar"
+              style={{
+                padding: '14px 16px 28px',
+                overflowY: 'auto',
+                flex: '1 1 0',
+                minHeight: 0,
+                WebkitOverflowScrolling: 'touch',
+                overscrollBehavior: 'contain',
+                touchAction: 'pan-y',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '10px',
+              }}
+            >
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
                 <div style={{ background: '#FDF2F2', border: '1px solid #FECDD3', borderRadius: '10px', padding: '10px' }}>
                   <div style={{ fontSize: '12.5px', fontWeight: 800, color: '#7B1113' }}>Max 12 Slides</div>
