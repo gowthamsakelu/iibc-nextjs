@@ -600,25 +600,25 @@ export default function FundHandlingPanel({
                     style={rowBtnStyle}
                   >
                     <div style={{ minWidth: 0, flex: 1 }}>
-                      <div style={{ fontSize: '12.5px', fontWeight: 700, color: '#0F172A', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      <div style={{ fontSize: '12px', fontWeight: 700, color: '#0F172A', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                         {tx.title}
                       </div>
-                      <div style={{ fontSize: '11px', color: '#64748B', marginTop: '2px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                        {tx.date} • {tx.subtitle}
-                      </div>
                     </div>
-                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '3px', flexShrink: 0 }}>
-                      <span style={{ fontSize: '12.5px', fontWeight: 800, color: tx.isCredit ? '#047857' : '#0F172A' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+                      <span style={{ fontSize: '12px', fontWeight: 800, color: tx.isCredit ? '#047857' : '#0F172A' }}>
                         {tx.isCredit ? '+' : '-'}{fmtInr(tx.amount)}
                       </span>
                       <span style={{ ...pillStyle, color: st.color, background: st.bg, borderColor: st.border }}>
                         {st.label}
                       </span>
+                      <span style={{ fontSize: '11px', color: '#94A3B8' }}>{isOpen ? '▴' : '▾'}</span>
                     </div>
                   </button>
 
                   {isOpen && (
                     <div style={expandedBoxStyle}>
+                      <div><strong>Date:</strong> {tx.date}</div>
+                      <div><strong>Details:</strong> {tx.subtitle}</div>
                       {tx.remarks ? <div><strong>Note:</strong> {tx.remarks}</div> : null}
                       {tx.proofUrl ? (
                         <div>
