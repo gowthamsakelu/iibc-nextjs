@@ -636,7 +636,7 @@ export default function DesktopAnnouncements({
                       <div style={{ fontSize: '12.5px', fontWeight: 700, color: '#0F172A', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                         {item.sender_name || 'IIBC Administration'}
                       </div>
-                      <div style={{ fontSize: '11px', color: '#64748B', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      <div style={{ fontSize: '11px', color: '#2563EB', fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                         {item.created_by_role || 'IIBC'}
                         {item.sender_department ? ` | ${item.sender_department}` : ''}
                       </div>
@@ -689,9 +689,9 @@ export default function DesktopAnnouncements({
                         style={{
                           width: '24px',
                           height: '24px',
-                          borderRadius: '6px',
-                          border: '1px solid #E2E8F0',
-                          background: '#FFFFFF',
+                          borderRadius: '50%',
+                          border: 'none',
+                          background: 'transparent',
                           color: '#64748B',
                           display: 'inline-flex',
                           alignItems: 'center',
@@ -928,7 +928,7 @@ export default function DesktopAnnouncements({
                 <div style={{ fontSize: '15px', fontWeight: 800, color: '#0F172A' }}>
                   {selectedAnnouncement.sender_name || 'IIBC Administration'}
                 </div>
-                <div style={{ fontSize: '12px', color: '#64748B', marginTop: '2px' }}>
+                <div style={{ fontSize: '12px', color: '#2563EB', fontWeight: 600, marginTop: '2px' }}>
                   {selectedAnnouncement.created_by_role || 'IIBC'}
                   {selectedAnnouncement.sender_department ? ` | ${selectedAnnouncement.sender_department}` : ''}
                 </div>
@@ -1098,23 +1098,22 @@ export default function DesktopAnnouncements({
               ))}
             </div>
 
-            {/* Key Details (Bullets) + Optional Attached Image */}
-            {((detailParsed?.bullets && detailParsed.bullets.length > 0) || selectedAnnouncement.image_url) && (
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns:
-                    !isMobileView && detailParsed?.bullets?.length && selectedAnnouncement.image_url
-                      ? 'minmax(0, 1fr) 260px'
-                      : '1fr',
-                  gap: '18px',
-                  alignItems: 'start',
-                  marginBottom: '18px',
-                }}
-              >
+            {/* Key Details + Attachments (Left) & Attached Image (Right) matching reference layout */}
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns:
+                  !isMobileView && selectedAnnouncement.image_url
+                    ? 'minmax(0, 1fr) 280px'
+                    : '1fr',
+                gap: '20px',
+                alignItems: 'start',
+              }}
+            >
+              <div>
                 {detailParsed?.bullets && detailParsed.bullets.length > 0 && (
-                  <div>
-                    <h4 style={{ margin: '0 0 8px', fontSize: '13.5px', fontWeight: 800, color: '#0F172A' }}>Key Details:</h4>
+                  <div style={{ marginBottom: '18px' }}>
+                    <h4 style={{ margin: '0 0 8px', fontSize: '14px', fontWeight: 800, color: '#0F172A' }}>Key Details:</h4>
                     <ul style={{ margin: 0, paddingLeft: '18px', display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '13.5px', color: '#334155', lineHeight: 1.5 }}>
                       {detailParsed.bullets.map((b, i) => (
                         <li key={i}>{b}</li>
@@ -1123,88 +1122,87 @@ export default function DesktopAnnouncements({
                   </div>
                 )}
 
-                {selectedAnnouncement.image_url && (
-                  <div style={{ borderRadius: '12px', overflow: 'hidden', border: '1px solid #E2E8F0', background: '#F8FAFC' }}>
-                    <img
-                      src={selectedAnnouncement.image_url}
-                      alt={selectedAnnouncement.title}
-                      style={{ width: '100%', height: 'auto', maxHeight: '200px', objectFit: 'cover', display: 'block' }}
-                    />
+                {selectedAnnouncement.attachment_name && (
+                  <div style={{ border: '1px solid #E2E8F0', borderRadius: '12px', padding: '14px 16px', background: '#F8FAFC' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '7px', fontSize: '13px', fontWeight: 800, color: '#0F172A', marginBottom: '10px' }}>
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7B1113" strokeWidth="2.2">
+                        <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" />
+                      </svg>
+                      <span>Attachments (1)</span>
+                    </div>
+
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', background: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: '10px', padding: '10px 12px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+                        <div
+                          style={{
+                            width: '36px',
+                            height: '36px',
+                            borderRadius: '8px',
+                            background: '#DC2626',
+                            color: '#FFFFFF',
+                            fontSize: '10px',
+                            fontWeight: 800,
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            flexShrink: 0,
+                          }}
+                        >
+                          {(selectedAnnouncement.attachment_name.split('.').pop() || 'PDF').toUpperCase().slice(0, 4)}
+                        </div>
+                        <div style={{ minWidth: 0 }}>
+                          <div style={{ fontSize: '13px', fontWeight: 700, color: '#0F172A', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                            {selectedAnnouncement.attachment_name}
+                          </div>
+                          <div style={{ fontSize: '11px', color: '#64748B', marginTop: '1px' }}>
+                            {selectedAnnouncement.attachment_size || 'Document'}
+                          </div>
+                        </div>
+                      </div>
+
+                      {selectedAnnouncement.attachment_url && (
+                        <a
+                          href={selectedAnnouncement.attachment_url}
+                          download={selectedAnnouncement.attachment_name}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          title="Download attachment"
+                          style={{
+                            width: '32px',
+                            height: '32px',
+                            borderRadius: '50%',
+                            border: '1px solid #E2E8F0',
+                            background: '#F8FAFC',
+                            color: '#334155',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            flexShrink: 0,
+                            textDecoration: 'none',
+                          }}
+                        >
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                            <polyline points="7 10 12 15 17 10" />
+                            <line x1="12" y1="15" x2="12" y2="3" />
+                          </svg>
+                        </a>
+                      )}
+                    </div>
                   </div>
                 )}
               </div>
-            )}
 
-            {/* Attachments Section */}
-            {selectedAnnouncement.attachment_name && (
-              <div style={{ border: '1px solid #E2E8F0', borderRadius: '12px', padding: '14px 16px', background: '#F8FAFC', marginTop: '8px' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '7px', fontSize: '13px', fontWeight: 800, color: '#0F172A', marginBottom: '10px' }}>
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7B1113" strokeWidth="2.2">
-                    <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" />
-                  </svg>
-                  <span>Attachments (1)</span>
+              {selectedAnnouncement.image_url && (
+                <div style={{ borderRadius: '12px', overflow: 'hidden', border: '1px solid #E2E8F0', background: '#F8FAFC' }}>
+                  <img
+                    src={selectedAnnouncement.image_url}
+                    alt={selectedAnnouncement.title}
+                    style={{ width: '100%', height: 'auto', maxHeight: '220px', objectFit: 'cover', display: 'block' }}
+                  />
                 </div>
-
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', background: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: '10px', padding: '10px 12px' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
-                    <div
-                      style={{
-                        width: '36px',
-                        height: '36px',
-                        borderRadius: '8px',
-                        background: '#DC2626',
-                        color: '#FFFFFF',
-                        fontSize: '10px',
-                        fontWeight: 800,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        flexShrink: 0,
-                      }}
-                    >
-                      {(selectedAnnouncement.attachment_name.split('.').pop() || 'PDF').toUpperCase().slice(0, 4)}
-                    </div>
-                    <div style={{ minWidth: 0 }}>
-                      <div style={{ fontSize: '13px', fontWeight: 700, color: '#0F172A', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                        {selectedAnnouncement.attachment_name}
-                      </div>
-                      <div style={{ fontSize: '11px', color: '#64748B', marginTop: '1px' }}>
-                        {selectedAnnouncement.attachment_size || 'Document'}
-                      </div>
-                    </div>
-                  </div>
-
-                  {selectedAnnouncement.attachment_url && (
-                    <a
-                      href={selectedAnnouncement.attachment_url}
-                      download={selectedAnnouncement.attachment_name}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      title="Download attachment"
-                      style={{
-                        width: '32px',
-                        height: '32px',
-                        borderRadius: '50%',
-                        border: '1px solid #E2E8F0',
-                        background: '#F8FAFC',
-                        color: '#334155',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        flexShrink: 0,
-                        textDecoration: 'none',
-                      }}
-                    >
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3">
-                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                        <polyline points="7 10 12 15 17 10" />
-                        <line x1="12" y1="15" x2="12" y2="3" />
-                      </svg>
-                    </a>
-                  )}
-                </div>
-              </div>
-            )}
+              )}
+            </div>
 
             {selectedAnnouncement.approved_by_name && (
               <div style={{ marginTop: '16px', fontSize: '12px', color: '#64748B', display: 'flex', alignItems: 'center', gap: '6px' }}>

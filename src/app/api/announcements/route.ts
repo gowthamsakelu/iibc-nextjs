@@ -30,6 +30,69 @@ async function ensureAnnouncementsTable() {
   await execute(`ALTER TABLE announcements ADD COLUMN IF NOT EXISTS attachment_name VARCHAR(255)`).catch(() => {});
   await execute(`ALTER TABLE announcements ADD COLUMN IF NOT EXISTS attachment_size VARCHAR(64)`).catch(() => {});
   await execute(`ALTER TABLE announcements ADD COLUMN IF NOT EXISTS attachment_url TEXT`).catch(() => {});
+
+  const countRow = await queryOne<{ cnt: number }>(`SELECT COUNT(*)::int AS cnt FROM announcements`);
+  if ((countRow?.cnt ?? 0) === 0) {
+    await execute(
+      `INSERT INTO announcements (
+        title, message, is_important, is_confidential, status, target_group, category, deadline,
+        key_details, image_url, attachment_name, attachment_size, attachment_url,
+        created_by_role, approved_by_name, approved_at
+      ) VALUES
+      (
+        'Campus Placement Drive – Registration Open',
+        $1,
+        TRUE, FALSE, 'Approved', 'all', 'Updates', '20 Jan 2026',
+        $2,
+        '/assets/images/atharva_university_logo.jpg',
+        'Placement_Circular.pdf',
+        '1.2 MB',
+        '/api/announcements',
+        'TPO | Industry',
+        'IIBC Administration',
+        CURRENT_TIMESTAMP
+      ),
+      (
+        'Industry Expert Session – Emerging Tech Careers',
+        'Join us for an exclusive session with industry experts on emerging technologies, AI product engineering, and career readiness for pre-final and final year students.',
+        FALSE, FALSE, 'Approved', 'students', 'Updates', '25 Jan 2026',
+        $3,
+        NULL, NULL, NULL, NULL,
+        'TPO | Industry',
+        'IIBC Administration',
+        CURRENT_TIMESTAMP
+      ),
+      (
+        'Inauguration of Innovation Lab',
+        'We are excited to inaugurate the new Innovation Lab at Atharva University Mumbai, equipped with prototyping workstations, IoT kits, and dedicated startup mentoring spaces.',
+        FALSE, FALSE, 'Approved', 'all', 'Circulars', NULL,
+        $4,
+        NULL, NULL, NULL, NULL,
+        'TPO | Industry',
+        'IIBC Administration',
+        CURRENT_TIMESTAMP
+      )`,
+      [
+        'Dear Students,\n\nWe are pleased to announce that registrations are now open for the upcoming Campus Placement Drive at Atharva University Mumbai. This drive brings together leading companies from the industry to offer exciting career opportunities for our students across multiple domains, including Software Development, Data Analytics, Operations, Marketing, Finance, and more.\n\nAll eligible students are encouraged to register within the given deadline and make the most of this opportunity. The drive will include pre-placement talks, technical and HR interview rounds, and final selection as per the company process.',
+        JSON.stringify([
+          'Registration Deadline: 20 Jan 2026',
+          'Eligibility: Final Year / Pre-Final Year Students',
+          'Mode: On-Campus',
+          'Participating Companies: Leading Industry Partners',
+        ]),
+        JSON.stringify([
+          'Registration Deadline: 25 Jan 2026',
+          'Audience: Pre-Final & Final Year Students',
+          'Venue: Main Auditorium, Atharva University Mumbai',
+        ]),
+        JSON.stringify([
+          'Access: All Registered IIBC Startup Teams',
+          'Facilities: Hardware Prototyping, IoT & Cloud Workstations',
+        ]),
+      ]
+    ).catch(() => {});
+  }
+
   announcementsSchemaReady = true;
 }
 
