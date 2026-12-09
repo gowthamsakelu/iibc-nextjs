@@ -56,23 +56,7 @@ export default function DesktopHeader({
   const isStudentUser = roleLower === 'student';
 
   const [profileOpen, setProfileOpen] = useState(false);
-  const [announcementsCount, setAnnouncementsCount] = useState<number | null>(null);
   const profileWrapRef = useRef<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    let active = true;
-    fetch('/api/announcements', { cache: 'no-store' })
-      .then((r) => r.json())
-      .then((d) => {
-        if (active && d?.success && Array.isArray(d.announcements)) {
-          setAnnouncementsCount(d.announcements.length);
-        }
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, []);
 
   useEffect(() => {
     const handleDocClick = (e: MouseEvent) => {
@@ -230,29 +214,28 @@ export default function DesktopHeader({
                     <span className="dt-top-nav-badge">{totalProjectsCount}</span>
                   )}
                 </a>
-                <a
-                  href="/announcements"
-                  id="desktopTopAnnouncementsNav"
-                  className={`dt-top-nav-pill ${isAnnouncementsActive ? 'active' : ''}`}
-                >
-                  <svg
-                    width="15"
-                    height="15"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
+                {isStudentUser && (
+                  <a
+                    href="/announcements"
+                    id="desktopTopAnnouncementsNav"
+                    className={`dt-top-nav-pill ${isAnnouncementsActive ? 'active' : ''}`}
                   >
-                    <path d="m3 11 18-5v12L3 13v-2z" />
-                    <path d="M11.6 16.8a3 3 0 1 1-5.8-1.6" />
-                  </svg>
-                  <span>Announcements</span>
-                  {announcementsCount !== null && (
-                    <span className="dt-top-nav-badge">{announcementsCount}</span>
-                  )}
-                </a>
+                    <svg
+                      width="15"
+                      height="15"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <path d="m3 11 18-5v12L3 13v-2z" />
+                      <path d="M11.6 16.8a3 3 0 1 1-5.8-1.6" />
+                    </svg>
+                    <span>Announcements</span>
+                  </a>
+                )}
               </nav>
 
             </div>
