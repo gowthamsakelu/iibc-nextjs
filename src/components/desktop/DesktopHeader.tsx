@@ -23,6 +23,7 @@ export default function DesktopHeader({
     currentUri.startsWith('/projects') ||
     currentUri.startsWith('/index.php');
   const isUsersActive = currentUri.startsWith('/users');
+  const isAnnouncementsActive = currentUri.startsWith('/announcements');
 
   const totalProjectsCount = counts?.All ?? totalCount ?? 86;
 
@@ -209,9 +210,29 @@ export default function DesktopHeader({
                     <rect width="20" height="14" x="2" y="6" rx="2" />
                   </svg>
                   <span>Project</span>
-                  {!isUsersActive && (
+                  {!isUsersActive && !isAnnouncementsActive && (
                     <span className="dt-top-nav-badge">{totalProjectsCount}</span>
                   )}
+                </a>
+                <a
+                  href="/announcements"
+                  id="desktopTopAnnouncementsNav"
+                  className={`dt-top-nav-pill ${isAnnouncementsActive ? 'active' : ''}`}
+                >
+                  <svg
+                    width="15"
+                    height="15"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="m3 11 18-5v12L3 13v-2z" />
+                    <path d="M11.6 16.8a3 3 0 1 1-5.8-1.6" />
+                  </svg>
+                  <span>Announcements</span>
                 </a>
               </nav>
 

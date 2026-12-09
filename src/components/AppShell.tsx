@@ -6,6 +6,7 @@ import DesktopFooter from '@/components/desktop/DesktopFooter';
 import DesktopProjects from '@/components/desktop/DesktopProjects';
 import DesktopDashboard from '@/components/desktop/DesktopDashboard';
 import DesktopUsers from '@/components/desktop/DesktopUsers';
+import DesktopAnnouncements from '@/components/desktop/DesktopAnnouncements';
 import MobileHeader from '@/components/mobile/MobileHeader';
 import BottomNav from '@/components/mobile/BottomNav';
 import AllModals from '@/components/modals/AllModals';
@@ -94,6 +95,9 @@ export default function AppShell({
   }, [activePath]);
 
   const renderDesktopBody = () => {
+    if (activePath.startsWith('/announcements')) {
+      return <DesktopAnnouncements user={user} />;
+    }
     if (activePath.startsWith('/dashboard')) {
       return <DesktopDashboard projects={projects} user={user} />;
     }

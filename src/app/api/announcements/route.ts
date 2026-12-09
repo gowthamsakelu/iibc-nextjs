@@ -23,6 +23,8 @@ async function ensureAnnouncementsTable() {
     )
   `);
   await execute(`ALTER TABLE announcements ADD COLUMN IF NOT EXISTS target_group VARCHAR(50) DEFAULT 'all'`).catch(() => {});
+  await execute(`ALTER TABLE announcements ADD COLUMN IF NOT EXISTS category VARCHAR(50) DEFAULT 'Updates'`).catch(() => {});
+  await execute(`ALTER TABLE announcements ADD COLUMN IF NOT EXISTS deadline VARCHAR(100)`).catch(() => {});
   announcementsSchemaReady = true;
 }
 
@@ -67,7 +69,10 @@ export async function GET(req: NextRequest) {
       creator || approver
         ? await query(
             `SELECT a.id, a.title, a.message, a.is_important, a.is_confidential, a.status, a.target_group,
-                    a.created_by_role, u.avatar_img AS sender_avatar, a.approved_at, a.created_at
+                    a.category, a.deadline, a.created_by_role, a.approved_by_name,
+                    COALESCE(u.name, 'IIBC Administration') AS sender_name,
+                    COALESCE(u.department, '') AS sender_department,
+                    u.avatar_img AS sender_avatar, a.approved_at, a.created_at
              FROM announcements a
              LEFT JOIN users u ON u.id = a.created_by_id
              WHERE a.status <> 'Rejected' ${groupFilterSql}
@@ -77,7 +82,10 @@ export async function GET(req: NextRequest) {
           )
         : await query(
             `SELECT a.id, a.title, a.message, a.is_important, a.is_confidential, a.status, a.target_group,
-                    a.created_by_role, u.avatar_img AS sender_avatar, a.approved_at, a.created_at
+                    a.category, a.deadline, a.created_by_role, a.approved_by_name,
+                    COALESCE(u.name, 'IIBC Administration') AS sender_name,
+                    COALESCE(u.department, '') AS sender_department,
+                    u.avatar_img AS sender_avatar, a.approved_at, a.created_at
              FROM announcements a
              LEFT JOIN users u ON u.id = a.created_by_id
              WHERE a.status = 'Approved' ${groupFilterSql}
@@ -100,6 +108,12 @@ export async function GET(req: NextRequest) {
         is_confidential: r.is_confidential !== false,
         status: String(r.status || 'Pending Approval'),
         target_group: String(r.target_group || 'all'),
+        category: String(r.category || 'Updates'),
+        deadline: r.deadline ? String(r.deadline) : null,
+        created_by_role: String(r.created_by_role || 'Administration'),
+        approved_by_name: r.approved_by_name ? String(r.approved_by_name) : null,
+        sender_name: String(r.sender_name || 'IIBC Administration'),
+        sender_department: String(r.sender_department || ''),
         sender_avatar: (r.sender_avatar ? String(r.sender_avatar) : null) || fallbackAvatar,
         is_super_sender: isSuperSender,
         approved_at: r.approved_at || null,
@@ -145,6 +159,8 @@ export async function POST(req: NextRequest) {
     const isImportant = body.is_important !== false;
     const isConfidential = body.is_confidential !== false;
     const targetGroup = String(body.target_group || 'all').trim().toLowerCase() || 'all';
+    const category = String(body.category || 'Updates').trim() || 'Updates';
+    const deadline = String(body.deadline || '').trim() || null;
     const isSuper =
       String(user.role || '').toLowerCase().includes('super admin') ||
       user.emp_id === 'IIBC_SUPERADMIN';
@@ -160,10 +176,10 @@ export async function POST(req: NextRequest) {
 
     const inserted = await queryOne(
       `INSERT INTO announcements (
-        title, message, is_important, is_confidential, status, target_group, created_by_id, created_by_role,
-        approved_by_id, approved_by_name, approved_at
-      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
-      RETURNING id, title, message, is_important, is_confidential, status, target_group, approved_at, created_at`,
+        title, message, is_important, is_confidential, status, target_group, category, deadline,
+        created_by_id, created_by_role, approved_by_id, approved_by_name, approved_at
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+      RETURNING id, title, message, is_important, is_confidential, status, target_group, category, deadline, approved_at, created_at`,
       [
         title.slice(0, 200),
         message,
@@ -171,6 +187,8 @@ export async function POST(req: NextRequest) {
         isConfidential,
         initialStatus,
         targetGroup.slice(0, 50),
+        category.slice(0, 50),
+        deadline ? deadline.slice(0, 100) : null,
         user.id,
         user.designation || user.role || 'Head',
         initialStatus === 'Approved' ? user.id : null,
