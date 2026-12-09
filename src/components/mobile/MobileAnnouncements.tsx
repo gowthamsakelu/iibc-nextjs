@@ -132,7 +132,15 @@ export default function MobileAnnouncements() {
   };
 
   return (
-    <main className="main-content" style={{ padding: '12px 14px 96px' }}>
+    <main
+      className="main-content"
+      style={{
+        padding: '12px 14px 96px',
+        maxWidth: '100%',
+        overflowX: 'hidden',
+        boxSizing: 'border-box',
+      }}
+    >
       {toastMsg && (
         <div
           style={{
@@ -155,11 +163,37 @@ export default function MobileAnnouncements() {
         </div>
       )}
 
+      {/* Clean Header Summary */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', marginBottom: '10px' }}>
+        <div style={{ minWidth: 0 }}>
+          <h1 style={{ margin: 0, fontSize: '17px', fontWeight: 800, color: '#0F172A', letterSpacing: '-0.01em' }}>
+            Announcements
+          </h1>
+          <p style={{ margin: '1px 0 0', fontSize: '11.5px', color: '#64748B' }}>
+            Stay updated with the latest campus notices
+          </p>
+        </div>
+        <span
+          style={{
+            fontSize: '11px',
+            fontWeight: 700,
+            color: '#7B1113',
+            background: '#FDF2F2',
+            border: '1px solid #FECDD3',
+            padding: '3px 9px',
+            borderRadius: '999px',
+            flexShrink: 0,
+          }}
+        >
+          {filtered.length} {filtered.length === 1 ? 'Notice' : 'Notices'}
+        </span>
+      </div>
+
       {/* Search Bar Only (No Filter Button) */}
-      <div style={{ position: 'relative', marginBottom: '12px' }}>
+      <div style={{ position: 'relative', marginBottom: '10px' }}>
         <svg
-          width="16"
-          height="16"
+          width="15"
+          height="15"
           viewBox="0 0 24 24"
           fill="none"
           stroke="#94A3B8"
@@ -179,13 +213,15 @@ export default function MobileAnnouncements() {
           style={{
             width: '100%',
             height: '40px',
-            padding: '0 32px 0 38px',
+            padding: '0 34px 0 36px',
             borderRadius: '12px',
             border: '1px solid #E2E8F0',
             background: '#FFFFFF',
             fontSize: '13px',
             color: '#0F172A',
             outline: 'none',
+            boxShadow: '0 1px 4px rgba(15, 23, 42, 0.04)',
+            boxSizing: 'border-box',
           }}
         />
         {searchQuery && (
@@ -211,7 +247,18 @@ export default function MobileAnnouncements() {
       </div>
 
       {/* Category Pills: All, Important, Updates, Circulars */}
-      <div className="no-scrollbar" style={{ display: 'flex', alignItems: 'center', gap: '8px', overflowX: 'auto', marginBottom: '14px' }}>
+      <div
+        className="no-scrollbar"
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: '7px',
+          overflowX: 'auto',
+          paddingBottom: '2px',
+          marginBottom: '12px',
+          WebkitOverflowScrolling: 'touch',
+        }}
+      >
         {(['All', 'Important', 'Updates', 'Circulars'] as const).map((pill) => {
           const isActive = activePill === pill;
           return (
@@ -222,7 +269,7 @@ export default function MobileAnnouncements() {
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
-                gap: '6px',
+                gap: '5px',
                 padding: '6px 12px',
                 borderRadius: '999px',
                 fontSize: '12px',
@@ -230,14 +277,17 @@ export default function MobileAnnouncements() {
                 border: isActive ? '1px solid #7B1113' : '1px solid #E2E8F0',
                 background: isActive ? '#7B1113' : '#FFFFFF',
                 color: isActive ? '#FFFFFF' : '#475569',
+                boxShadow: isActive ? '0 2px 8px rgba(123, 17, 19, 0.22)' : '0 1px 2px rgba(15, 23, 42, 0.03)',
                 cursor: 'pointer',
                 whiteSpace: 'nowrap',
+                flexShrink: 0,
+                transition: 'all 0.15s ease',
               }}
             >
               <span>{pill}</span>
               <span
                 style={{
-                  fontSize: '11px',
+                  fontSize: '10.5px',
                   fontWeight: 700,
                   padding: '0 6px',
                   borderRadius: '999px',
@@ -255,7 +305,7 @@ export default function MobileAnnouncements() {
       {/* Announcements Feed */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
         {loading ? (
-          <div style={{ textAlign: 'center', padding: '40px 16px', color: '#64748B', fontSize: '13px' }}>
+          <div style={{ textAlign: 'center', padding: '40px 16px', color: '#64748B', fontSize: '13px', background: '#FFFFFF', borderRadius: '14px', border: '1px solid #E2E8F0' }}>
             Loading announcements...
           </div>
         ) : filtered.length === 0 ? (
@@ -265,27 +315,38 @@ export default function MobileAnnouncements() {
         ) : (
           filtered.map((item) => {
             const isExpanded = Boolean(expandedIds[item.id]);
-            const isLong = item.message.length > 170;
-            const displayText = isExpanded || !isLong ? item.message : `${item.message.slice(0, 170).trim()}...`;
+            const isLong = item.message.length > 165;
+            const displayText = isExpanded || !isLong ? item.message : `${item.message.slice(0, 165).trim()}...`;
             const bullets = Array.isArray(item.key_details) ? item.key_details.filter(Boolean) : [];
+            const isLogoImg = Boolean(
+              item.image_url &&
+                (item.image_url.includes('atharva_university_logo') || item.image_url.includes('iibc_logo'))
+            );
 
             return (
               <article
                 key={item.id}
                 style={{
-                  background: '#FFFFFF',
-                  border: '1px solid #E2E8F0',
+                  background: item.is_important
+                    ? 'linear-gradient(180deg, #FFFDFD 0%, #FFFFFF 100%)'
+                    : '#FFFFFF',
+                  border: item.is_important ? '1px solid #FECDD3' : '1px solid #E2E8F0',
+                  borderLeft: item.is_important ? '3.5px solid #7B1113' : '1px solid #E2E8F0',
                   borderRadius: '16px',
                   padding: '14px',
-                  boxShadow: '0 2px 8px rgba(15, 23, 42, 0.04)',
+                  boxShadow: item.is_important
+                    ? '0 4px 14px rgba(123, 17, 19, 0.06)'
+                    : '0 2px 10px rgba(15, 23, 42, 0.04)',
                   display: 'flex',
                   flexDirection: 'column',
                   gap: '10px',
+                  minWidth: 0,
+                  overflowWrap: 'anywhere',
                 }}
               >
                 {/* Top Header: Publisher Info + Important + Rounded-Square 3-Dot & Thumbs Up Below */}
-                <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '10px' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+                <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '8px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0, flex: 1 }}>
                     <div
                       style={{
                         width: '38px',
@@ -316,39 +377,41 @@ export default function MobileAnnouncements() {
                         </svg>
                       )}
                     </div>
-                    <div style={{ minWidth: 0 }}>
-                      <div style={{ fontSize: '14px', fontWeight: 700, color: '#0F172A' }}>
+                    <div style={{ minWidth: 0, flex: 1 }}>
+                      <div style={{ fontSize: '13.5px', fontWeight: 700, color: '#0F172A', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                         {item.sender_name && item.sender_name !== 'IIBC Administration'
                           ? item.sender_name
                           : 'Sudhakar Jadhav'}
                       </div>
-                      <div style={{ fontSize: '11.5px', display: 'flex', alignItems: 'center', gap: '5px', marginTop: '1px' }}>
+                      <div style={{ fontSize: '11px', display: 'flex', alignItems: 'center', gap: '5px', marginTop: '1px' }}>
                         <span style={{ color: '#2563EB', fontWeight: 700 }}>{item.created_by_role || 'TPO'}</span>
                         <span style={{ color: '#CBD5E1' }}>|</span>
-                        <span style={{ color: '#64748B', fontWeight: 500 }}>{item.sender_department || 'Industry'}</span>
+                        <span style={{ color: '#64748B', fontWeight: 500, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                          {item.sender_department || 'Industry'}
+                        </span>
                       </div>
                     </div>
                   </div>
 
                   {/* Right Action Stack: Important + 3-Dot, with Thumbs Up directly below 3-Dot */}
-                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '6px', flexShrink: 0 }} onClick={(e) => e.stopPropagation()}>
+                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '5px', flexShrink: 0 }} onClick={(e) => e.stopPropagation()}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                       {item.is_important && (
                         <span
                           style={{
                             display: 'inline-flex',
                             alignItems: 'center',
-                            gap: '4px',
-                            fontSize: '11px',
+                            gap: '3px',
+                            fontSize: '10.5px',
                             fontWeight: 700,
                             color: '#DC2626',
                             background: '#FEE2E2',
                             border: '1px solid #FECACA',
-                            padding: '3px 9px',
+                            padding: '3px 8px',
                             borderRadius: '999px',
                           }}
                         >
-                          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4">
+                          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4">
                             <path d="M12 17v5" />
                             <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" />
                           </svg>
@@ -432,6 +495,7 @@ export default function MobileAnnouncements() {
                         alignItems: 'center',
                         justifyContent: 'center',
                         cursor: 'pointer',
+                        transition: 'all 0.15s ease',
                       }}
                     >
                       <svg
@@ -453,10 +517,10 @@ export default function MobileAnnouncements() {
 
                 {/* Title & Description */}
                 <div>
-                  <h3 style={{ margin: '0 0 6px', fontSize: '15px', fontWeight: 800, color: '#0F172A', lineHeight: 1.3 }}>
+                  <h3 style={{ margin: '0 0 5px', fontSize: '15px', fontWeight: 800, color: '#0F172A', lineHeight: 1.32 }}>
                     {item.title}
                   </h3>
-                  <p style={{ margin: 0, fontSize: '13px', color: '#334155', lineHeight: 1.5, whiteSpace: 'pre-wrap' }}>
+                  <p style={{ margin: 0, fontSize: '13px', color: '#334155', lineHeight: 1.55, whiteSpace: 'pre-wrap' }}>
                     {displayText}{' '}
                     {isLong && (
                       <button
@@ -472,31 +536,64 @@ export default function MobileAnnouncements() {
 
                 {/* Expanded Key Details */}
                 {isExpanded && bullets.length > 0 && (
-                  <ul style={{ margin: '2px 0 0', paddingLeft: '18px', fontSize: '12.5px', color: '#334155', lineHeight: 1.5, display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                    {bullets.map((b, idx) => (
-                      <li key={idx}>{b}</li>
-                    ))}
-                  </ul>
+                  <div style={{ background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: '10px', padding: '10px 12px' }}>
+                    <div style={{ fontSize: '12px', fontWeight: 800, color: '#0F172A', marginBottom: '6px' }}>Key Details:</div>
+                    <ul style={{ margin: 0, paddingLeft: '16px', fontSize: '12.5px', color: '#334155', lineHeight: 1.5, display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                      {bullets.map((b, idx) => (
+                        <li key={idx}>{b}</li>
+                      ))}
+                    </ul>
+                  </div>
                 )}
 
-                {/* Attached Image */}
+                {/* Attached Image (Clean Responsive Framing) */}
                 {item.image_url && (
-                  <div style={{ borderRadius: '12px', overflow: 'hidden', border: '1px solid #E2E8F0', background: '#F8FAFC' }}>
+                  <div
+                    style={{
+                      borderRadius: '12px',
+                      overflow: 'hidden',
+                      border: '1px solid #E2E8F0',
+                      background: isLogoImg ? '#F8FAFC' : '#0F172A',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      padding: isLogoImg ? '10px' : 0,
+                    }}
+                  >
                     <img
                       src={item.image_url}
                       alt={item.title}
-                      style={{ width: '100%', maxHeight: '180px', objectFit: 'cover', display: 'block' }}
+                      style={{
+                        width: '100%',
+                        maxHeight: isLogoImg ? '120px' : '180px',
+                        objectFit: isLogoImg ? 'contain' : 'cover',
+                        display: 'block',
+                      }}
                     />
                   </div>
                 )}
 
                 {/* Attachment Card */}
                 {item.attachment_name && (
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: '10px', padding: '9px 11px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '9px', minWidth: 0 }}>
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7B1113" strokeWidth="2.2" style={{ flexShrink: 0 }}>
-                        <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" />
-                      </svg>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: '12px', padding: '10px 12px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+                      <div
+                        style={{
+                          width: '32px',
+                          height: '32px',
+                          borderRadius: '8px',
+                          background: '#DC2626',
+                          color: '#FFFFFF',
+                          fontSize: '9.5px',
+                          fontWeight: 800,
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          flexShrink: 0,
+                        }}
+                      >
+                        {(item.attachment_name.split('.').pop() || 'PDF').toUpperCase().slice(0, 4)}
+                      </div>
                       <div style={{ minWidth: 0 }}>
                         <div style={{ fontSize: '12.5px', fontWeight: 700, color: '#0F172A', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                           {item.attachment_name}
@@ -536,8 +633,8 @@ export default function MobileAnnouncements() {
                 )}
 
                 {/* Bottom Row: Published Date/Time (Left) + Deadline (Right) */}
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap', paddingTop: '4px', borderTop: '1px solid #F1F5F9' }}>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '11px', color: '#64748B' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap', paddingTop: '6px', borderTop: '1px solid #F1F5F9' }}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '11px', color: '#64748B', fontWeight: 500 }}>
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                       <circle cx="12" cy="12" r="10" />
                       <polyline points="12 6 12 12 16 14" />
