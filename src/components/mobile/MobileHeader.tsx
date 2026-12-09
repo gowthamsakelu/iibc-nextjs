@@ -126,15 +126,13 @@ export default function MobileHeader({
           </a>
         )}
 
-        {/* Notification Bell Icon with Red Dot (Matching Reference Image) */}
-        <button
-          type="button"
+        {/* Notification Bell Icon -> Announcements Page */}
+        <a
+          href="/announcements"
           className="btn-icon-header"
-          onClick={() =>
-            (window as unknown as { openAnnouncementsPanel?: (compose?: boolean) => void }).openAnnouncementsPanel?.(false)
-          }
           title="Announcements"
           aria-label="Announcements"
+          style={{ textDecoration: 'none' }}
         >
           <svg
             width="20"
@@ -150,7 +148,7 @@ export default function MobileHeader({
             <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
           </svg>
           <span className="header-notification-dot"></span>
-        </button>
+        </a>
 
         {/* User Avatar Circle */}
         <div
