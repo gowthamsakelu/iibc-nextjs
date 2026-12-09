@@ -395,6 +395,82 @@ export async function POST(req: NextRequest) {
       ]
     );
 
+    await client.query(
+      `CREATE TABLE IF NOT EXISTS funded_project_items (
+        id SERIAL PRIMARY KEY,
+        project_id INT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+        item_number VARCHAR(50) NOT NULL,
+        item_name VARCHAR(255) NOT NULL,
+        item_use TEXT NOT NULL,
+        price NUMERIC(14,2) NOT NULL DEFAULT 0,
+        note TEXT,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      )`
+    );
+
+    await client.query(
+      `CREATE TABLE IF NOT EXISTS funded_project_item_files (
+        id SERIAL PRIMARY KEY,
+        item_id INT NOT NULL REFERENCES funded_project_items(id) ON DELETE CASCADE,
+        project_id INT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+        file_name VARCHAR(255) NOT NULL,
+        mime_type VARCHAR(120),
+        file_size BIGINT,
+        file_data TEXT,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      )`
+    );
+
+    let fundedItems: Array<{
+      item_number?: string;
+      item_name?: string;
+      item_use?: string;
+      price?: number;
+      note?: string;
+    }> = [];
+    try {
+      const parsedItems = JSON.parse(String(formData.get('funded_items_json') || '[]'));
+      if (Array.isArray(parsedItems)) fundedItems = parsedItems;
+    } catch {
+      fundedItems = [];
+    }
+
+    for (let idx = 0; idx < fundedItems.length; idx++) {
+      const it = fundedItems[idx];
+      const itemNumber = String(it?.item_number || idx + 1).trim();
+      const itemName = String(it?.item_name || '').trim();
+      const itemUse = String(it?.item_use || '').trim();
+      const itemPrice = Number(it?.price || 0);
+      const itemNote = String(it?.note || '').trim() || null;
+      if (!itemName || !itemUse || !Number.isFinite(itemPrice) || itemPrice <= 0) continue;
+
+      const insertedItem = await client.query<{ id: number }>(
+        `INSERT INTO funded_project_items (project_id, item_number, item_name, item_use, price, note)
+         VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
+        [projectId, itemNumber.slice(0, 50), itemName.slice(0, 255), itemUse, itemPrice, itemNote]
+      );
+      const itemId = insertedItem.rows[0].id;
+
+      const uploadedFiles = formData.getAll(`item_${idx}_files`);
+      for (const entry of uploadedFiles) {
+        if (entry instanceof File && entry.size > 0) {
+          const buf = Buffer.from(await entry.arrayBuffer());
+          await client.query(
+            `INSERT INTO funded_project_item_files (item_id, project_id, file_name, mime_type, file_size, file_data)
+             VALUES ($1, $2, $3, $4, $5, $6)`,
+            [
+              itemId,
+              projectId,
+              entry.name.slice(0, 255),
+              entry.type || 'application/octet-stream',
+              entry.size,
+              buf.toString('base64'),
+            ]
+          );
+        }
+      }
+    }
+
     return { projectId, regRef };
   });
 

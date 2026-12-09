@@ -134,6 +134,27 @@ export default function FundedProjectRegistrationPage() {
   const [purchaseUrl, setPurchaseUrl] = useState('');
   const [invoiceFile, setInvoiceFile] = useState<File | null>(null);
 
+  // Itemized funding usage table + Add Item popup
+  const [fundedItems, setFundedItems] = useState<
+    Array<{
+      id: string;
+      item_number: string;
+      item_name: string;
+      item_use: string;
+      price: string;
+      note: string;
+      files: File[];
+    }>
+  >([]);
+  const [itemModalOpen, setItemModalOpen] = useState(false);
+  const [itemNumber, setItemNumber] = useState('1');
+  const [itemName, setItemName] = useState('');
+  const [itemUse, setItemUse] = useState('');
+  const [itemPrice, setItemPrice] = useState('');
+  const [itemNote, setItemNote] = useState('');
+  const [itemFiles, setItemFiles] = useState<File[]>([]);
+  const [itemModalError, setItemModalError] = useState('');
+
   // Mentors popup state
   const [mentors, setMentors] = useState<MentorOption[]>([]);
   const [mentorModalOpen, setMentorModalOpen] = useState(false);
@@ -147,6 +168,43 @@ export default function FundedProjectRegistrationPage() {
 
   const pitchInputRef = useRef<HTMLInputElement | null>(null);
   const invoiceInputRef = useRef<HTMLInputElement | null>(null);
+  const itemFilesInputRef = useRef<HTMLInputElement | null>(null);
+
+  const openAddItemModal = () => {
+    setItemNumber(String(fundedItems.length + 1));
+    setItemName('');
+    setItemUse('');
+    setItemPrice('');
+    setItemNote('');
+    setItemFiles([]);
+    setItemModalError('');
+    setItemModalOpen(true);
+  };
+
+  const handleSaveItemToTable = () => {
+    setItemModalError('');
+    const num = itemNumber.trim();
+    const nm = itemName.trim();
+    const useTxt = itemUse.trim();
+    const priceNum = Number(itemPrice);
+    if (!num || !nm || !useTxt || !Number.isFinite(priceNum) || priceNum <= 0) {
+      setItemModalError('Please enter Item Number, Name, Use, and a valid Price.');
+      return;
+    }
+    setFundedItems((prev) => [
+      ...prev,
+      {
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        item_number: num,
+        item_name: nm,
+        item_use: useTxt,
+        price: String(priceNum),
+        note: itemNote.trim(),
+        files: itemFiles,
+      },
+    ]);
+    setItemModalOpen(false);
+  };
 
   const isDisbursed = fundingStatus === 'Funding Disbursed';
 
@@ -288,6 +346,24 @@ export default function FundedProjectRegistrationPage() {
         fd.append('purchase_url', purchaseUrl.trim());
         if (invoiceFile) fd.append('invoice', invoiceFile);
       }
+
+      fd.append(
+        'funded_items_json',
+        JSON.stringify(
+          fundedItems.map((it) => ({
+            item_number: it.item_number,
+            item_name: it.item_name,
+            item_use: it.item_use,
+            price: Number(it.price || 0),
+            note: it.note,
+          }))
+        )
+      );
+      fundedItems.forEach((it, idx) => {
+        it.files.forEach((file) => {
+          fd.append(`item_${idx}_files`, file);
+        });
+      });
 
       const res = await fetch('/api/funded-project-registration', {
         method: 'POST',
@@ -1219,6 +1295,108 @@ export default function FundedProjectRegistrationPage() {
                 </div>
               </div>
             )}
+
+            {/* Itemized Expenses / Purchases Table + Add Button */}
+            <div style={{ borderTop: '1px solid #FECDD3', paddingTop: '14px', marginTop: '14px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', marginBottom: '10px', flexWrap: 'wrap' }}>
+                <div>
+                  <div style={{ fontSize: '13px', fontWeight: 800, color: '#0F172A' }}>
+                    Itemized Funding Usage &amp; Invoices
+                  </div>
+                  <div style={{ fontSize: '11.5px', color: '#64748B' }}>
+                    Add items purchased using the grant along with multiple PDF invoices or images
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={openAddItemModal}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    background: '#7B1113',
+                    color: '#FFFFFF',
+                    border: 'none',
+                    borderRadius: '9px',
+                    padding: '7px 14px',
+                    fontSize: '12.5px',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+                    <line x1="12" y1="5" x2="12" y2="19" />
+                    <line x1="5" y1="12" x2="19" y2="12" />
+                  </svg>
+                  <span>Add</span>
+                </button>
+              </div>
+
+              <div style={{ overflowX: 'auto', border: '1px solid #E2E8F0', borderRadius: '10px', background: '#FFFFFF' }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px', textAlign: 'left', minWidth: '580px' }}>
+                  <thead>
+                    <tr style={{ background: '#F8FAFC', borderBottom: '1px solid #E2E8F0', color: '#475569', fontWeight: 700 }}>
+                      <th style={{ padding: '9px 10px' }}>Item No.</th>
+                      <th style={{ padding: '9px 10px' }}>Name</th>
+                      <th style={{ padding: '9px 10px' }}>Use</th>
+                      <th style={{ padding: '9px 10px' }}>Price (₹)</th>
+                      <th style={{ padding: '9px 10px' }}>PDF / Images</th>
+                      <th style={{ padding: '9px 10px' }}>Note</th>
+                      <th style={{ padding: '9px 10px', textAlign: 'right' }}>Action</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {fundedItems.length === 0 ? (
+                      <tr>
+                        <td colSpan={7} style={{ padding: '18px 12px', textAlign: 'center', color: '#94A3B8' }}>
+                          No items added yet. Click <strong>+ Add</strong> to add an item and upload PDF invoices/images.
+                        </td>
+                      </tr>
+                    ) : (
+                      fundedItems.map((it) => (
+                        <tr key={it.id} style={{ borderBottom: '1px solid #F1F5F9', color: '#0F172A' }}>
+                          <td style={{ padding: '9px 10px', fontWeight: 700 }}>{it.item_number}</td>
+                          <td style={{ padding: '9px 10px', fontWeight: 700 }}>{it.item_name}</td>
+                          <td style={{ padding: '9px 10px', color: '#475569' }}>{it.item_use}</td>
+                          <td style={{ padding: '9px 10px', fontWeight: 700 }}>₹{Number(it.price).toLocaleString('en-IN')}</td>
+                          <td style={{ padding: '9px 10px' }}>
+                            {it.files.length === 0 ? (
+                              <span style={{ color: '#94A3B8' }}>—</span>
+                            ) : (
+                              <span style={{ display: 'inline-block', background: '#FDF2F2', color: '#7B1113', border: '1px solid #FECDD3', borderRadius: '6px', padding: '2px 7px', fontSize: '11px', fontWeight: 700 }}>
+                                {it.files.length} {it.files.length === 1 ? 'file' : 'files'}
+                              </span>
+                            )}
+                          </td>
+                          <td style={{ padding: '9px 10px', color: '#475569', maxWidth: '160px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            {it.note || '—'}
+                          </td>
+                          <td style={{ padding: '9px 10px', textAlign: 'right' }}>
+                            <button
+                              type="button"
+                              onClick={() => setFundedItems((prev) => prev.filter((x) => x.id !== it.id))}
+                              style={{ border: '1px solid #FECACA', background: '#FEF2F2', color: '#DC2626', borderRadius: '6px', padding: '3px 8px', fontSize: '11px', fontWeight: 700, cursor: 'pointer' }}
+                            >
+                              Remove
+                            </button>
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                  {fundedItems.length > 0 && (
+                    <tfoot>
+                      <tr style={{ background: '#F8FAFC', borderTop: '1px solid #E2E8F0', fontWeight: 800, color: '#0F172A' }}>
+                        <td colSpan={3} style={{ padding: '9px 10px' }}>Total Itemized Spend</td>
+                        <td colSpan={4} style={{ padding: '9px 10px', color: '#7B1113' }}>
+                          ₹{fundedItems.reduce((sum, x) => sum + Number(x.price || 0), 0).toLocaleString('en-IN')}
+                        </td>
+                      </tr>
+                    </tfoot>
+                  )}
+                </table>
+              </div>
+            </div>
           </div>
 
           <button
@@ -1426,6 +1604,207 @@ export default function FundedProjectRegistrationPage() {
                   No matching faculty mentor found.
                 </div>
               )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Small Popup Modal: Add Funded Item */}
+      {itemModalOpen && (
+        <div
+          onClick={() => setItemModalOpen(false)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 1400,
+            background: 'rgba(15, 23, 42, 0.5)',
+            backdropFilter: 'blur(3px)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '16px',
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              width: '100%',
+              maxWidth: '480px',
+              maxHeight: '90vh',
+              background: '#FFFFFF',
+              borderRadius: '16px',
+              border: '1px solid #E2E8F0',
+              boxShadow: '0 20px 50px rgba(15, 23, 42, 0.22)',
+              display: 'flex',
+              flexDirection: 'column',
+              overflow: 'hidden',
+            }}
+          >
+            <div style={{ padding: '14px 18px', borderBottom: '1px solid #E2E8F0', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <div>
+                <h3 style={{ margin: 0, fontSize: '15.5px', fontWeight: 800, color: '#0F172A' }}>Add Purchased Item</h3>
+                <p style={{ margin: '2px 0 0', fontSize: '11.5px', color: '#64748B' }}>Enter item details and upload multiple PDF invoices or images</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setItemModalOpen(false)}
+                style={{ width: '28px', height: '28px', borderRadius: '50%', border: 'none', background: '#F1F5F9', color: '#475569', fontSize: '16px', fontWeight: 700, cursor: 'pointer' }}
+              >
+                ×
+              </button>
+            </div>
+
+            <div style={{ padding: '16px 18px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '11px' }}>
+              {itemModalError && (
+                <div style={{ padding: '8px 11px', borderRadius: '8px', background: '#FEF2F2', border: '1px solid #FECACA', color: '#B91C1C', fontSize: '12px', fontWeight: 600 }}>
+                  {itemModalError}
+                </div>
+              )}
+
+              <div style={{ display: 'grid', gridTemplateColumns: '110px 1fr', gap: '10px' }}>
+                <div>
+                  <label style={labelStyle}>Item Number *</label>
+                  <input
+                    type="text"
+                    value={itemNumber}
+                    onChange={(e) => setItemNumber(e.target.value)}
+                    placeholder="e.g. 1"
+                    style={inputStyle}
+                  />
+                </div>
+                <div>
+                  <label style={labelStyle}>Item Name *</label>
+                  <input
+                    type="text"
+                    value={itemName}
+                    onChange={(e) => setItemName(e.target.value)}
+                    placeholder="e.g. Raspberry Pi 5 / Sensors"
+                    style={inputStyle}
+                  />
+                </div>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 140px', gap: '10px' }}>
+                <div>
+                  <label style={labelStyle}>Use / Purpose *</label>
+                  <input
+                    type="text"
+                    value={itemUse}
+                    onChange={(e) => setItemUse(e.target.value)}
+                    placeholder="e.g. Edge AI prototype controller"
+                    style={inputStyle}
+                  />
+                </div>
+                <div>
+                  <label style={labelStyle}>Price (₹) *</label>
+                  <input
+                    type="number"
+                    min={1}
+                    step="any"
+                    value={itemPrice}
+                    onChange={(e) => setItemPrice(e.target.value)}
+                    placeholder="e.g. 6500"
+                    style={inputStyle}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label style={labelStyle}>PDF Invoice / Images (Multiple Allowed)</label>
+                <div
+                  onClick={() => itemFilesInputRef.current?.click()}
+                  style={{
+                    border: '1.5px dashed #CBD5E1',
+                    borderRadius: '10px',
+                    padding: '10px 12px',
+                    background: '#F8FAFC',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    fontSize: '12px',
+                  }}
+                >
+                  <span style={{ color: '#475569', fontWeight: 600 }}>
+                    Tap to select multiple PDFs or images
+                  </span>
+                  <span style={{ color: '#7B1113', fontWeight: 700 }}>+ Browse</span>
+                  <input
+                    ref={itemFilesInputRef}
+                    type="file"
+                    multiple
+                    accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/*"
+                    style={{ display: 'none' }}
+                    onChange={(e) => {
+                      const picked = Array.from(e.target.files || []);
+                      if (picked.length > 0) {
+                        setItemFiles((prev) => [...prev, ...picked]);
+                      }
+                      e.target.value = '';
+                    }}
+                  />
+                </div>
+
+                {itemFiles.length > 0 && (
+                  <div style={{ marginTop: '8px', display: 'flex', flexDirection: 'column', gap: '5px' }}>
+                    {itemFiles.map((f, fIdx) => (
+                      <div
+                        key={`${f.name}-${fIdx}`}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: '8px',
+                          background: '#FFFFFF',
+                          border: '1px solid #E2E8F0',
+                          borderRadius: '8px',
+                          padding: '6px 10px',
+                          fontSize: '11.5px',
+                        }}
+                      >
+                        <span style={{ color: '#0F172A', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          {f.name} ({(f.size / 1024).toFixed(0)} KB)
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setItemFiles((prev) => prev.filter((_, i) => i !== fIdx))}
+                          style={{ border: 'none', background: 'transparent', color: '#DC2626', fontWeight: 800, cursor: 'pointer', fontSize: '14px', lineHeight: 1 }}
+                        >
+                          ×
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div>
+                <label style={labelStyle}>Note (Optional)</label>
+                <textarea
+                  rows={2}
+                  value={itemNote}
+                  onChange={(e) => setItemNote(e.target.value)}
+                  placeholder="Any remarks, bill reference, or warranty note..."
+                  style={{ ...inputStyle, resize: 'vertical' }}
+                />
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '4px' }}>
+                <button
+                  type="button"
+                  onClick={() => setItemModalOpen(false)}
+                  style={{ padding: '8px 14px', borderRadius: '8px', border: '1px solid #CBD5E1', background: '#FFFFFF', color: '#334155', fontSize: '12.5px', fontWeight: 700, cursor: 'pointer' }}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSaveItemToTable}
+                  style={{ padding: '8px 16px', borderRadius: '8px', border: 'none', background: '#7B1113', color: '#FFFFFF', fontSize: '12.5px', fontWeight: 700, cursor: 'pointer' }}
+                >
+                  Add Item
+                </button>
+              </div>
             </div>
           </div>
         </div>
