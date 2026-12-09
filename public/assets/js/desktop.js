@@ -1045,6 +1045,11 @@
                 if (!data.success || !data.project) return;
 
                 this.activeProjectData = data.project;
+                if (typeof window !== 'undefined' && this.activeProjectData) {
+                    window.dispatchEvent(new CustomEvent('iibc:active-project-changed', {
+                        detail: { id: Number(this.activeProjectData.id), title: this.activeProjectData.title || '' }
+                    }));
+                }
                 this.activeCriteria = data.criteria || [];
                 this.activeUpdates = data.updates || [];
                 this.activeTeam = data.team || [];

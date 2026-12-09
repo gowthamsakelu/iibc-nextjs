@@ -288,6 +288,39 @@ export default function FundHandlingPanel({
   projectTitle?: string;
   isAdminUser?: boolean;
 }) {
+  const [activeProjectId, setActiveProjectId] = useState<number>(projectId || 0);
+  const [activeProjectTitle, setActiveProjectTitle] = useState<string | undefined>(projectTitle);
+
+  useEffect(() => {
+    if (projectId) {
+      setActiveProjectId(projectId);
+    }
+    if (projectTitle) {
+      setActiveProjectTitle(projectTitle);
+    }
+  }, [projectId, projectTitle]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const win = window as unknown as { currentProject?: { id?: number; title?: string } };
+    if (!projectId && win.currentProject?.id) {
+      setActiveProjectId(Number(win.currentProject.id));
+      if (win.currentProject.title) setActiveProjectTitle(win.currentProject.title);
+    }
+    const onActiveProjectChanged = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ id?: number; title?: string }>).detail;
+      if (detail?.id) {
+        setActiveProjectId(Number(detail.id));
+        setActiveProjectTitle(detail.title || '');
+        setExpandedKey(null);
+      }
+    };
+    window.addEventListener('iibc:active-project-changed', onActiveProjectChanged);
+    return () => {
+      window.removeEventListener('iibc:active-project-changed', onActiveProjectChanged);
+    };
+  }, [projectId]);
+
   const [data, setData] = useState<FundHandlingData | null>(null);
   const [loading, setLoading] = useState(false);
   const [expandedKey, setExpandedKey] = useState<string | null>(null);
@@ -326,10 +359,10 @@ export default function FundHandlingPanel({
   const [disbProof, setDisbProof] = useState<File | null>(null);
 
   const loadData = useCallback(async () => {
-    if (!projectId) return;
+    if (!activeProjectId) return;
     setLoading(true);
     try {
-      const res = await fetch(`/api/projects/${projectId}/fund-handling`, { cache: 'no-store' });
+      const res = await fetch(`/api/projects/${activeProjectId}/fund-handling`, { cache: 'no-store' });
       const json = await res.json();
       if (json?.success) setData(json);
     } catch {
@@ -337,7 +370,7 @@ export default function FundHandlingPanel({
     } finally {
       setLoading(false);
     }
-  }, [projectId]);
+  }, [activeProjectId]);
 
   useEffect(() => {
     loadData();
@@ -347,7 +380,7 @@ export default function FundHandlingPanel({
     setFormError('');
     setSubmitting(true);
     try {
-      const res = await fetch(`/api/projects/${projectId}/fund-handling`, { method: 'POST', body: fd });
+      const res = await fetch(`/api/projects/${activeProjectId}/fund-handling`, { method: 'POST', body: fd });
       const json = await res.json().catch(() => ({}));
       if (!res.ok || !json.success) {
         setFormError(json.error || 'Could not save entry. Please check your inputs.');
@@ -407,7 +440,7 @@ export default function FundHandlingPanel({
       subtitle: `${String(d.payment_method || 'Bank Transfer')} • UTR: ${String(d.transaction_id || '—')}`,
       amount: Number(d.disbursed_amount || 0),
       status: 'Received',
-      proofUrl: d.proof_name ? `/api/projects/${projectId}/fund-handling/documents/${d.id}?source=disbursement` : null,
+      proofUrl: d.proof_name ? `/api/projects/${activeProjectId}/fund-handling/documents/${d.id}?source=disbursement` : null,
       proofName: d.proof_name ? String(d.proof_name) : null,
       remarks: d.remarks ? String(d.remarks) : null,
       rawId: Number(d.id),
@@ -700,7 +733,7 @@ export default function FundHandlingPanel({
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
                 <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 800, color: '#0F172A' }}>
                   {modalMode === 'request'
-                    ? `Request Funds${projectTitle ? ` — ${projectTitle}` : ''}`
+                    ? `Request Funds${activeProjectTitle ? ` — ${activeProjectTitle}` : ''}`
                     : modalMode === 'expense'
                       ? 'Add Expense'
                       : 'Record Fund Transfer'}

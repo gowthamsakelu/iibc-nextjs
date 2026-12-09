@@ -1310,6 +1310,11 @@ async function openProjectDetails(projectId, initialTab = 'tab-overview') {
 
         currentProject = data.project;
         window.currentProject = currentProject;
+        if (typeof window !== 'undefined' && currentProject) {
+            window.dispatchEvent(new CustomEvent('iibc:active-project-changed', {
+                detail: { id: Number(currentProject.id), title: currentProject.title || '' }
+            }));
+        }
         currentProjectCriteria = data.criteria || [];
         currentProjectUpdates = data.updates || [];
         currentProjectTeam = data.team || [];

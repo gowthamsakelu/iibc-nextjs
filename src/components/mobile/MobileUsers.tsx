@@ -255,6 +255,24 @@ export default function MobileUsers({ initialUsers, counts }: MobileUsersProps) 
   const [addAvatarBase64, setAddAvatarBase64] = useState('');
   const [showAddPassword, setShowAddPassword] = useState(false);
   const [isCreatingUser, setIsCreatingUser] = useState(false);
+  const [departments, setDepartments] = useState<string[]>([]);
+
+  useEffect(() => {
+    let mounted = true;
+    fetch('/api/departments')
+      .then((res) => res.json())
+      .then((d) => {
+        if (!mounted) return;
+        const list = Array.isArray(d?.departments) ? d.departments : [];
+        setDepartments(list.filter((x: unknown): x is string => typeof x === 'string' && x.trim().length > 0));
+      })
+      .catch(() => {
+        if (mounted) setDepartments([]);
+      });
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   // User details & permissions sheet state
   const [isDetailsSheetOpen, setIsDetailsSheetOpen] = useState(false);
@@ -414,6 +432,11 @@ export default function MobileUsers({ initialUsers, counts }: MobileUsersProps) 
     const form = e.currentTarget;
     const formData = new FormData(form);
     const payload = Object.fromEntries(formData.entries()) as Record<string, unknown>;
+    const emailVal = String(payload.email ?? '').trim();
+    if (!/\.(org|edu\.in|in)$/i.test(emailVal)) {
+      alert('Only official emails are allowed (.org, .edu.in, .in). Personal emails are not accepted.');
+      return;
+    }
     if (addAvatarBase64) {
       payload.avatar_img = addAvatarBase64;
     }
@@ -1288,24 +1311,26 @@ export default function MobileUsers({ initialUsers, counts }: MobileUsersProps) 
             </div>
           </div>
 
-          {/* Access Row */}
+          {/* Department Row */}
           <div className="add-user-row">
-            <div className="add-user-row-label">Access</div>
+            <div className="add-user-row-label">Department</div>
             <div className="add-user-row-control">
               <select
-                name="role"
+                name="department"
                 className="add-user-input add-user-select"
                 defaultValue=""
                 required
               >
                 <option value="" disabled>
-                  Select Some Options
+                  Select Department
                 </option>
-                <option value="Admin">Admin</option>
-                <option value="Faculty">Faculty</option>
-                <option value="Student">Student</option>
-                <option value="Staff">Staff</option>
+                {departments.map((dept) => (
+                  <option key={dept} value={dept}>
+                    {dept}
+                  </option>
+                ))}
               </select>
+              <input type="hidden" name="role" value="Student" />
             </div>
           </div>
 
@@ -1317,7 +1342,7 @@ export default function MobileUsers({ initialUsers, counts }: MobileUsersProps) 
                 type="tel"
                 name="phone"
                 className="add-user-input"
-                placeholder="Mobile Number"
+                placeholder="+91 7466508509"
               />
             </div>
           </div>
@@ -1331,7 +1356,7 @@ export default function MobileUsers({ initialUsers, counts }: MobileUsersProps) 
                 id="addUserEmailInput"
                 name="email"
                 className="add-user-input"
-                placeholder="Email (e.g. name@iibc.edu)"
+                placeholder="name@college.edu.in"
                 onFocus={() => {
                   setTimeout(() => {
                     document
