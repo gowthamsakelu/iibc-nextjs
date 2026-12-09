@@ -9,6 +9,8 @@ interface AnnouncementItem {
   is_important: boolean;
   is_confidential: boolean;
   status: string;
+  target_group?: string;
+  sender_name?: string;
   sender_avatar?: string | null;
   is_super_sender?: boolean;
   approved_at: string | null;
@@ -653,154 +655,132 @@ export default function AnnouncementsPanel() {
             items.map((item) => {
               const isPending = item.status === 'Pending Approval';
               const avatarSrc = item.sender_avatar || '/assets/images/iibc_logo.png';
+              const publisherName = item.sender_name || 'IIBC Admin';
               return (
                 <article
                   key={item.id}
                   style={{
+                    background: '#FFFFFF',
+                    border: '1px solid #E2E8F0',
+                    borderRadius: '14px',
+                    padding: '12px 14px',
+                    boxShadow: '0 1px 3px rgba(15, 23, 42, 0.04)',
                     display: 'flex',
-                    alignItems: 'flex-end',
-                    gap: '10px',
+                    alignItems: 'flex-start',
+                    gap: '12px',
                     width: '100%',
+                    boxSizing: 'border-box',
                   }}
                 >
-                  {/* Left Side: Sender's Circular Photo (Instagram Chat Style) */}
+                  {/* Left Square Box: Publisher Photo (Matching Project Card Avatar) */}
                   <div
                     style={{
-                      width: '38px',
-                      height: '38px',
-                      borderRadius: '50%',
-                      padding: item.is_super_sender ? '2px' : '0',
-                      background: item.is_super_sender
-                        ? 'linear-gradient(135deg, #D4AF37 0%, #FDE047 50%, #B8860B 100%)'
-                        : '#E2E8F0',
+                      width: '42px',
+                      height: '42px',
+                      borderRadius: '11px',
+                      background: '#F1F5F9',
+                      border: '1px solid #E2E8F0',
+                      overflow: 'hidden',
                       flexShrink: 0,
-                      marginBottom: '20px',
-                      boxShadow: item.is_super_sender
-                        ? '0 2px 8px rgba(212, 175, 55, 0.3)'
-                        : '0 1px 2px rgba(15, 23, 42, 0.08)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
                     }}
                   >
                     <img
                       src={avatarSrc}
-                      alt="Official sender"
+                      alt={publisherName}
                       style={{
                         width: '100%',
                         height: '100%',
-                        borderRadius: '50%',
                         objectFit: 'cover',
                         display: 'block',
-                        background: '#FFFFFF',
-                        border: '1.5px solid #FFFFFF',
-                        boxSizing: 'border-box',
                       }}
                     />
                   </div>
 
-                  {/* Right Side: Instagram-style Message Bubble + Date/Timing Below */}
-                  <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: '5px' }}>
-                    <div
-                      style={{
-                        background: '#FFFFFF',
-                        border: '1px solid #E2E8F0',
-                        borderRadius: '16px 16px 16px 4px',
-                        padding: '12px 14px',
-                        boxShadow: '0 1px 3px rgba(15, 23, 42, 0.04)',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        gap: '6px',
-                      }}
-                    >
-                      {/* Top Row inside Bubble: Headline + Small Important Component */}
-                      <div
-                        style={{
-                          display: 'flex',
-                          alignItems: 'flex-start',
-                          justifyContent: 'space-between',
-                          gap: '8px',
-                        }}
-                      >
-                        <h4
-                          style={{
-                            margin: 0,
-                            fontSize: '13.5px',
-                            fontWeight: 700,
-                            color: '#0F172A',
-                            lineHeight: 1.35,
-                            wordBreak: 'break-word',
-                          }}
-                        >
-                          {item.title}
-                        </h4>
-
-                        {item.is_important && (
-                          <span
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '4px',
-                              background: '#FEF2F2',
-                              color: '#DC2626',
-                              border: '1px solid #FECACA',
-                              borderRadius: '999px',
-                              padding: '2px 8px',
-                              fontSize: '10.5px',
-                              fontWeight: 700,
-                              whiteSpace: 'nowrap',
-                              flexShrink: 0,
-                            }}
-                          >
-                            <span
-                              style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                width: '12px',
-                                height: '12px',
-                                borderRadius: '50%',
-                                background: '#DC2626',
-                                color: '#FFFFFF',
-                                fontSize: '8.5px',
-                                fontWeight: 800,
-                                lineHeight: 1,
-                              }}
-                            >
-                              !
-                            </span>
-                            Important
-                          </span>
-                        )}
-                      </div>
-
-                      {/* Message Content */}
-                      <p
+                  {/* Right Content Column */}
+                  <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                    {/* Row 1: Announcement Title + Subtle Tag */}
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                      <h4
                         style={{
                           margin: 0,
-                          fontSize: '13px',
-                          lineHeight: 1.5,
-                          color: '#334155',
-                          whiteSpace: 'pre-wrap',
+                          fontSize: '14px',
+                          fontWeight: 700,
+                          color: '#0F172A',
+                          lineHeight: 1.3,
                           wordBreak: 'break-word',
                         }}
                       >
-                        {item.message}
-                      </p>
+                        {item.title}
+                      </h4>
+                      <span
+                        style={{
+                          fontSize: '10px',
+                          fontWeight: 700,
+                          color: '#6D28D9',
+                          background: '#F5F3FF',
+                          padding: '1px 6px',
+                          borderRadius: '5px',
+                          textTransform: 'uppercase',
+                          letterSpacing: '0.02em',
+                        }}
+                      >
+                        Announcement
+                      </span>
                     </div>
 
-                    {/* Below Bubble: Date & Timing + Approval Actions */}
+                    {/* Row 2: Announcement Message */}
+                    <p
+                      style={{
+                        margin: 0,
+                        fontSize: '12.5px',
+                        lineHeight: 1.4,
+                        color: '#475569',
+                        whiteSpace: 'pre-wrap',
+                        wordBreak: 'break-word',
+                      }}
+                    >
+                      {item.message}
+                    </p>
+
+                    {/* Row 3: Publisher Name */}
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '5px', fontSize: '11.5px', color: '#475569', marginTop: '2px' }}>
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                        <circle cx="12" cy="7" r="4" />
+                      </svg>
+                      <span>{publisherName}</span>
+                    </div>
+
+                    {/* Row 4: Date (Left) & Important / Status Badge (Right, where Re-Evaluation sits) */}
                     <div
                       style={{
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'space-between',
                         gap: '8px',
-                        paddingLeft: '4px',
+                        marginTop: '2px',
                         flexWrap: 'wrap',
                       }}
                     >
-                      <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-                        <span style={{ fontSize: '11px', color: '#64748B', fontWeight: 500 }}>
-                          {formatAnnouncementTime(item.created_at)}
-                        </span>
+                      <div style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '11.5px', color: '#64748B' }}>
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+                          <line x1="16" y1="2" x2="16" y2="6" />
+                          <line x1="8" y1="2" x2="8" y2="6" />
+                          <line x1="3" y1="10" x2="21" y2="10" />
+                        </svg>
+                        <span>{formatAnnouncementTime(item.created_at)}</span>
+                      </div>
+
+                      <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                        {item.is_important && (
+                          <span style={{ fontSize: '12px', fontWeight: 700, color: '#DC2626' }}>
+                            Important
+                          </span>
+                        )}
                         {isPending && (
                           <span
                             style={{
@@ -813,50 +793,50 @@ export default function AnnouncementsPanel() {
                               padding: '1px 7px',
                             }}
                           >
-                            Waiting for Admin Approval
+                            Pending Approval
                           </span>
                         )}
                       </div>
-
-                      {isPending && canApprove && (
-                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                          <button
-                            type="button"
-                            disabled={actionBusyId === item.id}
-                            onClick={() => handleApproval(item.id, 'approve')}
-                            style={{
-                              background: '#059669',
-                              color: '#FFFFFF',
-                              border: 'none',
-                              borderRadius: '6px',
-                              padding: '3px 9px',
-                              fontSize: '11px',
-                              fontWeight: 600,
-                              cursor: 'pointer',
-                            }}
-                          >
-                            Approve
-                          </button>
-                          <button
-                            type="button"
-                            disabled={actionBusyId === item.id}
-                            onClick={() => handleApproval(item.id, 'reject')}
-                            style={{
-                              background: '#FFFFFF',
-                              color: '#B91C1C',
-                              border: '1px solid #FECACA',
-                              borderRadius: '6px',
-                              padding: '3px 9px',
-                              fontSize: '11px',
-                              fontWeight: 600,
-                              cursor: 'pointer',
-                            }}
-                          >
-                            Reject
-                          </button>
-                        </div>
-                      )}
                     </div>
+
+                    {isPending && canApprove && (
+                      <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', marginTop: '6px' }}>
+                        <button
+                          type="button"
+                          disabled={actionBusyId === item.id}
+                          onClick={() => handleApproval(item.id, 'approve')}
+                          style={{
+                            background: '#059669',
+                            color: '#FFFFFF',
+                            border: 'none',
+                            borderRadius: '6px',
+                            padding: '3px 9px',
+                            fontSize: '11px',
+                            fontWeight: 600,
+                            cursor: 'pointer',
+                          }}
+                        >
+                          Approve
+                        </button>
+                        <button
+                          type="button"
+                          disabled={actionBusyId === item.id}
+                          onClick={() => handleApproval(item.id, 'reject')}
+                          style={{
+                            background: '#FFFFFF',
+                            color: '#B91C1C',
+                            border: '1px solid #FECACA',
+                            borderRadius: '6px',
+                            padding: '3px 9px',
+                            fontSize: '11px',
+                            fontWeight: 600,
+                            cursor: 'pointer',
+                          }}
+                        >
+                          Reject
+                        </button>
+                      </div>
+                    )}
                   </div>
                 </article>
               );
