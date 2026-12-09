@@ -118,6 +118,8 @@ export default function FundedProjectRegistrationPage() {
   const [teamSize, setTeamSize] = useState(1);
   const [members, setMembers] = useState<TeamMemberDraft[]>([createEmptyMember('')]);
   const [mentorName, setMentorName] = useState('');
+  const [classTeacher, setClassTeacher] = useState('');
+  const [projectFridayWeek, setProjectFridayWeek] = useState('');
   const [category, setCategory] = useState('AI / Productivity');
   const [description, setDescription] = useState('');
   const [githubUrl, setGithubUrl] = useState('');
@@ -326,6 +328,8 @@ export default function FundedProjectRegistrationPage() {
       fd.append('department', department);
       fd.append('team_size', String(teamSize));
       fd.append('mentor_name', mentorName.trim());
+      fd.append('class_teacher', classTeacher.trim());
+      fd.append('project_friday_week', projectFridayWeek.trim());
       fd.append('category', category);
       fd.append('description', description.trim());
       fd.append('github_url', githubUrl.trim());
@@ -540,12 +544,12 @@ export default function FundedProjectRegistrationPage() {
     >
       <div
         style={{
-          maxWidth: '820px',
+          maxWidth: '1120px',
           margin: '0 auto',
           background: '#FFFFFF',
           borderRadius: '18px',
           border: '1px solid #E2E8F0',
-          padding: '26px 24px 30px',
+          padding: '28px 32px 34px',
           boxShadow: '0 8px 28px rgba(15, 23, 42, 0.05)',
         }}
       >
@@ -1055,6 +1059,44 @@ export default function FundedProjectRegistrationPage() {
             </button>
           </div>
 
+          {/* Class Teacher & Project Friday Week (Desktop 2-Column, Responsive) */}
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
+              gap: '14px',
+              marginBottom: '14px',
+            }}
+          >
+            <div>
+              <label style={labelStyle}>Select Class Teacher</label>
+              <select
+                value={classTeacher}
+                onChange={(e) => setClassTeacher(e.target.value)}
+                style={inputStyle}
+              >
+                <option value="">-- Select Class Teacher --</option>
+                {mentors.map((m) => (
+                  <option key={`ct-${m.id}`} value={m.name}>
+                    {m.name}{m.department ? ` (${m.department})` : ''}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label style={labelStyle}>Project Friday Week</label>
+              <input
+                type="number"
+                min={1}
+                max={53}
+                value={projectFridayWeek}
+                onChange={(e) => setProjectFridayWeek(e.target.value)}
+                placeholder="e.g. 51"
+                style={inputStyle}
+              />
+            </div>
+          </div>
+
           {/* Category */}
           <div style={{ marginBottom: '14px' }}>
             <label style={labelStyle}>Category / Project Type *</label>
@@ -1097,7 +1139,13 @@ export default function FundedProjectRegistrationPage() {
               <label style={{ ...labelStyle, marginBottom: 0 }}>Demo &amp; Repository Links</label>
               <span style={{ fontSize: '11px', color: '#64748B', fontWeight: 600 }}>Optional</span>
             </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+                gap: '10px',
+              }}
+            >
               <input
                 type="url"
                 value={githubUrl}

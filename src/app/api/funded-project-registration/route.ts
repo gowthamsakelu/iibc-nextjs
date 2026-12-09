@@ -32,6 +32,8 @@ export async function POST(req: NextRequest) {
   const category = String(formData.get('category') || 'AI / Productivity').trim();
   const description = String(formData.get('description') || '').trim();
   const mentorName = String(formData.get('mentor_name') || '').trim();
+  const classTeacher = String(formData.get('class_teacher') || '').trim();
+  const projectFridayWeek = String(formData.get('project_friday_week') || '').trim();
   const githubUrl = String(formData.get('github_url') || '').trim();
   const demoUrl = String(formData.get('demo_url') || '').trim();
   const teamSizeRaw = Number(formData.get('team_size') || 1);
@@ -235,12 +237,14 @@ export async function POST(req: NextRequest) {
     fundingStatus === 'Funding Rejected' ? '₹ 0' : formatInr(fundingAmount);
 
   const result = await withTransaction(async (client) => {
+    await client.query(`ALTER TABLE projects ADD COLUMN IF NOT EXISTS class_teacher VARCHAR(255)`).catch(() => {});
+    await client.query(`ALTER TABLE projects ADD COLUMN IF NOT EXISTS project_friday_week VARCHAR(50)`).catch(() => {});
     const projRes = await client.query<{ id: number }>(
       `INSERT INTO projects (
-        code, title, tagline, description, lead_name, mentor_name, category, department,
-        team_size, stage, stage_badge_color, approval_status, applied_date, funding_amount,
+        code, title, tagline, description, lead_name, mentor_name, class_teacher, project_friday_week,
+        category, department, team_size, stage, stage_badge_color, approval_status, applied_date, funding_amount,
         pitch_deck_file, github_url, demo_url, source, registration_reference
-      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,'Approval','emerald','Approved',$10,$11,$12,$13,$14,'Funded Project Form',$15)
+      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'Approval','emerald','Approved',$12,$13,$14,$15,$16,'Funded Project Form',$17)
       RETURNING id`,
       [
         code.slice(0, 10),
@@ -249,6 +253,8 @@ export async function POST(req: NextRequest) {
         description,
         leadName,
         mentorName || null,
+        classTeacher || null,
+        projectFridayWeek || null,
         category,
         department,
         Math.max(teamSize, members.length),
