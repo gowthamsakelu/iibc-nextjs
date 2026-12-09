@@ -74,6 +74,44 @@ export default function DesktopAnnouncements({
   const [activePill, setActivePill] = useState<'All' | 'Important' | 'Updates' | 'Circulars'>('All');
   const [openMenuId, setOpenMenuId] = useState<number | null>(null);
   const [openDetailMenu, setOpenDetailMenu] = useState(false);
+  const [likedIds, setLikedIds] = useState<Record<number, boolean>>({});
+  const [toastMsg, setToastMsg] = useState('');
+
+  const showToast = (msg: string) => {
+    setToastMsg(msg);
+    setTimeout(() => setToastMsg(''), 2000);
+  };
+
+  const handleShareAnnouncement = async (item: AnnouncementItem) => {
+    const shareText = `${item.title}\n\n${item.message}`;
+    setOpenMenuId(null);
+    setOpenDetailMenu(false);
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      try {
+        await navigator.share({ title: item.title, text: shareText });
+        return;
+      } catch {
+        // fallback to clipboard
+      }
+    }
+    if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      navigator.clipboard.writeText(shareText);
+      showToast('Copied announcement to share');
+    }
+  };
+
+  const handleCopyAnnouncement = (item: AnnouncementItem) => {
+    setOpenMenuId(null);
+    setOpenDetailMenu(false);
+    if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      navigator.clipboard.writeText(`${item.title}\n\n${item.message}`);
+      showToast('Announcement details copied');
+    }
+  };
+
+  const toggleLike = (id: number) => {
+    setLikedIds((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
 
   const loadAnnouncements = useCallback(async () => {
     setLoading(true);
@@ -138,6 +176,26 @@ export default function DesktopAnnouncements({
   const detailParsed = selectedAnnouncement ? splitMessageAndBullets(selectedAnnouncement) : null;
 
   return (
+    <>
+      {toastMsg && (
+        <div
+          style={{
+            position: 'fixed',
+            bottom: '24px',
+            right: '24px',
+            zIndex: 1500,
+            background: '#0F172A',
+            color: '#FFFFFF',
+            padding: '9px 15px',
+            borderRadius: '10px',
+            fontSize: '12.5px',
+            fontWeight: 700,
+            boxShadow: '0 8px 20px rgba(15, 23, 42, 0.2)',
+          }}
+        >
+          {toastMsg}
+        </div>
+      )}
     <div
       className="desktop-workspace-split"
       id="desktopAnnouncementsSplit"
@@ -443,7 +501,7 @@ export default function DesktopAnnouncements({
                           style={{
                             width: '28px',
                             height: '28px',
-                            borderRadius: '50%',
+                            borderRadius: '8px',
                             border: '1px solid #E2E8F0',
                             background: '#FFFFFF',
                             color: '#475569',
@@ -455,9 +513,9 @@ export default function DesktopAnnouncements({
                           }}
                         >
                           <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
-                            <circle cx="5" cy="12" r="2" />
+                            <circle cx="6" cy="12" r="2" />
                             <circle cx="12" cy="12" r="2" />
-                            <circle cx="19" cy="12" r="2" />
+                            <circle cx="18" cy="12" r="2" />
                           </svg>
                         </button>
 
@@ -466,8 +524,8 @@ export default function DesktopAnnouncements({
                             style={{
                               position: 'absolute',
                               right: 0,
-                              top: '28px',
-                              width: '150px',
+                              top: '32px',
+                              width: '155px',
                               background: '#FFFFFF',
                               border: '1px solid #E2E8F0',
                               borderRadius: '10px',
@@ -478,12 +536,7 @@ export default function DesktopAnnouncements({
                           >
                             <button
                               type="button"
-                              onClick={() => {
-                                if (navigator.clipboard) {
-                                  navigator.clipboard.writeText(`${item.title}\n\n${item.message}`);
-                                }
-                                setOpenMenuId(null);
-                              }}
+                              onClick={() => handleShareAnnouncement(item)}
                               style={{
                                 width: '100%',
                                 textAlign: 'left',
@@ -497,7 +550,25 @@ export default function DesktopAnnouncements({
                                 cursor: 'pointer',
                               }}
                             >
-                              Copy Text
+                              Share
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleCopyAnnouncement(item)}
+                              style={{
+                                width: '100%',
+                                textAlign: 'left',
+                                padding: '7px 9px',
+                                borderRadius: '6px',
+                                border: 'none',
+                                background: 'transparent',
+                                fontSize: '12px',
+                                fontWeight: 600,
+                                color: '#0F172A',
+                                cursor: 'pointer',
+                              }}
+                            >
+                              Copy Details
                             </button>
                           </div>
                         )}
@@ -505,27 +576,75 @@ export default function DesktopAnnouncements({
                     </div>
                   </div>
 
-                  {/* Title & 1-line preview */}
-                  <div>
-                    <div style={{ fontSize: '13.5px', fontWeight: 800, color: '#0F172A', marginBottom: '2px', lineHeight: 1.3 }}>
-                      {item.title}
+                  {/* Title & 1-line preview + Thumbs Up on right below 3-dot */}
+                  <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '8px' }}>
+                    <div style={{ minWidth: 0, flex: 1 }}>
+                      <div style={{ fontSize: '13.5px', fontWeight: 800, color: '#0F172A', marginBottom: '2px', lineHeight: 1.3 }}>
+                        {item.title}
+                      </div>
+                      <div
+                        style={{
+                          fontSize: '12px',
+                          color: '#475569',
+                          lineHeight: 1.4,
+                          whiteSpace: 'nowrap',
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                        }}
+                      >
+                        {item.message}
+                      </div>
                     </div>
-                    <div
+
+                    <button
+                      type="button"
+                      aria-label="Thumbs up"
+                      title={likedIds[item.id] ? 'Liked' : 'Like announcement'}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        toggleLike(item.id);
+                      }}
                       style={{
-                        fontSize: '12px',
-                        color: '#475569',
-                        lineHeight: 1.4,
-                        whiteSpace: 'nowrap',
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
+                        width: '26px',
+                        height: '26px',
+                        borderRadius: '7px',
+                        border: likedIds[item.id] ? '1px solid #FECDD3' : '1px solid #E2E8F0',
+                        background: likedIds[item.id] ? '#FEE2E2' : '#F8FAFC',
+                        color: likedIds[item.id] ? '#7B1113' : '#64748B',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        cursor: 'pointer',
+                        flexShrink: 0,
+                        marginTop: '2px',
+                        transition: 'all 0.15s ease',
                       }}
                     >
-                      {item.message}
-                    </div>
+                      <svg
+                        width="13"
+                        height="13"
+                        viewBox="0 0 24 24"
+                        fill={likedIds[item.id] ? 'currentColor' : 'none'}
+                        stroke="currentColor"
+                        strokeWidth="2.1"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <path d="M7 10v12" />
+                        <path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z" />
+                      </svg>
+                    </button>
                   </div>
 
-                  {/* Bottom Row: Deadline + Timestamp */}
+                  {/* Bottom Row: Published Date/Time (Left) + Deadline (Right) */}
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '10.5px', color: '#64748B' }}>
+                      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                        <circle cx="12" cy="12" r="10" />
+                        <polyline points="12 6 12 12 16 14" />
+                      </svg>
+                      {formatDateTime(item.created_at)}
+                    </span>
                     {item.deadline ? (
                       <span
                         style={{
@@ -552,13 +671,6 @@ export default function DesktopAnnouncements({
                     ) : (
                       <span />
                     )}
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '10.5px', color: '#64748B' }}>
-                      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                        <circle cx="12" cy="12" r="10" />
-                        <polyline points="12 6 12 12 16 14" />
-                      </svg>
-                      {formatDateTime(item.created_at)}
-                    </span>
                   </div>
                 </div>
               );
@@ -665,72 +777,39 @@ export default function DesktopAnnouncements({
                   {formatDateTime(selectedAnnouncement.created_at)}
                 </span>
 
-                <div style={{ position: 'relative' }} onClick={(e) => e.stopPropagation()}>
-                  <button
-                    type="button"
-                    aria-label="More options"
-                    onClick={() => setOpenDetailMenu((v) => !v)}
-                    style={{
-                      width: '30px',
-                      height: '30px',
-                      borderRadius: '50%',
-                      border: '1px solid #E2E8F0',
-                      background: '#FFFFFF',
-                      color: '#475569',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      cursor: 'pointer',
-                    }}
+                <button
+                  type="button"
+                  aria-label="Thumbs up"
+                  title={likedIds[selectedAnnouncement.id] ? 'Liked' : 'Like announcement'}
+                  onClick={() => toggleLike(selectedAnnouncement.id)}
+                  style={{
+                    width: '30px',
+                    height: '30px',
+                    borderRadius: '8px',
+                    border: likedIds[selectedAnnouncement.id] ? '1px solid #FECDD3' : '1px solid #E2E8F0',
+                    background: likedIds[selectedAnnouncement.id] ? '#FEE2E2' : '#FFFFFF',
+                    color: likedIds[selectedAnnouncement.id] ? '#7B1113' : '#475569',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    cursor: 'pointer',
+                    transition: 'all 0.15s ease',
+                  }}
+                >
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill={likedIds[selectedAnnouncement.id] ? 'currentColor' : 'none'}
+                    stroke="currentColor"
+                    strokeWidth="2.1"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
                   >
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
-                      <circle cx="5" cy="12" r="2" />
-                      <circle cx="12" cy="12" r="2" />
-                      <circle cx="19" cy="12" r="2" />
-                    </svg>
-                  </button>
-
-                  {openDetailMenu && (
-                    <div
-                      style={{
-                        position: 'absolute',
-                        right: 0,
-                        top: '34px',
-                        width: '165px',
-                        background: '#FFFFFF',
-                        border: '1px solid #E2E8F0',
-                        borderRadius: '10px',
-                        boxShadow: '0 10px 25px rgba(15, 23, 42, 0.14)',
-                        padding: '5px',
-                        zIndex: 50,
-                      }}
-                    >
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (navigator.clipboard) {
-                            navigator.clipboard.writeText(`${selectedAnnouncement.title}\n\n${selectedAnnouncement.message}`);
-                          }
-                          setOpenDetailMenu(false);
-                        }}
-                        style={{
-                          width: '100%',
-                          textAlign: 'left',
-                          padding: '7px 10px',
-                          borderRadius: '6px',
-                          border: 'none',
-                          background: 'transparent',
-                          fontSize: '12px',
-                          fontWeight: 600,
-                          color: '#0F172A',
-                          cursor: 'pointer',
-                        }}
-                      >
-                        Copy Announcement
-                      </button>
-                    </div>
-                  )}
-                </div>
+                    <path d="M7 10v12" />
+                    <path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z" />
+                  </svg>
+                </button>
               </div>
             </div>
 
@@ -909,5 +988,6 @@ export default function DesktopAnnouncements({
         )}
       </aside>
     </div>
+    </>
   );
 }
