@@ -1,7 +1,23 @@
 'use client';
 
+import { useState } from 'react';
 import { callWin, getWinProp, ModalUser } from './modalUtils';
 import FundHandlingPanel from './FundHandlingPanel';
+
+const PITCH_GUIDELINES_SLIDES = [
+  { num: '01', title: 'Project Idea Presentation (Cover Slide)', sub: 'From Idea → Problem → Solution → Impact • Name, Programme/School, Division/Roll No. & Faculty Mentor' },
+  { num: '02', title: '1. Project Snapshot', sub: 'Short meaningful Project Title, Team Members (Name, Roll No., Program, Division), School/Dept & Mentor' },
+  { num: '03', title: '2. Problem Statement', sub: 'Core problem, why it needs solving, Target Users / Beneficiaries & supporting evidence / observation' },
+  { num: '04', title: '3. Research Analysis', sub: 'Research objective, methods/sources (data, patents, field study), key findings & research gap / opportunity' },
+  { num: '05', title: '4. Comparative Analysis', sub: 'Feature-by-feature comparison vs. existing solutions, Why It Matters & End-to-End solution advantage' },
+  { num: '06', title: '5. Proposed Solution', sub: 'Solution overview, how it works, main features, differentiator, one-line pitch & key innovation' },
+  { num: '07', title: '6. Technology & Resources', sub: 'Hardware (sensors/devices with quantities), Software / Platforms (apps, cloud, AI/ML, DB) & Skills / Support' },
+  { num: '08', title: '7. Methodology / Workflow', sub: '5-step journey (01 Research → 02 Design → 03 Build → 04 Test → 05 Deploy) & Week / Month timeline' },
+  { num: '09', title: '8. Expected Outcomes & Impact', sub: 'Concrete deliverables (prototype/app/device/model) & measurable social, educational, user & business impact' },
+  { num: '10', title: '9. Budget & Funding Requirement', sub: 'Itemized estimate in ₹ (Hardware, Software, Materials, Travel/Testing, Total) & funding justification' },
+  { num: '11', title: '10. Challenges, Risks & Mitigation', sub: 'Key risks (Technical, Financial, Time, Safety, Adoption), possible impact & practical mitigation plan' },
+  { num: '12', title: 'Project in One Minute (Closing & Q&A)', sub: 'Problem → Solution → Innovation → Impact summary, why it should be supported & Questions / Discussion' },
+];
 
 export interface DetailSheetProps {
   user?: ModalUser | null;
@@ -15,6 +31,7 @@ export default function DetailSheet({ user }: DetailSheetProps) {
     user?.emp_id === 'IIBC_SUPERADMIN';
   const isAdminUser = isSuperAdminUser || roleLower === 'admin' || roleLower === 'manager';
   const isStudentUser = roleLower === 'student';
+  const [showPitchGuidelinesModal, setShowPitchGuidelinesModal] = useState(false);
   return (
     <>
       {/* Reusable Project Details Bottom Sheet Modal (Matching Updated References) */}
@@ -93,19 +110,21 @@ export default function DetailSheet({ user }: DetailSheetProps) {
                 <button
                   type="button"
                   id="detailRegRefCopyBtn"
-                  title="Copy Project Code"
-                  aria-label="Copy Project Code"
+                  title="Copy Project ID Number"
+                  aria-label="Copy Project ID Number"
                   onClick={() => {
                     const el = document.getElementById('detailRegRefBadge');
                     const val = el?.textContent?.trim() || '';
-                    if (val && navigator.clipboard) {
-                      navigator.clipboard.writeText(val);
+                    const numMatch = val.match(/(\d+)$/);
+                    const copyVal = numMatch ? numMatch[1] : val;
+                    if (copyVal && navigator.clipboard) {
+                      navigator.clipboard.writeText(copyVal);
                       const btn = document.getElementById('detailRegRefCopyBtn');
                       if (btn) {
                         btn.setAttribute('data-copied', '1');
                         setTimeout(() => btn.removeAttribute('data-copied'), 1200);
                       }
-                      callWin('showToast', `Copied ${val}`);
+                      callWin('showToast', `Copied ${copyVal}`);
                     }
                   }}
                   style={{
@@ -159,46 +178,8 @@ export default function DetailSheet({ user }: DetailSheetProps) {
                 An AI-powered workflow platform to help businesses automate repetitive tasks, collaborate and track project progress.
               </p>
 
-              {/* 2x2 Details Grid (Unique ID, Class Teacher, Project Lead, Faculty Mentor, Category, Department, Team Size) */}
+              {/* 2x2 Details Grid (Class Teacher, Project Lead, Faculty Mentor, Category, Department, Team Size) */}
               <div className="details-2x2-grid" style={{ gap: '6px', marginTop: '6px' }}>
-                <div className="detail-box-item" style={{ padding: '6px 8px' }}>
-                  <div className="detail-box-label">
-                    <span>Unique ID</span>
-                  </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <div id="mobileOvUniqueId" className="detail-box-value" style={{ fontFamily: 'monospace', letterSpacing: '0.02em' }}>—</div>
-                    <button
-                      type="button"
-                      title="Copy Unique ID"
-                      onClick={() => {
-                        const val = document.getElementById('mobileOvUniqueId')?.textContent?.trim() || '';
-                        if (val && navigator.clipboard) {
-                          navigator.clipboard.writeText(val);
-                        }
-                      }}
-                      style={{
-                        width: '20px',
-                        height: '20px',
-                        padding: 0,
-                        borderRadius: '5px',
-                        border: '1px solid #E2E8F0',
-                        background: '#F8FAFC',
-                        color: '#7B1113',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        cursor: 'pointer',
-                        flexShrink: 0,
-                      }}
-                    >
-                      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                        <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-                        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-                      </svg>
-                    </button>
-                  </div>
-                </div>
-
                 <div className="detail-box-item" style={{ padding: '6px 8px' }}>
                   <div className="detail-box-label">
                     <span>Class Teacher</span>
@@ -294,18 +275,6 @@ export default function DetailSheet({ user }: DetailSheetProps) {
                 <span style={{ fontSize: '10.5px', fontWeight: 800, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.03em' }}>
                   Repository &amp; Demo Links
                 </span>
-                <button
-                  type="button"
-                  onClick={() => callWin('openEditOverviewSheet')}
-                  title="Edit Repository & Demo Links"
-                  style={{ background: 'none', border: 'none', padding: 0, display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '11px', fontWeight: 700, color: '#7B1113', cursor: 'pointer' }}
-                >
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
-                    <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
-                  </svg>
-                  <span>Edit</span>
-                </button>
               </div>
               <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                 <a id="detailGithubLink" href="#" target="_blank" rel="noopener noreferrer" style={{ display: 'none', alignItems: 'center', gap: '6px', fontSize: '11.5px', fontWeight: 700, color: '#7B1113', textDecoration: 'none', background: '#FDF2F2', padding: '5px 10px', borderRadius: '7px', border: '1px solid #FECDD3', boxShadow: '0 1px 2px rgba(123, 17, 19, 0.04)', transition: 'all 0.15s ease' }}>
@@ -335,12 +304,112 @@ export default function DetailSheet({ user }: DetailSheetProps) {
                   <span>Project Presentation</span>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <span id="projectPresentationBadge" className="stage-badge" style={{ background: '#FEF3C7', color: '#B45309', border: '1px solid #FDE68A', fontSize: '10.5px', fontWeight: 700, padding: '2px 7px', borderRadius: '6px' }}>
-                    PPTX • 5
-                  </span>
-                  <a id="btnDownloadPitchDeck" href="#" download className="btn-card-action" style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '4px', padding: '2px 8px', fontSize: '11px', fontWeight: 700, borderRadius: '6px', background: '#F8FAFC', border: '1px solid #CBD5E1', color: '#334155' }} title="Download original file">
-                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-                    <span>Download</span>
+                  <button
+                    type="button"
+                    onClick={() => setShowPitchGuidelinesModal(true)}
+                    title="Pitch Deck Instructions & 12-Slide Format"
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '4px',
+                      padding: '3px 8px',
+                      fontSize: '10.5px',
+                      fontWeight: 700,
+                      borderRadius: '6px',
+                      background: '#F8FAFC',
+                      border: '1px solid #CBD5E1',
+                      color: '#475569',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                      <circle cx="12" cy="12" r="10"></circle>
+                      <line x1="12" y1="16" x2="12" y2="12"></line>
+                      <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                    </svg>
+                    <span>Instructions</span>
+                  </button>
+                  <label
+                    htmlFor="mobileUploadPitchDeckInput"
+                    title="Upload / Replace Presentation (PDF or PPT/PPTX)"
+                    aria-label="Edit Project Presentation"
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      width: '26px',
+                      height: '26px',
+                      borderRadius: '6px',
+                      background: '#FDF2F2',
+                      border: '1px solid #FECDD3',
+                      color: '#7B1113',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+                      <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+                    </svg>
+                  </label>
+                  <input
+                    id="mobileUploadPitchDeckInput"
+                    type="file"
+                    accept=".pdf,.ppt,.pptx,.doc,.docx"
+                    style={{ display: 'none' }}
+                    onChange={async (e) => {
+                      const f = e.currentTarget.files?.[0];
+                      e.currentTarget.value = '';
+                      if (!f) return;
+                      if (f.size > 25 * 1024 * 1024) {
+                        const sizeMb = (f.size / (1024 * 1024)).toFixed(1);
+                        alert(`Presentation File Exceeds 25 MB (${sizeMb} MB)!\n\nPlease compress media to ensure your deck is strictly under 25 MB and 12 slides max for IIBC evaluation.`);
+                        return;
+                      }
+                      const pid = Number(getWinProp<{ id?: number }>('currentProject')?.id || 0);
+                      if (!pid) return;
+                      const formData = new FormData();
+                      formData.append('pitch_deck', f);
+                      try {
+                        callWin('showToast', 'Uploading presentation...');
+                        const res = await fetch(`/api/projects/${pid}/pitch-deck`, { method: 'POST', body: formData });
+                        const data = await res.json().catch(() => ({}));
+                        if (!res.ok || !data?.success) {
+                          alert(data?.error || 'Failed to upload presentation.');
+                          return;
+                        }
+                        callWin('showToast', 'Presentation updated!');
+                        callWin('openProjectDetails', pid);
+                      } catch {
+                        alert('Network error uploading presentation.');
+                      }
+                    }}
+                  />
+                  <a
+                    id="btnDownloadPitchDeck"
+                    href="#"
+                    download
+                    className="btn-card-action"
+                    style={{
+                      textDecoration: 'none',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      width: '26px',
+                      height: '26px',
+                      padding: 0,
+                      borderRadius: '6px',
+                      background: '#F8FAFC',
+                      border: '1px solid #CBD5E1',
+                      color: '#334155',
+                    }}
+                    title="Download original file"
+                    aria-label="Download Presentation"
+                  >
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                      <polyline points="7 10 12 15 17 10"></polyline>
+                      <line x1="12" y1="15" x2="12" y2="3"></line>
+                    </svg>
                   </a>
                 </div>
               </div>
@@ -397,7 +466,8 @@ export default function DetailSheet({ user }: DetailSheetProps) {
               </div>
             </div>
 
-            {/* Bottom Sticky Action (Screen 2 & 3) */}
+            {/* Bottom Sticky Action (Hidden for Student Login) */}
+            {!isStudentUser && (
             <div style={{ marginTop: '10px', paddingBottom: '14px' }}>
               <button type="button" className="btn-primary-large" onClick={() => callWin('openStageUpdateSheet')}>
                 <span>Update Stage</span>
@@ -406,6 +476,7 @@ export default function DetailSheet({ user }: DetailSheetProps) {
                 </svg>
               </button>
             </div>
+            )}
           </div>
 
           {/* 2. TEAM TAB */}
@@ -822,6 +893,80 @@ export default function DetailSheet({ user }: DetailSheetProps) {
           </div>
         </div>
       </div>
+
+      {/* Pitch Deck Instructions & 12-Slide Guidelines Bottom Sheet */}
+      {showPitchGuidelinesModal && (
+        <div
+          onClick={() => setShowPitchGuidelinesModal(false)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 1300,
+            background: 'rgba(15, 23, 42, 0.52)',
+            backdropFilter: 'blur(3px)',
+            display: 'flex',
+            alignItems: 'flex-end',
+            justifyContent: 'center',
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              width: '100%',
+              maxWidth: '540px',
+              maxHeight: '86vh',
+              background: '#FFFFFF',
+              borderTopLeftRadius: '20px',
+              borderTopRightRadius: '20px',
+              display: 'flex',
+              flexDirection: 'column',
+              overflow: 'hidden',
+              boxShadow: '0 -10px 30px rgba(15, 23, 42, 0.2)',
+            }}
+          >
+            <div style={{ width: '40px', height: '4px', background: '#CBD5E1', borderRadius: '99px', margin: '10px auto 6px' }} />
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '6px 16px 12px', borderBottom: '1px solid #E2E8F0' }}>
+              <div>
+                <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 800, color: '#0F172A' }}>Pitch Deck Presentation Rules</h3>
+                <p style={{ margin: '2px 0 0', fontSize: '11.5px', color: '#64748B' }}>Atharva University Mumbai • 12-Slide Format</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowPitchGuidelinesModal(false)}
+                style={{ width: '28px', height: '28px', borderRadius: '50%', border: 'none', background: '#F1F5F9', color: '#475569', fontSize: '16px', fontWeight: 700, cursor: 'pointer' }}
+              >
+                ×
+              </button>
+            </div>
+            <div style={{ padding: '14px 16px 24px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+                <div style={{ background: '#FDF2F2', border: '1px solid #FECDD3', borderRadius: '10px', padding: '10px' }}>
+                  <div style={{ fontSize: '12.5px', fontWeight: 800, color: '#7B1113' }}>Max 12 Slides</div>
+                  <div style={{ fontSize: '11px', color: '#64748B', marginTop: '2px' }}>University PPT standard</div>
+                </div>
+                <div style={{ background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: '10px', padding: '10px' }}>
+                  <div style={{ fontSize: '12.5px', fontWeight: 800, color: '#0F172A' }}>Max 25 MB</div>
+                  <div style={{ fontSize: '11px', color: '#64748B', marginTop: '2px' }}>.pdf (recommended) • .pptx • .ppt</div>
+                </div>
+              </div>
+              <div style={{ fontSize: '11.5px', fontWeight: 800, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.04em', marginTop: '4px' }}>
+                Mandatory 12-Slide Structure
+              </div>
+              {PITCH_GUIDELINES_SLIDES.map((s) => (
+                <div key={s.num} style={{ display: 'flex', gap: '10px', padding: '8px 10px', border: '1px solid #E2E8F0', borderRadius: '10px', background: '#FFFFFF' }}>
+                  <span style={{ fontSize: '11px', fontWeight: 800, color: '#7B1113', background: '#FDF2F2', border: '1px solid #FECDD3', borderRadius: '6px', padding: '2px 7px', height: 'fit-content' }}>
+                    {s.num}
+                  </span>
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontSize: '12px', fontWeight: 700, color: '#0F172A' }}>{s.title}</div>
+                    <div style={{ fontSize: '11px', color: '#64748B', lineHeight: 1.4, marginTop: '2px' }}>{s.sub}</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 }

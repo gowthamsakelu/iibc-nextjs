@@ -1229,10 +1229,28 @@
             // Allotted Assets Preview
             this.renderAssetsPreview(project);
 
-            // IIBC Project Unique ID & Class Teacher
+            // IIBC Project ID & Class Teacher
+            const getDeptShortCode = (dept) => {
+                const raw = String(dept || '').trim();
+                if (!raw) return 'IIBC';
+                const compact = raw.replace(/\./g, '').toUpperCase();
+                if (/^B\s*E(\b|\s|$)/.test(compact)) return 'BE';
+                if (/^B\s*TECH(\b|\s|$)/.test(compact)) return 'BT';
+                if (/^M\s*TECH(\b|\s|$)/.test(compact)) return 'MT';
+                const firstToken = compact.split(/[\s\-_/]+/).filter(Boolean)[0] || '';
+                if (firstToken.length >= 2 && firstToken.length <= 5) return firstToken;
+                return compact.split(/[\s\-_/]+/).filter(Boolean).map((w) => w[0]).join('').slice(0, 4) || 'IIBC';
+            };
+            const extractProjDigits = (ref, fallbackId) => {
+                const raw = String(ref || '').trim();
+                const m = raw.match(/(\d{4,})$/) || raw.match(/(\d+)/);
+                if (m) return m[1].padStart(6, '0');
+                return String(fallbackId || 0).padStart(6, '0');
+            };
+            const formattedProjectId = `${getDeptShortCode(project.department)} - ${extractProjDigits(project.registration_reference, project.id)}`;
             const iibcIdEl = document.getElementById('dtOvIibcId');
             if (iibcIdEl) {
-                iibcIdEl.textContent = project.registration_reference || `IIBC-${project.id}`;
+                iibcIdEl.textContent = formattedProjectId;
             }
             const ctEl = document.getElementById('dtOvClassTeacher');
             if (ctEl) {

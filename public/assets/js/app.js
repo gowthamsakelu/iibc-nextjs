@@ -1387,8 +1387,27 @@ async function renderOverviewTab(project) {
     document.getElementById('overviewCategory').textContent = project.category;
     document.getElementById('overviewDepartment').textContent = project.department;
 
+    const getDeptShortCode = (dept) => {
+        const raw = String(dept || '').trim();
+        if (!raw) return 'IIBC';
+        const compact = raw.replace(/\./g, '').toUpperCase();
+        if (/^B\s*E(\b|\s|$)/.test(compact)) return 'BE';
+        if (/^B\s*TECH(\b|\s|$)/.test(compact)) return 'BT';
+        if (/^M\s*TECH(\b|\s|$)/.test(compact)) return 'MT';
+        const firstToken = compact.split(/[\s\-_/]+/).filter(Boolean)[0] || '';
+        if (firstToken.length >= 2 && firstToken.length <= 5) return firstToken;
+        return compact.split(/[\s\-_/]+/).filter(Boolean).map((w) => w[0]).join('').slice(0, 4) || 'IIBC';
+    };
+    const extractProjDigits = (ref, fallbackId) => {
+        const raw = String(ref || '').trim();
+        const m = raw.match(/(\d{4,})$/) || raw.match(/(\d+)/);
+        if (m) return m[1].padStart(6, '0');
+        return String(fallbackId || 0).padStart(6, '0');
+    };
+    const formattedProjectId = `${getDeptShortCode(project.department)} - ${extractProjDigits(project.registration_reference, project.id)}`;
+
     const uidEl = document.getElementById('mobileOvUniqueId');
-    if (uidEl) uidEl.textContent = project.registration_reference || `IIBC-${project.id}`;
+    if (uidEl) uidEl.textContent = formattedProjectId;
     const ctEl = document.getElementById('mobileOvClassTeacher');
     if (ctEl) ctEl.textContent = (project.class_teacher || '').trim() || 'Not Assigned';
     const tsEl = document.getElementById('overviewTeamSize');
@@ -1408,18 +1427,14 @@ async function renderOverviewTab(project) {
     if (approvalEl) approvalEl.textContent = (project.review_decision || project.review_status || 'Pending Review').trim();
     if (noteEl) noteEl.textContent = (project.review_remarks || project.project_note || project.evaluation_remarks || 'No review notes added yet.').trim();
 
-    // Registration Info Bar (Registration Number & Submitted Date Only, Zero Extra Spacing)
+    // Registration Info Bar (Project ID & Submitted Date Only, Zero Extra Spacing)
     const banner = document.getElementById('projectRegistrationBanner');
     if (banner) {
-        if (project.registration_reference || project.source === 'Student Registration Link') {
-            banner.style.display = 'flex';
-            const refBadge = document.getElementById('detailRegRefBadge');
-            if (refBadge) refBadge.textContent = project.registration_reference || 'REG-PORTAL';
-            const dateEl = document.getElementById('detailRegDate');
-            if (dateEl) dateEl.textContent = project.created_at ? new Date(project.created_at).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Recent';
-        } else {
-            banner.style.display = 'none';
-        }
+        banner.style.display = 'flex';
+        const refBadge = document.getElementById('detailRegRefBadge');
+        if (refBadge) refBadge.textContent = formattedProjectId;
+        const dateEl = document.getElementById('detailRegDate');
+        if (dateEl) dateEl.textContent = project.created_at ? new Date(project.created_at).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Recent';
     }
 
     // Helper to ensure valid external URL scheme

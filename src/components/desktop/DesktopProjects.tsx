@@ -1773,24 +1773,39 @@ export default function DesktopProjects({
 
                     <div className="customer-info-grid">
                       <div className="info-cell">
-                        <span className="info-label">Unique ID</span>
+                        <span className="info-label">Project ID</span>
                         <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
                           <span
                             className="info-value-bold"
                             id="dtOvIibcId"
                             style={{ fontFamily: 'monospace', letterSpacing: '0.02em' }}
                           >
-                            {firstProj.registration_reference || `IIBC-${firstProj.id}`}
+                            {(() => {
+                              const rawDept = String(firstProj.department || '').trim().replace(/\./g, '').toUpperCase();
+                              const deptCode = /^B\s*E(\b|\s|$)/.test(rawDept)
+                                ? 'BE'
+                                : /^B\s*TECH(\b|\s|$)/.test(rawDept)
+                                  ? 'BT'
+                                  : /^M\s*TECH(\b|\s|$)/.test(rawDept)
+                                    ? 'MT'
+                                    : (rawDept.split(/[\s\-_/]+/).filter(Boolean)[0] || 'IIBC').slice(0, 5);
+                              const rawRef = String(firstProj.registration_reference || '').trim();
+                              const m = rawRef.match(/(\d{4,})$/) || rawRef.match(/(\d+)/);
+                              const numPart = m ? m[1].padStart(6, '0') : String(firstProj.id || 0).padStart(6, '0');
+                              return `${deptCode} - ${numPart}`;
+                            })()}
                           </span>
                           <button
                             type="button"
                             id="dtOvCopyIibcIdBtn"
-                            title="Copy Unique ID"
+                            title="Copy Project ID Number"
                             onClick={() => {
                               const val = document.getElementById('dtOvIibcId')?.textContent?.trim() || '';
-                              if (val && navigator.clipboard) {
-                                navigator.clipboard.writeText(val);
-                                (window as any).DesktopApp?.showToast?.(`Copied ${val}`);
+                              const numMatch = val.match(/(\d+)$/);
+                              const copyVal = numMatch ? numMatch[1] : val;
+                              if (copyVal && navigator.clipboard) {
+                                navigator.clipboard.writeText(copyVal);
+                                (window as any).DesktopApp?.showToast?.(`Copied ${copyVal}`);
                               }
                             }}
                             style={{
