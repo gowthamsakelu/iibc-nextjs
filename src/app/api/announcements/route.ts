@@ -25,6 +25,11 @@ async function ensureAnnouncementsTable() {
   await execute(`ALTER TABLE announcements ADD COLUMN IF NOT EXISTS target_group VARCHAR(50) DEFAULT 'all'`).catch(() => {});
   await execute(`ALTER TABLE announcements ADD COLUMN IF NOT EXISTS category VARCHAR(50) DEFAULT 'Updates'`).catch(() => {});
   await execute(`ALTER TABLE announcements ADD COLUMN IF NOT EXISTS deadline VARCHAR(100)`).catch(() => {});
+  await execute(`ALTER TABLE announcements ADD COLUMN IF NOT EXISTS key_details TEXT`).catch(() => {});
+  await execute(`ALTER TABLE announcements ADD COLUMN IF NOT EXISTS image_url TEXT`).catch(() => {});
+  await execute(`ALTER TABLE announcements ADD COLUMN IF NOT EXISTS attachment_name VARCHAR(255)`).catch(() => {});
+  await execute(`ALTER TABLE announcements ADD COLUMN IF NOT EXISTS attachment_size VARCHAR(64)`).catch(() => {});
+  await execute(`ALTER TABLE announcements ADD COLUMN IF NOT EXISTS attachment_url TEXT`).catch(() => {});
   announcementsSchemaReady = true;
 }
 
@@ -69,7 +74,8 @@ export async function GET(req: NextRequest) {
       creator || approver
         ? await query(
             `SELECT a.id, a.title, a.message, a.is_important, a.is_confidential, a.status, a.target_group,
-                    a.category, a.deadline, a.created_by_role, a.approved_by_name,
+                    a.category, a.deadline, a.key_details, a.image_url, a.attachment_name, a.attachment_size, a.attachment_url,
+                    a.created_by_role, a.approved_by_name,
                     COALESCE(u.name, 'IIBC Administration') AS sender_name,
                     COALESCE(u.department, '') AS sender_department,
                     u.avatar_img AS sender_avatar, a.approved_at, a.created_at
@@ -82,7 +88,8 @@ export async function GET(req: NextRequest) {
           )
         : await query(
             `SELECT a.id, a.title, a.message, a.is_important, a.is_confidential, a.status, a.target_group,
-                    a.category, a.deadline, a.created_by_role, a.approved_by_name,
+                    a.category, a.deadline, a.key_details, a.image_url, a.attachment_name, a.attachment_size, a.attachment_url,
+                    a.created_by_role, a.approved_by_name,
                     COALESCE(u.name, 'IIBC Administration') AS sender_name,
                     COALESCE(u.department, '') AS sender_department,
                     u.avatar_img AS sender_avatar, a.approved_at, a.created_at
@@ -100,6 +107,20 @@ export async function GET(req: NextRequest) {
       const fallbackAvatar = isSuperSender
         ? '/assets/images/atharva_university_logo.jpg'
         : '/assets/images/iibc_logo.png';
+      let parsedKeyDetails: string[] = [];
+      if (r.key_details) {
+        try {
+          const parsed = JSON.parse(String(r.key_details));
+          if (Array.isArray(parsed)) {
+            parsedKeyDetails = parsed.map((x) => String(x || '').trim()).filter(Boolean);
+          }
+        } catch {
+          parsedKeyDetails = String(r.key_details)
+            .split(/\r?\n/)
+            .map((x) => x.replace(/^[-•*]\s*/, '').trim())
+            .filter(Boolean);
+        }
+      }
       return {
         id: Number(r.id),
         title: String(r.title || ''),
@@ -110,6 +131,11 @@ export async function GET(req: NextRequest) {
         target_group: String(r.target_group || 'all'),
         category: String(r.category || 'Updates'),
         deadline: r.deadline ? String(r.deadline) : null,
+        key_details: parsedKeyDetails,
+        image_url: r.image_url ? String(r.image_url) : null,
+        attachment_name: r.attachment_name ? String(r.attachment_name) : null,
+        attachment_size: r.attachment_size ? String(r.attachment_size) : null,
+        attachment_url: r.attachment_url ? String(r.attachment_url) : null,
         created_by_role: String(r.created_by_role || 'Administration'),
         approved_by_name: r.approved_by_name ? String(r.approved_by_name) : null,
         sender_name: String(r.sender_name || 'IIBC Administration'),
@@ -161,6 +187,13 @@ export async function POST(req: NextRequest) {
     const targetGroup = String(body.target_group || 'all').trim().toLowerCase() || 'all';
     const category = String(body.category || 'Updates').trim() || 'Updates';
     const deadline = String(body.deadline || '').trim() || null;
+    const keyDetailsRaw = Array.isArray(body.key_details)
+      ? JSON.stringify(body.key_details.map((x: unknown) => String(x || '').trim()).filter(Boolean))
+      : String(body.key_details || '').trim() || null;
+    const imageUrl = String(body.image_url || '').trim() || null;
+    const attachmentName = String(body.attachment_name || '').trim() || null;
+    const attachmentSize = String(body.attachment_size || '').trim() || null;
+    const attachmentUrl = String(body.attachment_url || '').trim() || null;
     const isSuper =
       String(user.role || '').toLowerCase().includes('super admin') ||
       user.emp_id === 'IIBC_SUPERADMIN';
@@ -177,9 +210,10 @@ export async function POST(req: NextRequest) {
     const inserted = await queryOne(
       `INSERT INTO announcements (
         title, message, is_important, is_confidential, status, target_group, category, deadline,
+        key_details, image_url, attachment_name, attachment_size, attachment_url,
         created_by_id, created_by_role, approved_by_id, approved_by_name, approved_at
-      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
-      RETURNING id, title, message, is_important, is_confidential, status, target_group, category, deadline, approved_at, created_at`,
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
+      RETURNING id, title, message, is_important, is_confidential, status, target_group, category, deadline, key_details, image_url, attachment_name, attachment_size, attachment_url, approved_at, created_at`,
       [
         title.slice(0, 200),
         message,
@@ -189,6 +223,11 @@ export async function POST(req: NextRequest) {
         targetGroup.slice(0, 50),
         category.slice(0, 50),
         deadline ? deadline.slice(0, 100) : null,
+        keyDetailsRaw,
+        imageUrl,
+        attachmentName ? attachmentName.slice(0, 255) : null,
+        attachmentSize ? attachmentSize.slice(0, 64) : null,
+        attachmentUrl,
         user.id,
         user.designation || user.role || 'Head',
         initialStatus === 'Approved' ? user.id : null,

@@ -2,7 +2,7 @@ import { redirect } from 'next/navigation';
 import { getSessionUser } from '@/lib/auth';
 import { getShellData } from '@/lib/server-data';
 import AppShell from '@/components/AppShell';
-import MobileProjects from '@/components/mobile/MobileProjects';
+import DesktopAnnouncements from '@/components/desktop/DesktopAnnouncements';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,13 +23,7 @@ export default async function AnnouncementsPage() {
       users={data.users}
       userCounts={data.userCounts}
       notifications={data.notifications}
-      mobileContent={
-        <MobileProjects
-          user={user}
-          projects={data.projects}
-          counts={data.counts}
-        />
-      }
+      mobileContent={<DesktopAnnouncements user={user} isMobileView />}
     />
   );
 }
