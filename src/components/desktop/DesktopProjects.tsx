@@ -159,12 +159,40 @@ export default function DesktopProjects({
                   Incubation &amp; startup portfolios
                 </p>
               </div>
-              {/* Selected Count Dropdown Pill (Shifted to Project Directory Header) */}
-              <div
-                className="selection-dropdown-wrapper"
-                id="desktopSelectionDropdownContainer"
-                style={{ position: 'relative', flexShrink: 0 }}
-              >
+              {/* Add Project + Selected Count Dropdown Pill (Shifted to Project Directory Header) */}
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+                <button
+                  type="button"
+                  id="desktopBtnAddProject"
+                  onClick={() => (window as any).DesktopApp?.openApplyPopup('manual')}
+                  title="Add / Apply New Project"
+                  style={{
+                    height: '32px',
+                    padding: '0 11px',
+                    fontSize: '12px',
+                    borderRadius: '9px',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '5px',
+                    background: '#7B1113',
+                    border: '1px solid #7B1113',
+                    color: '#FFFFFF',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+                    <line x1="12" y1="5" x2="12" y2="19" />
+                    <line x1="5" y1="12" x2="19" y2="12" />
+                  </svg>
+                  <span>Add</span>
+                </button>
+                <div
+                  className="selection-dropdown-wrapper"
+                  id="desktopSelectionDropdownContainer"
+                  style={{ position: 'relative', flexShrink: 0 }}
+                >
                 <button
                   type="button"
                   id="desktopBtnSelectionPill"
@@ -295,6 +323,7 @@ export default function DesktopProjects({
                     <span>Deselect All</span>
                   </button>
                 </div>
+              </div>
               </div>
             </div>
 
@@ -1675,7 +1704,7 @@ export default function DesktopProjects({
                   <div
                     id="dtRegBanner"
                     style={{
-                      display: 'none',
+                      display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'space-between',
                       gap: '10px',
@@ -1686,14 +1715,6 @@ export default function DesktopProjects({
                       marginBottom: '14px',
                     }}
                   >
-                    <span
-                      id="dtRegRefBadge"
-                      style={{
-                        display: 'none',
-                      }}
-                    >
-                      REG-PORTAL
-                    </span>
                     <span
                       style={{
                         display: 'inline-flex',
@@ -1721,6 +1742,81 @@ export default function DesktopProjects({
                         </strong>
                       </span>
                     </span>
+                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                      <span
+                        style={{
+                          fontSize: '11px',
+                          fontWeight: 700,
+                          color: '#64748B',
+                          textTransform: 'uppercase',
+                          letterSpacing: '0.03em',
+                        }}
+                      >
+                        Project ID
+                      </span>
+                      <span
+                        id="dtRegRefBadge"
+                        style={{
+                          fontFamily: 'monospace',
+                          fontSize: '11.5px',
+                          fontWeight: 800,
+                          color: '#0F172A',
+                          background: '#FFFFFF',
+                          border: '1px solid #E2E8F0',
+                          padding: '2px 8px',
+                          borderRadius: '6px',
+                          letterSpacing: '0.02em',
+                        }}
+                      >
+                        {(() => {
+                          const rawDept = String(firstProj.department || '').trim().replace(/\./g, '').toUpperCase();
+                          const deptCode = /^B\s*E(\b|\s|$)/.test(rawDept)
+                            ? 'BE'
+                            : /^B\s*TECH(\b|\s|$)/.test(rawDept)
+                              ? 'BT'
+                              : /^M\s*TECH(\b|\s|$)/.test(rawDept)
+                                ? 'MT'
+                                : (rawDept.split(/[\s\-_/]+/).filter(Boolean)[0] || 'IIBC').slice(0, 5);
+                          const rawRef = String(firstProj.registration_reference || '').trim();
+                          const m = rawRef.match(/(\d{4,})$/) || rawRef.match(/(\d+)/);
+                          const numPart = m ? m[1].padStart(6, '0') : String(firstProj.id || 0).padStart(6, '0');
+                          return `${deptCode} - ${numPart}`;
+                        })()}
+                      </span>
+                      <button
+                        type="button"
+                        id="dtRegCopyIibcIdBtn"
+                        title="Copy Project ID Number"
+                        onClick={() => {
+                          const val = document.getElementById('dtRegRefBadge')?.textContent?.trim() || '';
+                          const numMatch = val.match(/(\d+)$/);
+                          const copyVal = numMatch ? numMatch[1] : val;
+                          if (copyVal && navigator.clipboard) {
+                            navigator.clipboard.writeText(copyVal);
+                            (window as any).DesktopApp?.showToast?.(`Copied ${copyVal}`);
+                          }
+                        }}
+                        style={{
+                          width: '22px',
+                          height: '22px',
+                          padding: 0,
+                          borderRadius: '6px',
+                          border: '1px solid #E2E8F0',
+                          background: '#FFFFFF',
+                          color: '#7B1113',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          cursor: 'pointer',
+                          flexShrink: 0,
+                        }}
+                      >
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                          <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                          <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                        </svg>
+                      </button>
+                    </div>
                   </div>
 
                   {/* Card 1: Project Information (components/ details-section-card + customer-info-grid) */}
@@ -1772,65 +1868,6 @@ export default function DesktopProjects({
                     </div>
 
                     <div className="customer-info-grid">
-                      <div className="info-cell">
-                        <span className="info-label">Project ID</span>
-                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                          <span
-                            className="info-value-bold"
-                            id="dtOvIibcId"
-                            style={{ fontFamily: 'monospace', letterSpacing: '0.02em' }}
-                          >
-                            {(() => {
-                              const rawDept = String(firstProj.department || '').trim().replace(/\./g, '').toUpperCase();
-                              const deptCode = /^B\s*E(\b|\s|$)/.test(rawDept)
-                                ? 'BE'
-                                : /^B\s*TECH(\b|\s|$)/.test(rawDept)
-                                  ? 'BT'
-                                  : /^M\s*TECH(\b|\s|$)/.test(rawDept)
-                                    ? 'MT'
-                                    : (rawDept.split(/[\s\-_/]+/).filter(Boolean)[0] || 'IIBC').slice(0, 5);
-                              const rawRef = String(firstProj.registration_reference || '').trim();
-                              const m = rawRef.match(/(\d{4,})$/) || rawRef.match(/(\d+)/);
-                              const numPart = m ? m[1].padStart(6, '0') : String(firstProj.id || 0).padStart(6, '0');
-                              return `${deptCode} - ${numPart}`;
-                            })()}
-                          </span>
-                          <button
-                            type="button"
-                            id="dtOvCopyIibcIdBtn"
-                            title="Copy Project ID Number"
-                            onClick={() => {
-                              const val = document.getElementById('dtOvIibcId')?.textContent?.trim() || '';
-                              const numMatch = val.match(/(\d+)$/);
-                              const copyVal = numMatch ? numMatch[1] : val;
-                              if (copyVal && navigator.clipboard) {
-                                navigator.clipboard.writeText(copyVal);
-                                (window as any).DesktopApp?.showToast?.(`Copied ${copyVal}`);
-                              }
-                            }}
-                            style={{
-                              width: '22px',
-                              height: '22px',
-                              padding: 0,
-                              borderRadius: '6px',
-                              border: '1px solid #E2E8F0',
-                              background: '#F8FAFC',
-                              color: '#7B1113',
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              cursor: 'pointer',
-                              flexShrink: 0,
-                            }}
-                          >
-                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                              <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
-                              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-                            </svg>
-                          </button>
-                        </div>
-                      </div>
-
                       <div className="info-cell">
                         <span className="info-label">Class Teacher</span>
                         <span className="info-value-bold" id="dtOvClassTeacher">
@@ -2238,41 +2275,55 @@ export default function DesktopProjects({
                             }}
                           ></span>
                         </div>
-                        <span
-                          id="dtPresBadge"
-                          style={{
-                            background: '#FEF3C7',
-                            color: '#B45309',
-                            border: '1px solid #FDE68A',
-                            fontSize: '11px',
-                            fontWeight: 700,
-                            padding: '2px 8px',
-                            borderRadius: '6px',
-                            whiteSpace: 'nowrap',
-                          }}
-                        >
-                          {firstProj.pitch_deck_type === 'pdf' ||
-                          (firstProj.pitch_deck_file || '').toLowerCase().endsWith('.pdf')
-                            ? 'PDF • Loading...'
-                            : 'PPTX • 5'}
-                        </span>
-                        <label
-                          htmlFor="dtUploadPitchDeckInput"
-                          title="Upload / Replace Presentation (PDF or PPT/PPTX)"
-                          style={{
-                            background: '#FDF2F2',
-                            color: '#7B1113',
-                            border: '1px solid #FECDD3',
-                            fontSize: '11px',
-                            fontWeight: 700,
-                            padding: '3px 9px',
-                            borderRadius: '6px',
-                            cursor: 'pointer',
-                            whiteSpace: 'nowrap',
-                          }}
-                        >
-                          Edit PPT
-                        </label>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                          <label
+                            htmlFor="dtUploadPitchDeckInput"
+                            title="Upload / Replace Presentation (PDF or PPT/PPTX)"
+                            aria-label="Edit Project Presentation"
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              width: '26px',
+                              height: '26px',
+                              borderRadius: '6px',
+                              background: '#FDF2F2',
+                              border: '1px solid #FECDD3',
+                              color: '#7B1113',
+                              cursor: 'pointer',
+                            }}
+                          >
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
+                              <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+                              <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+                            </svg>
+                          </label>
+                          <button
+                            type="button"
+                            onClick={() => (window as any).DesktopApp?.downloadPresentationDeck()}
+                            title="Download original file"
+                            aria-label="Download Presentation"
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              width: '26px',
+                              height: '26px',
+                              padding: 0,
+                              borderRadius: '6px',
+                              background: '#F8FAFC',
+                              border: '1px solid #CBD5E1',
+                              color: '#334155',
+                              cursor: 'pointer',
+                            }}
+                          >
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                              <polyline points="7 10 12 15 17 10" />
+                              <line x1="12" y1="15" x2="12" y2="3" />
+                            </svg>
+                          </button>
+                        </div>
                         <input
                           id="dtUploadPitchDeckInput"
                           type="file"

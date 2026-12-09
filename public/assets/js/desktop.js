@@ -1196,18 +1196,33 @@
             if (sizeEl) sizeEl.textContent = `${project.team_size || (team ? team.length : 1) || 1} Members`;
             if (descEl) descEl.textContent = project.description || project.tagline || 'Innovative incubation startup project.';
 
-            // Registration Banner
+            const getDeptShortCode = (dept) => {
+                const raw = String(dept || '').trim();
+                if (!raw) return 'IIBC';
+                const compact = raw.replace(/\./g, '').toUpperCase();
+                if (/^B\s*E(\b|\s|$)/.test(compact)) return 'BE';
+                if (/^B\s*TECH(\b|\s|$)/.test(compact)) return 'BT';
+                if (/^M\s*TECH(\b|\s|$)/.test(compact)) return 'MT';
+                const firstToken = compact.split(/[\s\-_/]+/).filter(Boolean)[0] || '';
+                if (firstToken.length >= 2 && firstToken.length <= 5) return firstToken;
+                return compact.split(/[\s\-_/]+/).filter(Boolean).map((w) => w[0]).join('').slice(0, 4) || 'IIBC';
+            };
+            const extractProjDigits = (ref, fallbackId) => {
+                const raw = String(ref || '').trim();
+                const m = raw.match(/(\d{4,})$/) || raw.match(/(\d+)/);
+                if (m) return m[1].padStart(6, '0');
+                return String(fallbackId || 0).padStart(6, '0');
+            };
+            const formattedProjectId = `${getDeptShortCode(project.department)} - ${extractProjDigits(project.registration_reference, project.id)}`;
+
+            // Registration Banner (Submitted Date + Project ID on right)
             const regBanner = document.getElementById('dtRegBanner');
             if (regBanner) {
-                if (project.registration_reference || project.source === 'Student Registration Link') {
-                    regBanner.style.display = 'flex';
-                    const refEl = document.getElementById('dtRegRefBadge');
-                    const dateEl = document.getElementById('dtRegDate');
-                    if (refEl) refEl.textContent = project.registration_reference || 'REG-PORTAL';
-                    if (dateEl) dateEl.textContent = project.created_at ? new Date(project.created_at).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Recent';
-                } else {
-                    regBanner.style.display = 'none';
-                }
+                regBanner.style.display = 'flex';
+                const refEl = document.getElementById('dtRegRefBadge');
+                const dateEl = document.getElementById('dtRegDate');
+                if (refEl) refEl.textContent = formattedProjectId;
+                if (dateEl) dateEl.textContent = project.created_at ? new Date(project.created_at).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Recent';
             }
 
             // Repo & Demo Links
@@ -1229,25 +1244,7 @@
             // Allotted Assets Preview
             this.renderAssetsPreview(project);
 
-            // IIBC Project ID & Class Teacher
-            const getDeptShortCode = (dept) => {
-                const raw = String(dept || '').trim();
-                if (!raw) return 'IIBC';
-                const compact = raw.replace(/\./g, '').toUpperCase();
-                if (/^B\s*E(\b|\s|$)/.test(compact)) return 'BE';
-                if (/^B\s*TECH(\b|\s|$)/.test(compact)) return 'BT';
-                if (/^M\s*TECH(\b|\s|$)/.test(compact)) return 'MT';
-                const firstToken = compact.split(/[\s\-_/]+/).filter(Boolean)[0] || '';
-                if (firstToken.length >= 2 && firstToken.length <= 5) return firstToken;
-                return compact.split(/[\s\-_/]+/).filter(Boolean).map((w) => w[0]).join('').slice(0, 4) || 'IIBC';
-            };
-            const extractProjDigits = (ref, fallbackId) => {
-                const raw = String(ref || '').trim();
-                const m = raw.match(/(\d{4,})$/) || raw.match(/(\d+)/);
-                if (m) return m[1].padStart(6, '0');
-                return String(fallbackId || 0).padStart(6, '0');
-            };
-            const formattedProjectId = `${getDeptShortCode(project.department)} - ${extractProjDigits(project.registration_reference, project.id)}`;
+            // IIBC Project ID (if present) & Class Teacher
             const iibcIdEl = document.getElementById('dtOvIibcId');
             if (iibcIdEl) {
                 iibcIdEl.textContent = formattedProjectId;
