@@ -3346,9 +3346,92 @@
                 this.openUpdateStagePopup(pid);
             } else if (action === 'archive') {
                 this.openArchivePopup(pid);
+            } else if (action === 'downloadDetails') {
+                this._cardDownloadDetails(pid);
+            } else if (action === 'shareProject') {
+                this._cardShareProject(pid);
+            } else if (action === 'copyProjectId') {
+                this._cardCopyProjectId(pid);
             } else {
                 console.log('Action triggered for project', pid, action);
             }
+        },
+
+        async _getCardProjectRecord(pid) {
+            const cached = this._projectDetailCache?.get(Number(pid));
+            const cachedData = cached && cached.data ? cached.data : cached;
+            if (cachedData && cachedData.project) return cachedData.project;
+            try {
+                const res = await fetch(`/api/projects/${pid}`);
+                const json = await res.json();
+                if (json?.success && json?.project) {
+                    if (!this._projectDetailCache) this._projectDetailCache = new Map();
+                    this._projectDetailCache.set(Number(pid), { data: json, fetchedAt: Date.now() });
+                    return json.project;
+                }
+            } catch {}
+            return null;
+        },
+
+        _extractSixDigitId(proj, fallbackPid) {
+            const raw = String(proj?.registration_reference || '').trim();
+            const m = raw.match(/(\d{4,})$/) || raw.match(/(\d+)/);
+            if (m) return m[1].padStart(6, '0');
+            return String(proj?.id || fallbackPid || 0).padStart(6, '0');
+        },
+
+        async _cardDownloadDetails(pid) {
+            const info = this.getProjectInfo(pid);
+            const proj = await this._getCardProjectRecord(pid);
+            const digits = this._extractSixDigitId(proj, pid);
+            const title = proj?.title || info?.title || `Project_${pid}`;
+            const rows = [
+                ['Project ID', 'Project Title', 'Category', 'Department', 'Stage', 'Lead Name', 'Mentor'],
+                [
+                    digits,
+                    `"${String(title).replace(/"/g, '""')}"`,
+                    `"${String(proj?.category || info?.category || '').replace(/"/g, '""')}"`,
+                    `"${String(proj?.department || '').replace(/"/g, '""')}"`,
+                    `"${String(proj?.stage || info?.stage || '').replace(/"/g, '""')}"`,
+                    `"${String(proj?.lead_name || info?.lead || '').replace(/"/g, '""')}"`,
+                    `"${String(proj?.mentor_name || info?.mentor || '').replace(/"/g, '""')}"`,
+                ],
+            ];
+            const blob = new Blob([rows.map(r => r.join(',')).join('\n')], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${String(title).replace(/[^a-z0-9_-]/gi, '_')}_details.csv`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        },
+
+        async _cardShareProject(pid) {
+            const info = this.getProjectInfo(pid);
+            const proj = await this._getCardProjectRecord(pid);
+            const title = proj?.title || info?.title || 'IIBC Project';
+            const text = `${title}${proj?.tagline ? ' — ' + proj.tagline : ''}\nProject ID: ${this._extractSixDigitId(proj, pid)}`;
+            if (navigator.share) {
+                try {
+                    await navigator.share({ title, text, url: window.location.href });
+                    return;
+                } catch {}
+            }
+            if (navigator.clipboard) {
+                await navigator.clipboard.writeText(text);
+                if (typeof showToast === 'function') showToast('Project details copied to share');
+            }
+        },
+
+        async _cardCopyProjectId(pid) {
+            const proj = await this._getCardProjectRecord(pid);
+            const digits = this._extractSixDigitId(proj, pid);
+            if (navigator.clipboard) {
+                await navigator.clipboard.writeText(digits);
+            }
+            if (typeof showToast === 'function') showToast(`Project ID copied: ${digits}`);
         },
 
         // --- Desktop 4 Action Popups (Comment, Mentor, Stage, Archive) ---

@@ -297,7 +297,21 @@ const MobileSelectPicker = {
         initCustomSelectArrows();
 
         const shouldInterceptSelect = (select) =>
-            Boolean(select) && (Boolean(select.closest('.sheet-modal')) || window.innerWidth < 1024);
+            Boolean(select) &&
+            !select.closest('#customPickerSheet') &&
+            !select.closest('#desktopCustomSelectMenu') &&
+            !select.disabled &&
+            select.style.display !== 'none';
+
+        const openPickerForSelect = (select, wrapper) => {
+            if (!select) return;
+            if (Boolean(select.closest('.sheet-modal')) || window.innerWidth < 1024) {
+                DesktopSelectPicker.close();
+                this.open(select, wrapper);
+            } else {
+                DesktopSelectPicker.open(select, wrapper);
+            }
+        };
 
         const blockNativeSelect = (e) => {
             const select = e.target.closest('select.form-select, select');
@@ -315,9 +329,7 @@ const MobileSelectPicker = {
                 e.stopPropagation();
                 const wrapper = arrowBtn.closest('.select-with-arrow-wrapper');
                 const select = wrapper ? wrapper.querySelector('select') : null;
-                if (select) {
-                    this.open(select, wrapper);
-                }
+                openPickerForSelect(select, wrapper);
                 return;
             }
 
@@ -328,7 +340,7 @@ const MobileSelectPicker = {
                 select.blur();
 
                 const wrapper = select.closest('.select-with-arrow-wrapper');
-                this.open(select, wrapper);
+                openPickerForSelect(select, wrapper);
             }
         }, { capture: true, passive: false });
 
@@ -339,9 +351,7 @@ const MobileSelectPicker = {
                 e.stopPropagation();
                 const wrapper = arrowBtn.closest('.select-with-arrow-wrapper');
                 const select = wrapper ? wrapper.querySelector('select') : null;
-                if (select) {
-                    this.open(select, wrapper);
-                }
+                openPickerForSelect(select, wrapper);
                 return;
             }
 
@@ -352,7 +362,7 @@ const MobileSelectPicker = {
                 select.blur();
 
                 const wrapper = select.closest('.select-with-arrow-wrapper');
-                this.open(select, wrapper);
+                openPickerForSelect(select, wrapper);
             }
         }, { capture: true, passive: false });
     },
@@ -513,9 +523,198 @@ const MobileSelectPicker = {
     select(val) {
         if (!this.activeSelect) return;
 
-        this.activeSelect.value = val;
+        const nativeSetter = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')?.set;
+        if (nativeSetter) {
+            nativeSetter.call(this.activeSelect, val);
+        } else {
+            this.activeSelect.value = val;
+        }
+        this.activeSelect.dispatchEvent(new Event('input', { bubbles: true }));
         this.activeSelect.dispatchEvent(new Event('change', { bubbles: true }));
 
         this.close();
     }
 };
+
+/**
+ * Desktop Custom Dropdown Picker
+ * Renders our app's .category-custom-dropdown list instead of browser native <select> popups
+ */
+const DesktopSelectPicker = {
+    activeSelect: null,
+    activeWrapper: null,
+    menuEl: null,
+    _boundOutside: false,
+
+    ensureMenu() {
+        if (this.menuEl && document.body.contains(this.menuEl)) return this.menuEl;
+        const el = document.createElement('div');
+        el.id = 'desktopCustomSelectMenu';
+        el.className = 'category-custom-dropdown';
+        el.style.cssText = [
+            'display: none',
+            'position: fixed',
+            'z-index: 99999',
+            'background: #FFFFFF',
+            'border: 1px solid #E2E8F0',
+            'border-radius: 14px',
+            'box-shadow: 0 12px 32px -4px rgba(15, 23, 42, 0.14), 0 4px 12px -2px rgba(15, 23, 42, 0.06)',
+            'padding: 6px',
+            'max-height: 300px',
+            'overflow: hidden',
+            'flex-direction: column',
+            'box-sizing: border-box',
+        ].join(';');
+        document.body.appendChild(el);
+        this.menuEl = el;
+
+        if (!this._boundOutside) {
+            this._boundOutside = true;
+            document.addEventListener('mousedown', (e) => {
+                if (!this.menuEl || this.menuEl.style.display === 'none') return;
+                if (this.menuEl.contains(e.target)) return;
+                if (this.activeSelect && (e.target === this.activeSelect || this.activeSelect.contains(e.target))) return;
+                if (e.target.closest && e.target.closest('.select-down-arrow-btn')) return;
+                this.close();
+            });
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && this.menuEl && this.menuEl.style.display !== 'none') {
+                    this.close();
+                }
+            });
+        }
+        return el;
+    },
+
+    open(selectEl, wrapperEl) {
+        if (this.activeSelect === selectEl && this.menuEl && this.menuEl.style.display !== 'none') {
+            this.close();
+            return;
+        }
+        this.close();
+        this.activeSelect = selectEl;
+        this.activeWrapper = wrapperEl || selectEl.closest('.select-with-arrow-wrapper');
+        if (this.activeWrapper) this.activeWrapper.classList.add('is-open');
+
+        const menu = this.ensureMenu();
+        const rect = selectEl.getBoundingClientRect();
+        const options = Array.from(selectEl.options).filter((opt) => !opt.disabled && opt.value !== '');
+        const currentValue = selectEl.value;
+        const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+        const showSearch = options.length > 7;
+        let listHtml = '';
+        options.forEach((opt) => {
+            const isSelected = opt.value === currentValue;
+            const textLower = opt.text.toLowerCase().replace(/"/g, '&quot;');
+            const hasPhotoAttr = opt.hasAttribute('data-photo');
+            const photoUrl = opt.getAttribute('data-photo') || '';
+            const subText = opt.getAttribute('data-sub') || '';
+
+            let labelContent = `<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(opt.text)}</span>`;
+            if (hasPhotoAttr && opt.value !== '__custom__') {
+                const displayName = opt.getAttribute('data-name') || opt.text.split('•')[0].trim();
+                const initials = displayName.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('') || 'FC';
+                const avatarHtml = photoUrl
+                    ? `<img src="${esc(photoUrl)}" alt="${esc(displayName)}" style="width:100%;height:100%;object-fit:cover;object-position:center 20%;display:block;" />`
+                    : `<span>${esc(initials)}</span>`;
+                labelContent = `
+                    <span style="display:inline-flex;align-items:center;gap:8px;min-width:0;flex:1;">
+                        <span style="width:24px;height:24px;min-width:24px;border-radius:50%;overflow:hidden;background:#FEF2F2;border:1px solid #FECACA;color:#7B1113;display:inline-flex;align-items:center;justify-content:center;font-size:9.5px;font-weight:800;">${avatarHtml}</span>
+                        <span style="min-width:0;display:flex;flex-direction:column;">
+                            <span style="font-size:12.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(displayName)}</span>
+                            ${subText ? `<span style="font-size:10.5px;color:#64748B;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(subText)}</span>` : ''}
+                        </span>
+                    </span>
+                `;
+            }
+
+            listHtml += `
+                <button
+                    type="button"
+                    class="category-dropdown-item ${isSelected ? 'active' : ''}"
+                    data-val="${esc(opt.value)}"
+                    data-text="${textLower}"
+                    style="display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:8px 10px;border:none;border-radius:8px;font-size:12.5px;font-weight:${isSelected ? '700' : '500'};color:${isSelected ? '#7B1113' : '#1E293B'};background:${isSelected ? '#FDF2F2' : 'transparent'};cursor:pointer;text-align:left;"
+                >
+                    ${labelContent}
+                    ${isSelected ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7B1113" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><polyline points="20 6 9 17 4 12"></polyline></svg>' : ''}
+                </button>
+            `;
+        });
+
+        menu.innerHTML = `
+            ${showSearch ? `
+                <div style="padding:2px 2px 6px 2px;border-bottom:1px solid #F1F5F9;margin-bottom:4px;">
+                    <input type="text" id="desktopSelectSearchInput" placeholder="Search..." autocomplete="off"
+                        style="width:100%;height:32px;padding:0 10px;border:1px solid #E2E8F0;border-radius:8px;font-size:12px;color:#0F172A;background:#F8FAFC;outline:none;box-sizing:border-box;" />
+                </div>
+            ` : ''}
+            <div id="desktopSelectOptionsList" style="overflow-y:auto;max-height:244px;display:flex;flex-direction:column;gap:2px;">
+                ${listHtml || '<div style="padding:12px;text-align:center;font-size:12px;color:#94A3B8;">No options available</div>'}
+            </div>
+        `;
+
+        const width = Math.min(Math.max(rect.width, 210), window.innerWidth - 24);
+        menu.style.width = `${width}px`;
+        menu.style.display = 'flex';
+
+        const menuHeight = Math.min(menu.scrollHeight || 240, 300);
+        let top = rect.bottom + 6;
+        if (top + menuHeight > window.innerHeight - 12 && rect.top - menuHeight - 6 > 12) {
+            top = rect.top - menuHeight - 6;
+        }
+        let left = rect.left;
+        if (left + width > window.innerWidth - 12) {
+            left = Math.max(12, window.innerWidth - width - 12);
+        }
+        menu.style.top = `${top}px`;
+        menu.style.left = `${left}px`;
+        menu.style.right = 'auto';
+
+        menu.querySelectorAll('.category-dropdown-item').forEach((btn) => {
+            btn.addEventListener('click', (ev) => {
+                ev.preventDefault();
+                ev.stopPropagation();
+                this.select(btn.getAttribute('data-val') || '');
+            });
+        });
+
+        const searchEl = menu.querySelector('#desktopSelectSearchInput');
+        if (searchEl) {
+            searchEl.addEventListener('input', () => {
+                const q = searchEl.value.trim().toLowerCase();
+                menu.querySelectorAll('.category-dropdown-item').forEach((btn) => {
+                    const txt = btn.getAttribute('data-text') || '';
+                    btn.style.display = !q || txt.includes(q) ? 'flex' : 'none';
+                });
+            });
+            setTimeout(() => searchEl.focus(), 10);
+        }
+    },
+
+    close() {
+        if (this.activeWrapper) {
+            this.activeWrapper.classList.remove('is-open');
+            this.activeWrapper = null;
+        }
+        if (this.menuEl) {
+            this.menuEl.style.display = 'none';
+        }
+        this.activeSelect = null;
+    },
+
+    select(val) {
+        if (!this.activeSelect) return;
+        const nativeSetter = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')?.set;
+        if (nativeSetter) {
+            nativeSetter.call(this.activeSelect, val);
+        } else {
+            this.activeSelect.value = val;
+        }
+        this.activeSelect.dispatchEvent(new Event('input', { bubbles: true }));
+        this.activeSelect.dispatchEvent(new Event('change', { bubbles: true }));
+        this.close();
+    }
+};
+window.DesktopSelectPicker = DesktopSelectPicker;

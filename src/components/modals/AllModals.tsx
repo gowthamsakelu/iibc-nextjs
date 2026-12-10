@@ -64,7 +64,7 @@ export default function AllModals({
       {isSuperAdminUser && <AllottedAssetsSheet />}
       <ApplySheet isAdminUser={isAdminUser} />
       <AssignMentorSheet />
-      <CardActionSheet />
+      <CardActionSheet isStudentUser={isStudentUser} />
       <DeleteConfirmSheet />
       <DetailSheet user={user} />
       <EditOverviewSheet />
