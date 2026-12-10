@@ -78,6 +78,21 @@ export async function ensureDbReady(): Promise<void> {
         await ensureSchema(pool);
         await seedDatabaseIfEmpty(pool);
       }
+      const indexSqls = [
+        'CREATE INDEX IF NOT EXISTS idx_projects_archived_stage_id ON projects(is_archived, stage, id DESC)',
+        'CREATE INDEX IF NOT EXISTS idx_projects_lead_user_id ON projects(lead_user_id)',
+        'CREATE INDEX IF NOT EXISTS idx_team_members_project_id ON team_members(project_id, is_lead DESC, id ASC)',
+        'CREATE INDEX IF NOT EXISTS idx_team_members_email_lower ON team_members(LOWER(email))',
+        'CREATE INDEX IF NOT EXISTS idx_project_updates_project_id ON project_updates(project_id, id DESC)',
+        'CREATE INDEX IF NOT EXISTS idx_project_eval_criteria_proj ON project_evaluation_criteria(project_id, sort_order ASC, id ASC)',
+        'CREATE INDEX IF NOT EXISTS idx_reg_docs_project_id ON registration_documents(project_id, id DESC)',
+        'CREATE INDEX IF NOT EXISTS idx_reg_docs_reg_id ON registration_documents(registration_id)',
+        'CREATE INDEX IF NOT EXISTS idx_funding_grants_project_id ON funding_grants(project_id, id DESC)',
+        'CREATE INDEX IF NOT EXISTS idx_announcements_status_id ON announcements(status, id DESC)',
+        'CREATE INDEX IF NOT EXISTS idx_evaluations_project_id ON evaluations(project_id, evaluated_at DESC)',
+        'CREATE INDEX IF NOT EXISTS idx_users_role_id ON users(role, id ASC)',
+      ];
+      await Promise.all(indexSqls.map((s) => pool.query(s).catch(() => {})));
     })().catch((err) => {
       globalThis.__dbInitPromise = undefined;
       throw err;

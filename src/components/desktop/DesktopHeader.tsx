@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 
 export interface DesktopHeaderProps {
   user?: Record<string, any> | null;
@@ -168,7 +169,7 @@ export default function DesktopHeader({
                 }}
               >
                 {isAdminUser && (
-                  <a
+                  <Link
                     href="/users"
                     id="desktopTopUsersNav"
                     className={`dt-top-nav-pill ${isUsersActive ? 'active' : ''}`}
@@ -189,9 +190,9 @@ export default function DesktopHeader({
                       <path d="M16 3.13a4 4 0 0 1 0 7.75" />
                     </svg>
                     <span>Users</span>
-                  </a>
+                  </Link>
                 )}
-                <a
+                <Link
                   href="/projects"
                   id="desktopTopProjectNav"
                   className={`dt-top-nav-pill ${isProjectsActive ? 'active' : ''}`}
@@ -213,9 +214,9 @@ export default function DesktopHeader({
                   {!isUsersActive && !isAnnouncementsActive && (
                     <span className="dt-top-nav-badge">{totalProjectsCount}</span>
                   )}
-                </a>
+                </Link>
                 {isStudentUser && (
-                  <a
+                  <Link
                     href="/announcements"
                     id="desktopTopAnnouncementsNav"
                     className={`dt-top-nav-pill ${isAnnouncementsActive ? 'active' : ''}`}
@@ -234,7 +235,7 @@ export default function DesktopHeader({
                       <path d="M11.6 16.8a3 3 0 1 1-5.8-1.6" />
                     </svg>
                     <span>Announcements</span>
-                  </a>
+                  </Link>
                 )}
               </nav>
 

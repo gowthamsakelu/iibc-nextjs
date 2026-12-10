@@ -55,7 +55,7 @@ export async function GET() {
 
     return NextResponse.json(
       { success: true, departments: combined },
-      { headers: { 'Cache-Control': 'no-store' } }
+      { headers: { 'Cache-Control': 'private, max-age=60, stale-while-revalidate=300' } }
     );
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : 'Failed to fetch departments';

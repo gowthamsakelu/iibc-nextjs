@@ -188,11 +188,12 @@ export default function DesktopProjects({
                   </svg>
                   <span>Add</span>
                 </button>
-                <div
-                  className="selection-dropdown-wrapper"
-                  id="desktopSelectionDropdownContainer"
-                  style={{ position: 'relative', flexShrink: 0 }}
-                >
+                {!isStudentUser && (
+                  <div
+                    className="selection-dropdown-wrapper"
+                    id="desktopSelectionDropdownContainer"
+                    style={{ position: 'relative', flexShrink: 0 }}
+                  >
                 <button
                   type="button"
                   id="desktopBtnSelectionPill"
@@ -324,6 +325,7 @@ export default function DesktopProjects({
                   </button>
                 </div>
               </div>
+                )}
               </div>
             </div>
 
@@ -1235,33 +1237,35 @@ export default function DesktopProjects({
                       >
                         {p?.code || String(p?.title ?? '').substring(0, 2)}
                       </div>
-                      <label
-                        className="desktop-card-checkbox-wrapper"
-                        onClick={(e) => e.stopPropagation()}
-                        title={`Select ${p?.title ?? ''}`}
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          cursor: 'pointer',
-                          padding: 0,
-                          margin: 0,
-                        }}
-                      >
-                        <input
-                          type="checkbox"
-                          className="desktop-project-card-checkbox custom-checkbox"
-                          data-project-id={p?.id}
-                          onChange={(e) => {
-                            e.stopPropagation();
-                            (window as any).DesktopApp?.toggleProjectSelect(
-                              p?.id,
-                              e.currentTarget.checked,
-                              e
-                            );
+                      {!isStudentUser && (
+                        <label
+                          className="desktop-card-checkbox-wrapper"
+                          onClick={(e) => e.stopPropagation()}
+                          title={`Select ${p?.title ?? ''}`}
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            cursor: 'pointer',
+                            padding: 0,
+                            margin: 0,
                           }}
-                        />
-                      </label>
+                        >
+                          <input
+                            type="checkbox"
+                            className="desktop-project-card-checkbox custom-checkbox"
+                            data-project-id={p?.id}
+                            onChange={(e) => {
+                              e.stopPropagation();
+                              (window as any).DesktopApp?.toggleProjectSelect(
+                                p?.id,
+                                e.currentTarget.checked,
+                                e
+                              );
+                            }}
+                          />
+                        </label>
+                      )}
                     </div>
 
                     {/* Title & Tagline & Meta Column */}

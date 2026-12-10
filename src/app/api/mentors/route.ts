@@ -8,7 +8,7 @@ export async function GET() {
     const mentors = await getActiveMentors();
     return NextResponse.json(
       { success: true, mentors },
-      { headers: { 'Cache-Control': 'no-store' } }
+      { headers: { 'Cache-Control': 'private, max-age=60, stale-while-revalidate=300' } }
     );
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : 'Failed to fetch mentors';

@@ -1,7 +1,9 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+
+const fundHandlingCache = new Map<number, FundHandlingData>();
 
 interface FundSummary {
   total_requested: number;
@@ -358,19 +360,48 @@ export default function FundHandlingPanel({
   const [disbRemarks, setDisbRemarks] = useState('');
   const [disbProof, setDisbProof] = useState<File | null>(null);
 
-  const loadData = useCallback(async () => {
-    if (!activeProjectId) return;
-    setLoading(true);
-    try {
-      const res = await fetch(`/api/projects/${activeProjectId}/fund-handling`, { cache: 'no-store' });
-      const json = await res.json();
-      if (json?.success) setData(json);
-    } catch {
-      // silent fallback
-    } finally {
-      setLoading(false);
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const [isTabActive, setIsTabActive] = useState(false);
+
+  useEffect(() => {
+    const pane = rootRef.current?.closest('.tab-pane, .dt-tab-pane');
+    if (!pane) {
+      setIsTabActive(true);
+      return;
     }
-  }, [activeProjectId]);
+    const syncActive = () => {
+      setIsTabActive(pane.classList.contains('active'));
+    };
+    syncActive();
+    const obs = new MutationObserver(syncActive);
+    obs.observe(pane, { attributes: true, attributeFilter: ['class', 'style'] });
+    return () => obs.disconnect();
+  }, []);
+
+  const loadData = useCallback(
+    async (force = false) => {
+      if (!activeProjectId || !isTabActive) return;
+      const cached = fundHandlingCache.get(activeProjectId);
+      if (cached && !force) {
+        setData(cached);
+        return;
+      }
+      setLoading(!cached);
+      try {
+        const res = await fetch(`/api/projects/${activeProjectId}/fund-handling`, { cache: 'no-store' });
+        const json = await res.json();
+        if (json?.success) {
+          fundHandlingCache.set(activeProjectId, json);
+          setData(json);
+        }
+      } catch {
+        // silent fallback
+      } finally {
+        setLoading(false);
+      }
+    },
+    [activeProjectId, isTabActive]
+  );
 
   useEffect(() => {
     loadData();
@@ -389,6 +420,8 @@ export default function FundHandlingPanel({
       }
       setModalMode(null);
       setSubmitting(false);
+      fundHandlingCache.delete(activeProjectId);
+      loadData(true);
       await loadData();
     } catch {
       setFormError('Network error. Please try again.');
@@ -475,7 +508,7 @@ export default function FundHandlingPanel({
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+    <div ref={rootRef} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
       {/* 1. Compact 3-Metric Balance Summary */}
       <div
         style={{

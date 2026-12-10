@@ -777,21 +777,23 @@ export default function MobileProjects({
                   <div className="row-avatar" aria-hidden="true">
                     {project.code || project.title.slice(0, 2)}
                   </div>
-                  <label
-                    className="card-select-checkbox project-checkbox-wrapper"
-                    onClick={(e) => e.stopPropagation()}
-                    title={`Select ${project.title}`}
-                  >
-                    <input
-                      type="checkbox"
-                      className="project-card-checkbox custom-checkbox"
-                      data-project-id={project.id}
-                      onChange={(e) => {
-                        e.stopPropagation();
-                        win.toggleProjectSelect?.(project.id, e.target.checked, e.nativeEvent);
-                      }}
-                    />
-                  </label>
+                  {!isStudentUser && (
+                    <label
+                      className="card-select-checkbox project-checkbox-wrapper"
+                      onClick={(e) => e.stopPropagation()}
+                      title={`Select ${project.title}`}
+                    >
+                      <input
+                        type="checkbox"
+                        className="project-card-checkbox custom-checkbox"
+                        data-project-id={project.id}
+                        onChange={(e) => {
+                          e.stopPropagation();
+                          win.toggleProjectSelect?.(project.id, e.target.checked, e.nativeEvent);
+                        }}
+                      />
+                    </label>
+                  )}
                 </div>
 
                 {/* Middle Column: Title + Category, Tagline, User meta, Calendar meta */}
