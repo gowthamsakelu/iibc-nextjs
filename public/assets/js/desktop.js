@@ -6341,12 +6341,59 @@
                     menu.appendChild(searchWrap);
                 }
 
+                const isMentorSelect =
+                    selectEl.id === 'desktopMentorSelect' ||
+                    selectEl.id === 'popupApplyMentor' ||
+                    selectEl.id === 'popupApplyClassTeacher';
+                const facList = Array.isArray(this.facultyDirectoryList) ? this.facultyDirectoryList : [];
+
                 Array.from(selectEl.options).forEach((opt) => {
                     const item = document.createElement('button');
                     item.type = 'button';
                     item.className = 'dt-custom-select-option' + (opt.value === selectEl.value ? ' is-selected' : '');
-                    item.textContent = opt.textContent.trim();
                     item.disabled = opt.disabled;
+
+                    const rawVal = String(opt.value || '').trim();
+                    const rawText = opt.textContent.trim();
+                    const hasPhotoAttr = opt.hasAttribute('data-photo');
+                    const showAvatar =
+                        (isMentorSelect || hasPhotoAttr) &&
+                        rawVal !== '' &&
+                        rawVal !== '__custom__' &&
+                        rawVal.toLowerCase() !== 'no mentor selected' &&
+                        !rawText.toLowerCase().startsWith('select ');
+
+                    if (showAvatar) {
+                        const valLower = rawVal.toLowerCase();
+                        const matchedFac = facList.find((f) => String(f.full_name || '').trim().toLowerCase() === valLower);
+                        const photoSrc = opt.getAttribute('data-photo') || matchedFac?.photo_data || '';
+                        const displayName = opt.getAttribute('data-name') || rawText.split('•')[0].trim() || rawVal;
+                        const initials = displayName.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('') || 'FC';
+
+                        item.style.justifyContent = 'flex-start';
+                        item.style.gap = '9px';
+
+                        const avatarSpan = document.createElement('span');
+                        avatarSpan.style.cssText = 'width:26px;height:26px;min-width:26px;border-radius:50%;overflow:hidden;background:#FDF2F2;border:1px solid #FECACA;color:#7B1113;display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;flex-shrink:0;';
+                        if (photoSrc) {
+                            const img = document.createElement('img');
+                            img.src = photoSrc;
+                            img.alt = displayName;
+                            img.style.cssText = 'width:100%;height:100%;object-fit:cover;object-position:center 20%;display:block;';
+                            avatarSpan.appendChild(img);
+                        } else {
+                            avatarSpan.textContent = initials;
+                        }
+                        item.appendChild(avatarSpan);
+
+                        const textSpan = document.createElement('span');
+                        textSpan.textContent = rawText;
+                        textSpan.style.cssText = 'flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
+                        item.appendChild(textSpan);
+                    } else {
+                        item.textContent = rawText;
+                    }
+
                     item.addEventListener('click', (ev) => {
                         ev.stopPropagation();
                         ev.preventDefault();
