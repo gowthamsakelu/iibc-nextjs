@@ -651,13 +651,12 @@ const DesktopSelectPicker = {
 
         menu.innerHTML = `
             ${showSearch ? `
-                <div style="padding:4px 4px 6px 4px;border-bottom:1px solid #F1F5F9;margin-bottom:4px;">
-                    <input type="text" id="desktopSelectSearchInput" placeholder="Search..." autocomplete="off"
-                        style="width:100%;height:32px;padding:0 10px;border:1.5px solid #E2E8F0;border-radius:8px;font-size:12.5px;color:#0F172A;background:#F8FAFC;outline:none;box-sizing:border-box;font-family:inherit;" />
+                <div class="dt-custom-select-search-wrap">
+                    <input type="text" id="desktopSelectSearchInput" class="dt-custom-select-search-input" placeholder="Search..." autocomplete="off" />
                 </div>
             ` : ''}
             <div id="desktopSelectOptionsList" style="overflow-y:auto;max-height:224px;display:flex;flex-direction:column;gap:2px;">
-                ${listHtml || '<div style="padding:12px;text-align:center;font-size:12px;color:#94A3B8;">No options available</div>'}
+                ${listHtml || '<div class="dt-custom-select-empty">No options available</div>'}
             </div>
         `;
 

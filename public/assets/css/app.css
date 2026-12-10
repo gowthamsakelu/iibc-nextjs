@@ -4136,6 +4136,119 @@ body.selection-active .btn-card-menu,
 
 .select-with-arrow-wrapper.is-open .select-down-arrow-btn svg {
     transform: rotate(180deg);
+    stroke: #7B1113;
+}
+
+.select-with-arrow-wrapper.is-open select,
+.select-with-arrow-wrapper.is-open select.form-select,
+.select-with-arrow-wrapper.is-open select.form-input {
+    border-color: #7B1113 !important;
+    box-shadow: 0 0 0 3px rgba(123, 17, 19, 0.12) !important;
+}
+
+/* Unified Desktop Dropdown Design Imported for Mobile */
+@keyframes dropdownFadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(-6px) scale(0.98);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+.dt-custom-select-menu {
+    position: fixed;
+    z-index: 99999;
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 12px;
+    box-shadow: 0 12px 32px -4px rgba(15, 23, 42, 0.16), 0 4px 12px -2px rgba(15, 23, 42, 0.06);
+    padding: 5px;
+    max-height: 270px;
+    overflow-y: auto;
+    display: none;
+    flex-direction: column;
+    gap: 2px;
+    animation: dropdownFadeIn 0.14s ease-out;
+}
+
+.dt-custom-select-menu.is-open {
+    display: flex;
+}
+
+.dt-custom-select-option {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px;
+    width: 100%;
+    padding: 8px 11px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: #1E293B;
+    font-size: 13px;
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.dt-custom-select-option:hover,
+.dt-custom-select-option:active {
+    background: #F1F5F9;
+    color: #0F172A;
+}
+
+.dt-custom-select-option.is-selected {
+    background: #FEF2F2 !important;
+    color: #7B1113 !important;
+    font-weight: 700 !important;
+}
+
+.dt-custom-select-option:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.dt-custom-select-search-wrap {
+    position: sticky;
+    top: -5px;
+    z-index: 2;
+    background: #FFFFFF;
+    padding: 4px 4px 6px 4px;
+    margin: -5px -5px 4px -5px;
+    border-bottom: 1px solid #F1F5F9;
+}
+
+.dt-custom-select-search-input {
+    width: 100%;
+    height: 32px;
+    padding: 0 10px;
+    border: 1.5px solid #E2E8F0;
+    border-radius: 8px;
+    font-size: 12.5px;
+    font-family: inherit;
+    color: #0F172A;
+    background: #F8FAFC;
+    box-sizing: border-box;
+    outline: none;
+}
+
+.dt-custom-select-search-input:focus {
+    background: #FFFFFF;
+    border-color: #7B1113;
+    box-shadow: 0 0 0 2px rgba(123, 17, 19, 0.12);
+}
+
+.dt-custom-select-empty {
+    padding: 10px;
+    font-size: 12px;
+    color: #64748B;
+    text-align: center;
 }
 
 .form-input:focus,
