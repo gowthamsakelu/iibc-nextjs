@@ -7776,3 +7776,17 @@ body.selection-active .btn-card-menu,
     }
 }
 
+button,
+a,
+[role="button"],
+.nav-item,
+.project-card,
+.desktop-project-card,
+.dt-tab-btn,
+.sheet-tab-btn,
+.filter-pill,
+.btn-card-action,
+.btn-icon-header {
+    touch-action: manipulation;
+}
+

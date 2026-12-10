@@ -17,49 +17,52 @@ const SheetManager = {
             document.body.appendChild(this.backdrop);
         }
 
-        this.backdrop.addEventListener('click', () => {
-            this.closeTopSheet();
-        });
-
-        document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape') {
+        if (!this._docBound) {
+            this._docBound = true;
+            this.backdrop.addEventListener('click', () => {
                 this.closeTopSheet();
-            }
-        });
+            });
 
-        // Initialize drag gestures on all bottom sheets
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    this.closeTopSheet();
+                }
+            });
+
+            // Delegate close buttons
+            document.addEventListener('click', (e) => {
+                const closeBtn = e.target.closest('[data-close-sheet]');
+                if (closeBtn) {
+                    const targetId = closeBtn.getAttribute('data-close-sheet');
+                    if (targetId) {
+                        this.close(targetId);
+                    } else {
+                        const sheet = closeBtn.closest('.sheet-modal, .action-dialog-modal, .bottom-popup-menu');
+                        if (sheet) this.close(sheet.id);
+                    }
+                }
+            });
+
+            // Prevent background scrolling on touch / wheel when any sheet or modal is open
+            const preventBgScroll = (e) => {
+                if (this.activeSheets.length > 0 || document.body.classList.contains('card-action-menu-open')) {
+                    const scrollable = e.target.closest('.sheet-body-content, .scrollable, .popup-menu-list, .detail-sheet-body, .user-sheet-scroll, #addUserForm, .permission-matrix-wrap, .sheet-modal');
+                    if (!scrollable) {
+                        if (e.cancelable) {
+                            e.preventDefault();
+                        }
+                    }
+                }
+            };
+
+            document.addEventListener('touchmove', preventBgScroll, { passive: false });
+            document.addEventListener('wheel', preventBgScroll, { passive: false });
+        }
+
+        // Initialize drag gestures on all currently mounted bottom sheets
         document.querySelectorAll('.sheet-modal, .action-dialog-modal, .bottom-popup-menu').forEach(sheet => {
             this.initDragToDismiss(sheet);
         });
-
-        // Delegate close buttons
-        document.addEventListener('click', (e) => {
-            const closeBtn = e.target.closest('[data-close-sheet]');
-            if (closeBtn) {
-                const targetId = closeBtn.getAttribute('data-close-sheet');
-                if (targetId) {
-                    this.close(targetId);
-                } else {
-                    const sheet = closeBtn.closest('.sheet-modal, .action-dialog-modal, .bottom-popup-menu');
-                    if (sheet) this.close(sheet.id);
-                }
-            }
-        });
-
-        // Prevent background scrolling on touch / wheel when any sheet or modal is open
-        const preventBgScroll = (e) => {
-            if (this.activeSheets.length > 0 || document.body.classList.contains('card-action-menu-open')) {
-                const scrollable = e.target.closest('.sheet-body-content, .scrollable, .popup-menu-list, .detail-sheet-body, .user-sheet-scroll, #addUserForm, .permission-matrix-wrap, .sheet-modal');
-                if (!scrollable) {
-                    if (e.cancelable) {
-                        e.preventDefault();
-                    }
-                }
-            }
-        };
-
-        document.addEventListener('touchmove', preventBgScroll, { passive: false });
-        document.addEventListener('wheel', preventBgScroll, { passive: false });
     },
 
     lockScroll() {
@@ -191,6 +194,8 @@ const SheetManager = {
     },
 
     initDragToDismiss(sheet) {
+        if (!sheet || sheet.dataset.dragBound === '1') return;
+        sheet.dataset.dragBound = '1';
         let startY = 0;
         let currentY = 0;
         let isDragging = false;

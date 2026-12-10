@@ -54,6 +54,8 @@ export default function AppShell({
         __iibcScriptsPromise?: Promise<void>;
         __iibcDomReadyDispatched?: boolean;
         DesktopApp?: { init?: () => void };
+        SheetManager?: { init?: () => void };
+        initMobileAppDom?: () => void;
       };
 
       if (!win.__iibcScriptsPromise) {
@@ -83,6 +85,8 @@ export default function AppShell({
         document.dispatchEvent(new Event('DOMContentLoaded'));
       }
 
+      win.SheetManager?.init?.();
+      win.initMobileAppDom?.();
       if (typeof win.DesktopApp?.init === 'function') {
         win.DesktopApp.init();
       }

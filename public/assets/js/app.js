@@ -174,13 +174,21 @@ ICONS.arrow = ICONS.forward;
 ICONS.star = ICONS.award;
 ICONS.founder = ICONS.crown;
 
-document.addEventListener('DOMContentLoaded', () => {
+function initMobileAppDom() {
     initSearchAndFilter();
     initPillsSwipeCarousel();
     initProjectCardClicks();
     initModalTabs();
     initForms();
-    refreshMobileMentorDropdowns();
+    if (!window.__iibcMentorsLoadedOnce) {
+        window.__iibcMentorsLoadedOnce = true;
+        refreshMobileMentorDropdowns();
+    }
+}
+window.initMobileAppDom = initMobileAppDom;
+
+document.addEventListener('DOMContentLoaded', () => {
+    initMobileAppDom();
 });
 
 async function refreshMobileMentorDropdowns(preferredAssignMentor = null, preferredEditMentor = null) {
@@ -1073,7 +1081,8 @@ window.applySearchAndFilter = applySearchAndFilter;
 
 function initSearchAndFilter() {
     const searchInput = document.getElementById('projectSearchInput');
-    if (searchInput) {
+    if (searchInput && searchInput.dataset.bound !== '1') {
+        searchInput.dataset.bound = '1';
         searchInput.addEventListener('input', (e) => {
             syncDesktopSearch(e.target.value);
         });
@@ -1081,6 +1090,8 @@ function initSearchAndFilter() {
 
     const pills = document.querySelectorAll('.filter-pill');
     pills.forEach(pill => {
+        if (pill.dataset.bound === '1') return;
+        pill.dataset.bound = '1';
         pill.addEventListener('click', (e) => {
             e.preventDefault();
             filterProjectsByStage(pill.getAttribute('data-stage'), pill);
@@ -1247,6 +1258,8 @@ function initPillsSwipeCarousel() {
  * Project Card Click to Open Details Bottom Sheet
  */
 function initProjectCardClicks() {
+    if (window.__iibcCardClicksBound) return;
+    window.__iibcCardClicksBound = true;
     document.addEventListener('click', (e) => {
         // Close context menus when clicking outside
         const teamMenu = document.getElementById('teamMemberActionSheet');
@@ -1288,9 +1301,37 @@ function initProjectCardClicks() {
 /**
  * Fetch and Open Project Details Bottom Sheet
  */
+const mobileProjectDetailCache = new Map();
+let mobileProjectDetailAbortCtrl = null;
+
+async function applyMobileProjectDetail(data, initialTab) {
+    currentProject = data.project;
+    window.currentProject = currentProject;
+    if (typeof window !== 'undefined' && currentProject) {
+        window.dispatchEvent(new CustomEvent('iibc:active-project-changed', {
+            detail: { id: Number(currentProject.id), title: currentProject.title || '' }
+        }));
+    }
+    currentProjectCriteria = data.criteria || [];
+    currentProjectUpdates = data.updates || [];
+    currentProjectTeam = data.team || [];
+    activeSelectedMemberId = null;
+
+    renderProjectHeader(currentProject);
+    await renderOverviewTab(currentProject);
+    renderEvaluationTab(currentProject, currentProjectCriteria);
+    renderUpdatesTab(currentProjectUpdates);
+    renderMobileFundingTab(currentProject);
+    renderTeamTab(currentProjectTeam);
+
+    switchTab(initialTab);
+}
+
 async function openProjectDetails(projectId, initialTab = 'tab-overview') {
+    const pid = Number(projectId);
+    if (!pid) return;
     try {
-        const cardEl = document.querySelector(`.project-card[data-id="${projectId}"]`);
+        const cardEl = document.querySelector(`.project-card[data-id="${pid}"]`);
         const previewTitle = cardEl?.querySelector('.project-title')?.textContent?.trim();
         const headerTitleEl = document.getElementById('detailProjectTitle');
         if (previewTitle && headerTitleEl) {
@@ -1300,38 +1341,28 @@ async function openProjectDetails(projectId, initialTab = 'tab-overview') {
             SheetManager.open('projectDetailSheet');
         }
 
-        const res = await fetch(`/api/projects/${projectId}`);
+        const cached = mobileProjectDetailCache.get(pid);
+        if (cached) {
+            await applyMobileProjectDetail(cached, initialTab);
+        }
+
+        if (mobileProjectDetailAbortCtrl) {
+            try { mobileProjectDetailAbortCtrl.abort(); } catch {}
+        }
+        const ctrl = new AbortController();
+        mobileProjectDetailAbortCtrl = ctrl;
+
+        const res = await fetch(`/api/projects/${pid}`, { signal: ctrl.signal });
         const data = await res.json();
 
         if (!data.success) {
-            alert('Failed to load project details');
+            if (!cached) alert('Failed to load project details');
             return;
         }
-
-        currentProject = data.project;
-        window.currentProject = currentProject;
-        if (typeof window !== 'undefined' && currentProject) {
-            window.dispatchEvent(new CustomEvent('iibc:active-project-changed', {
-                detail: { id: Number(currentProject.id), title: currentProject.title || '' }
-            }));
-        }
-        currentProjectCriteria = data.criteria || [];
-        currentProjectUpdates = data.updates || [];
-        currentProjectTeam = data.team || [];
-        activeSelectedMemberId = null; // Student ID card is hidden first until admin clicks student name
-
-        renderProjectHeader(currentProject);
-        await renderOverviewTab(currentProject);
-        renderEvaluationTab(currentProject, currentProjectCriteria);
-        renderUpdatesTab(currentProjectUpdates);
-        renderMobileFundingTab(currentProject);
-        renderTeamTab(currentProjectTeam);
-
-        // Switch to chosen initial tab
-        switchTab(initialTab);
-
-        SheetManager.open('projectDetailSheet');
+        mobileProjectDetailCache.set(pid, data);
+        await applyMobileProjectDetail(data, initialTab);
     } catch (err) {
+        if (err && err.name === 'AbortError') return;
         console.error('Error fetching project:', err);
     }
 }
@@ -3734,6 +3765,8 @@ function openStudentProfileCard(memberId, fallbackName = null) {
 function initModalTabs() {
     const tabBtns = document.querySelectorAll('.sheet-tab-btn');
     tabBtns.forEach(btn => {
+        if (btn.dataset.bound === '1') return;
+        btn.dataset.bound = '1';
         btn.addEventListener('click', () => {
             const targetId = btn.getAttribute('data-tab');
             switchTab(targetId);
@@ -5178,7 +5211,8 @@ function openAddTeamSheet() {
 function initForms() {
     // Filter Form Submit (Live Instant Filtering)
     const filterForm = document.getElementById('filterForm');
-    if (filterForm) {
+    if (filterForm && filterForm.dataset.bound !== '1') {
+        filterForm.dataset.bound = '1';
         filterForm.addEventListener('submit', (e) => {
             e.preventDefault();
             const dept = (document.getElementById('filterDepartment').value || '').toLowerCase();

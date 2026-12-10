@@ -970,6 +970,11 @@
             this.closeCardActionMenu();
             if (!project || !project.id) return;
             this.activeProjectId = project.id;
+            if (typeof window !== 'undefined') {
+                window.dispatchEvent(new CustomEvent('iibc:active-project-changed', {
+                    detail: { id: Number(project.id), title: project.title || '' }
+                }));
+            }
             document.querySelectorAll('.desktop-project-card').forEach(c => {
                 if (!c.classList.contains('is-selected')) {
                     c.style.borderColor = '#E2E8F0';
@@ -1038,31 +1043,53 @@
             stepperEl.innerHTML = html;
         },
 
+        _applyProjectDetails(data) {
+            this.activeProjectData = data.project;
+            if (typeof window !== 'undefined' && this.activeProjectData) {
+                window.dispatchEvent(new CustomEvent('iibc:active-project-changed', {
+                    detail: { id: Number(this.activeProjectData.id), title: this.activeProjectData.title || '' }
+                }));
+            }
+            this.activeCriteria = data.criteria || [];
+            this.activeUpdates = data.updates || [];
+            this.activeTeam = data.team || [];
+            this.activeFacultyEvaluations = data.faculty_evaluations || [];
+            this.activeMemberId = null;
+
+            this.renderRightPanelHeader(this.activeProjectData);
+            this.renderOverviewTab(this.activeProjectData, this.activeTeam);
+            this.renderTeamTab(this.activeTeam);
+            this.renderEvaluationTab(this.activeProjectData, this.activeCriteria, this.activeFacultyEvaluations);
+            this.renderUpdatesTab(this.activeUpdates);
+            this.renderFundingTab(this.activeProjectData);
+        },
+
         async loadProjectDetails(projectId) {
+            const pid = Number(projectId);
+            if (!pid) return;
+            if (!this._projectDetailCache) this._projectDetailCache = new Map();
+
+            const cached = this._projectDetailCache.get(pid);
+            if (cached) {
+                this._applyProjectDetails(cached);
+            }
+
+            if (this._detailAbortCtrl) {
+                try { this._detailAbortCtrl.abort(); } catch {}
+            }
+            const ctrl = new AbortController();
+            this._detailAbortCtrl = ctrl;
+
             try {
-                const res = await fetch(`/api/projects/${projectId}`);
+                const res = await fetch(`/api/projects/${pid}`, { signal: ctrl.signal });
                 const data = await res.json();
                 if (!data.success || !data.project) return;
-
-                this.activeProjectData = data.project;
-                if (typeof window !== 'undefined' && this.activeProjectData) {
-                    window.dispatchEvent(new CustomEvent('iibc:active-project-changed', {
-                        detail: { id: Number(this.activeProjectData.id), title: this.activeProjectData.title || '' }
-                    }));
+                this._projectDetailCache.set(pid, data);
+                if (Number(this.activeProjectId) === pid || !cached) {
+                    this._applyProjectDetails(data);
                 }
-                this.activeCriteria = data.criteria || [];
-                this.activeUpdates = data.updates || [];
-                this.activeTeam = data.team || [];
-                this.activeFacultyEvaluations = data.faculty_evaluations || [];
-                this.activeMemberId = null;
-
-                this.renderRightPanelHeader(this.activeProjectData);
-                this.renderOverviewTab(this.activeProjectData, this.activeTeam);
-                this.renderTeamTab(this.activeTeam);
-                this.renderEvaluationTab(this.activeProjectData, this.activeCriteria, this.activeFacultyEvaluations);
-                this.renderUpdatesTab(this.activeUpdates);
-                this.renderFundingTab(this.activeProjectData);
             } catch (err) {
+                if (err && err.name === 'AbortError') return;
                 console.error('Failed to load desktop project details:', err);
             }
         },
