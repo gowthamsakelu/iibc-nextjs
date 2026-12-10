@@ -50,6 +50,7 @@ export default function AllModals({
     user?.emp_id === 'IIBC_SUPERADMIN';
   const isAdminUser = isSuperAdminUser || roleLower === 'admin' || roleLower === 'manager';
   const isFacultyUser = roleLower === 'faculty' || roleLower === 'mentor';
+  const isStudentUser = roleLower === 'student';
 
   return (
     <>
@@ -79,7 +80,7 @@ export default function AllModals({
       <RegistrationSubmissionsSheet />
       <ScheduleMeetingSheet />
       <SlideViewerSheet />
-      <TeamMemberActionSheet />
+      <TeamMemberActionSheet isStudentUser={isStudentUser} />
       <UpdateStageSheet />
       <UserProfileSheet user={user} />
       {(isFacultyUser || isAdminUser) && <FacultyEvaluationModal />}

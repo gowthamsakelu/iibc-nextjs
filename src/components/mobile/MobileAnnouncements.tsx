@@ -405,10 +405,6 @@ export default function MobileAnnouncements() {
                             fontSize: '10.5px',
                             fontWeight: 700,
                             color: '#DC2626',
-                            background: '#FEE2E2',
-                            border: '1px solid #FECACA',
-                            padding: '3px 8px',
-                            borderRadius: '999px',
                           }}
                         >
                           <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4">
@@ -651,10 +647,6 @@ export default function MobileAnnouncements() {
                         fontSize: '11px',
                         fontWeight: 700,
                         color: '#DC2626',
-                        background: '#FDF2F2',
-                        border: '1px solid #FECDD3',
-                        padding: '3px 8px',
-                        borderRadius: '6px',
                       }}
                     >
                       <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">

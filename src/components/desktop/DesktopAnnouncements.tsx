@@ -478,11 +478,7 @@ export default function DesktopAnnouncements({
                             gap: '4px',
                             fontSize: '11px',
                             fontWeight: 700,
-                            color: '#B91C1C',
-                            background: '#FEE2E2',
-                            border: '1px solid #FECACA',
-                            padding: '3px 9px',
-                            borderRadius: '999px',
+                            color: '#DC2626',
                           }}
                         >
                           <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4">
@@ -654,10 +650,6 @@ export default function DesktopAnnouncements({
                           fontSize: '10.5px',
                           fontWeight: 700,
                           color: '#DC2626',
-                          background: isSelected ? '#FFFFFF' : '#FDF2F2',
-                          border: '1px solid #FECDD3',
-                          padding: '2px 8px',
-                          borderRadius: '6px',
                         }}
                       >
                         <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
@@ -827,10 +819,6 @@ export default function DesktopAnnouncements({
                         fontSize: '11.5px',
                         fontWeight: 700,
                         color: '#DC2626',
-                        background: '#FEE2E2',
-                        border: '1px solid #FECACA',
-                        padding: '4px 10px',
-                        borderRadius: '8px',
                       }}
                     >
                       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3">
@@ -848,11 +836,7 @@ export default function DesktopAnnouncements({
                         gap: '5px',
                         fontSize: '11.5px',
                         fontWeight: 700,
-                        color: '#B91C1C',
-                        background: '#FDF2F2',
-                        border: '1px solid #FECDD3',
-                        padding: '4px 10px',
-                        borderRadius: '8px',
+                        color: '#DC2626',
                       }}
                     >
                       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
