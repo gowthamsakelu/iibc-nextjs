@@ -42,7 +42,6 @@ export async function PUT(
 
   const body = await parseRequestBody(req);
   if (isStudent(auth.user)) {
-    delete body.mentor_name;
     delete body.total_score;
     delete body.review_decision;
     delete body.funding_amount;

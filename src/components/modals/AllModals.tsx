@@ -67,7 +67,7 @@ export default function AllModals({
       <CardActionSheet isStudentUser={isStudentUser} />
       <DeleteConfirmSheet />
       <DetailSheet user={user} />
-      <EditOverviewSheet />
+      <EditOverviewSheet isStudentUser={isStudentUser} />
       <EditTeamMemberSheet />
       <FilterSheet filters={filters} />
       <NotificationsSheet notifications={notifications} />

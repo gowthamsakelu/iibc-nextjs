@@ -1873,39 +1873,9 @@ export default function DesktopProjects({
 
                     <div className="customer-info-grid">
                       <div className="info-cell">
-                        <span className="info-label">Class Teacher</span>
-                        <span className="info-value-bold" id="dtOvClassTeacher">
-                          {firstProj.class_teacher || 'Not Assigned'}
-                        </span>
-                      </div>
-
-                      <div className="info-cell">
                         <span className="info-label">Project Lead</span>
                         <span className="info-value-bold" id="dtOvLead">
                           {firstProj.lead_name}
-                        </span>
-                      </div>
-
-                      <div
-                        className="info-cell"
-                        style={{ cursor: 'pointer' }}
-                        onClick={() =>
-                          (window as any).DesktopApp?.openAssignMentorPopup(
-                            (window as any).DesktopApp?.activeProjectId
-                          )
-                        }
-                        title="Click to assign or change mentor"
-                      >
-                        <span className="info-label">Faculty Mentor</span>
-                        <span className="info-value-bold" id="dtOvMentor">
-                          {firstProj.mentor_name || 'Not Assigned'}
-                        </span>
-                      </div>
-
-                      <div className="info-cell">
-                        <span className="info-label">Category</span>
-                        <span className="info-value-bold" id="dtOvCategory">
-                          {firstProj.category || 'Startup'}
                         </span>
                       </div>
 
@@ -1920,6 +1890,38 @@ export default function DesktopProjects({
                         <span className="info-label">Team Size</span>
                         <span className="info-value-bold" id="dtOvTeamSize">
                           {Number(firstProj.team_size || 1)} Members
+                        </span>
+                      </div>
+
+                      <div
+                        className="info-cell"
+                        style={{ cursor: isStudentUser ? 'default' : 'pointer' }}
+                        onClick={() => {
+                          if (!isStudentUser) {
+                            (window as any).DesktopApp?.openAssignMentorPopup(
+                              (window as any).DesktopApp?.activeProjectId
+                            );
+                          }
+                        }}
+                        title={isStudentUser ? 'Faculty Mentor' : 'Click to assign or change mentor'}
+                      >
+                        <span className="info-label">Faculty Mentor</span>
+                        <span className="info-value-bold" id="dtOvMentor">
+                          {firstProj.mentor_name || 'Not Assigned'}
+                        </span>
+                      </div>
+
+                      <div className="info-cell">
+                        <span className="info-label">Class Teacher</span>
+                        <span className="info-value-bold" id="dtOvClassTeacher">
+                          {firstProj.class_teacher || 'Not Assigned'}
+                        </span>
+                      </div>
+
+                      <div className="info-cell">
+                        <span className="info-label">Category</span>
+                        <span className="info-value-bold" id="dtOvCategory">
+                          {firstProj.category || 'Startup'}
                         </span>
                       </div>
                     </div>
@@ -7352,7 +7354,7 @@ export default function DesktopProjects({
               overflowY: 'auto',
             }}
           >
-            <div className="form-group" style={{ marginBottom: '10px' }}>
+            <div className="form-group" style={{ marginBottom: '10px', display: isStudentUser ? 'none' : undefined }}>
               <label
                 className="form-label"
                 style={{ fontSize: '12px', fontWeight: 700 }}
@@ -7363,7 +7365,7 @@ export default function DesktopProjects({
                 type="text"
                 id="dtEditTitle"
                 className="form-input"
-                required
+                required={!isStudentUser}
                 style={{
                   fontSize: '12.5px',
                   height: '38px',
@@ -7371,7 +7373,7 @@ export default function DesktopProjects({
                 }}
               />
             </div>
-            <div className="form-group" style={{ marginBottom: '10px' }}>
+            <div className="form-group" style={{ marginBottom: '10px', display: isStudentUser ? 'none' : undefined }}>
               <label
                 className="form-label"
                 style={{ fontSize: '12px', fontWeight: 700 }}
@@ -7402,14 +7404,13 @@ export default function DesktopProjects({
                   className="form-label"
                   style={{ fontSize: '12px', fontWeight: 700 }}
                 >
-                  1. Project Lead *
+                  Class Teacher
                 </label>
                 <input
                   type="text"
-                  id="dtEditLead"
+                  id="dtEditClassTeacher"
                   className="form-input"
-                  required
-                  placeholder="e.g. Gautam Sakelu"
+                  placeholder="e.g. Prof. Sunita Deshmukh"
                   style={{
                     fontSize: '12.5px',
                     height: '38px',
@@ -7422,13 +7423,14 @@ export default function DesktopProjects({
                   className="form-label"
                   style={{ fontSize: '12px', fontWeight: 700 }}
                 >
-                  2. Faculty Mentor
+                  Project Lead *
                 </label>
                 <input
                   type="text"
-                  id="dtEditMentor"
+                  id="dtEditLead"
                   className="form-input"
-                  placeholder="e.g. Prof. Meera Iyer"
+                  required
+                  placeholder="e.g. Gautam Sakelu"
                   style={{
                     fontSize: '12.5px',
                     height: '38px',
@@ -7450,7 +7452,26 @@ export default function DesktopProjects({
                   className="form-label"
                   style={{ fontSize: '12px', fontWeight: 700 }}
                 >
-                  3. Category *
+                  Faculty Mentor
+                </label>
+                <input
+                  type="text"
+                  id="dtEditMentor"
+                  className="form-input"
+                  placeholder="e.g. Prof. Meera Iyer"
+                  style={{
+                    fontSize: '12.5px',
+                    height: '38px',
+                    borderRadius: '8px',
+                  }}
+                />
+              </div>
+              <div className="form-group" style={{ margin: 0 }}>
+                <label
+                  className="form-label"
+                  style={{ fontSize: '12px', fontWeight: 700 }}
+                >
+                  Category *
                 </label>
                 <input
                   type="text"
@@ -7464,12 +7485,21 @@ export default function DesktopProjects({
                   }}
                 />
               </div>
+            </div>
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: isStudentUser ? '1fr' : '1fr 1fr',
+                gap: '10px',
+                marginBottom: '10px',
+              }}
+            >
               <div className="form-group" style={{ margin: 0 }}>
                 <label
                   className="form-label"
                   style={{ fontSize: '12px', fontWeight: 700 }}
                 >
-                  4. Department *
+                  Department *
                 </label>
                 <select
                   id="dtEditDepartment"
@@ -7490,11 +7520,32 @@ export default function DesktopProjects({
                   <option value="Incubation">Incubation</option>
                 </select>
               </div>
+              <div className="form-group" style={{ margin: 0, display: isStudentUser ? 'none' : undefined }}>
+                <label
+                  className="form-label"
+                  style={{ fontSize: '12px', fontWeight: 700 }}
+                >
+                  Team Size *
+                </label>
+                <input
+                  type="number"
+                  id="dtEditTeamSize"
+                  className="form-input"
+                  min="1"
+                  max="50"
+                  required={!isStudentUser}
+                  style={{
+                    fontSize: '12.5px',
+                    height: '38px',
+                    borderRadius: '8px',
+                  }}
+                />
+              </div>
             </div>
             <div
               style={{
-                display: 'grid',
-                gridTemplateColumns: '1fr 1fr',
+                display: isStudentUser ? 'none' : 'grid',
+                gridTemplateColumns: '1fr',
                 gap: '10px',
                 marginBottom: '10px',
               }}
@@ -7504,7 +7555,7 @@ export default function DesktopProjects({
                   className="form-label"
                   style={{ fontSize: '12px', fontWeight: 700 }}
                 >
-                  5. Current Stage *
+                  Current Stage *
                 </label>
                 <select
                   id="dtEditStage"
@@ -7522,31 +7573,10 @@ export default function DesktopProjects({
                   <option value="Incubation">Incubation</option>
                 </select>
               </div>
-              <div className="form-group" style={{ margin: 0 }}>
-                <label
-                  className="form-label"
-                  style={{ fontSize: '12px', fontWeight: 700 }}
-                >
-                  6. Team Size *
-                </label>
-                <input
-                  type="number"
-                  id="dtEditTeamSize"
-                  className="form-input"
-                  min="1"
-                  max="50"
-                  required
-                  style={{
-                    fontSize: '12.5px',
-                    height: '38px',
-                    borderRadius: '8px',
-                  }}
-                />
-              </div>
             </div>
             <div
               style={{
-                display: 'grid',
+                display: isStudentUser ? 'none' : 'grid',
                 gridTemplateColumns: '1fr 1fr',
                 gap: '10px',
                 marginBottom: '10px',
@@ -7596,7 +7626,7 @@ export default function DesktopProjects({
                 className="form-label"
                 style={{ fontSize: '12px', fontWeight: 700 }}
               >
-                Problem Statement &amp; Overview
+                Idea &amp; Overview
               </label>
               <textarea
                 id="dtEditDesc"

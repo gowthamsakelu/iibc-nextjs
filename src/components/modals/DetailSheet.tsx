@@ -178,21 +178,30 @@ export default function DetailSheet({ user }: DetailSheetProps) {
                 An AI-powered workflow platform to help businesses automate repetitive tasks, collaborate and track project progress.
               </p>
 
-              {/* 2x2 Details Grid (Class Teacher, Project Lead, Faculty Mentor, Category, Department, Team Size) */}
+              {/* 2x2 Details Grid (Project Lead, Department, Team Size, Faculty Mentor, Class Teacher, Category) */}
               <div className="details-2x2-grid" style={{ gap: '6px', marginTop: '6px' }}>
-                <div className="detail-box-item" style={{ padding: '6px 8px' }}>
-                  <div className="detail-box-label">
-                    <span>Class Teacher</span>
-                  </div>
-                  <div id="mobileOvClassTeacher" className="detail-box-value">Not Assigned</div>
-                </div>
-
                 <div className="detail-box-item" style={{ padding: '6px 8px' }}>
                   <div className="detail-box-label">
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
                     <span>Project Lead</span>
                   </div>
                   <div id="overviewLead" className="detail-box-value">Aarav Deshmukh</div>
+                </div>
+
+                <div className="detail-box-item" style={{ padding: '6px 8px' }}>
+                  <div className="detail-box-label">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><rect x="4" y="2" width="16" height="20" rx="2" ry="2"></rect><line x1="9" y1="22" x2="9" y2="22"></line><line x1="15" y1="22" x2="15" y2="22"></line></svg>
+                    <span>Department</span>
+                  </div>
+                  <div id="overviewDepartment" className="detail-box-value">B.E. (IT)</div>
+                </div>
+
+                <div className="detail-box-item" style={{ padding: '6px 8px' }}>
+                  <div className="detail-box-label">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+                    <span>Team Size</span>
+                  </div>
+                  <div id="overviewTeamSize" className="detail-box-value">4 Members</div>
                 </div>
 
                 <div className="detail-box-item detail-box-mentor" id="overviewMentorBox" onClick={() => { if (isAdminUser) callWin('openAssignMentorModalForCurrentProject'); }} title={isAdminUser ? 'Click to assign or change mentor' : 'Assigned Mentor'} style={{ padding: '6px 8px', cursor: isAdminUser ? 'pointer' : 'default' }}>
@@ -210,26 +219,17 @@ export default function DetailSheet({ user }: DetailSheetProps) {
 
                 <div className="detail-box-item" style={{ padding: '6px 8px' }}>
                   <div className="detail-box-label">
+                    <span>Class Teacher</span>
+                  </div>
+                  <div id="mobileOvClassTeacher" className="detail-box-value">Not Assigned</div>
+                </div>
+
+                <div className="detail-box-item" style={{ padding: '6px 8px' }}>
+                  <div className="detail-box-label">
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg>
                     <span>Category</span>
                   </div>
                   <div id="overviewCategory" className="detail-box-value">AI / Productivity</div>
-                </div>
-
-                <div className="detail-box-item" style={{ padding: '6px 8px' }}>
-                  <div className="detail-box-label">
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><rect x="4" y="2" width="16" height="20" rx="2" ry="2"></rect><line x1="9" y1="22" x2="9" y2="22"></line><line x1="15" y1="22" x2="15" y2="22"></line></svg>
-                    <span>Department</span>
-                  </div>
-                  <div id="overviewDepartment" className="detail-box-value">B.E. (IT)</div>
-                </div>
-
-                <div className="detail-box-item" style={{ padding: '6px 8px' }}>
-                  <div className="detail-box-label">
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
-                    <span>Team Size</span>
-                  </div>
-                  <div id="overviewTeamSize" className="detail-box-value">4 Members</div>
                 </div>
 
                 {/* Allotted Assets Box (Super Admin only) */}

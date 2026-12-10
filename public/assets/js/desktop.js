@@ -1196,6 +1196,7 @@
         renderOverviewTab(project, team) {
             const leadEl = document.getElementById('dtOvLead');
             const mentorEl = document.getElementById('dtOvMentor');
+            const classTeacherEl = document.getElementById('dtOvClassTeacher');
             const catEl = document.getElementById('dtOvCategory');
             const deptEl = document.getElementById('dtOvDepartment');
             const stagePill = document.getElementById('dtOvStagePill');
@@ -1204,6 +1205,7 @@
             const descEl = document.getElementById('dtOvDescription');
 
             if (leadEl) leadEl.textContent = project.lead_name || 'Founder Lead';
+            if (classTeacherEl) classTeacherEl.textContent = (project.class_teacher || '').trim() || 'Not Assigned';
             let mentorName = project.mentor_name || '';
             if (!mentorName && team && team.length > 0) {
                 const tm = team.find(m => (m.role || '').toLowerCase().includes('mentor'));
@@ -2348,6 +2350,8 @@
             if (!p) return;
             document.getElementById('dtEditTitle').value = p.title || '';
             document.getElementById('dtEditTagline').value = p.tagline || '';
+            const ctInput = document.getElementById('dtEditClassTeacher');
+            if (ctInput) ctInput.value = p.class_teacher || '';
             document.getElementById('dtEditLead').value = p.lead_name || '';
             document.getElementById('dtEditMentor').value = p.mentor_name || '';
             document.getElementById('dtEditCategory').value = p.category || '';
@@ -2388,6 +2392,7 @@
             const payload = {
                 title: document.getElementById('dtEditTitle').value.trim(),
                 tagline: document.getElementById('dtEditTagline').value.trim(),
+                class_teacher: document.getElementById('dtEditClassTeacher')?.value?.trim() || '',
                 lead_name: document.getElementById('dtEditLead').value.trim(),
                 mentor_name: document.getElementById('dtEditMentor').value.trim(),
                 category: document.getElementById('dtEditCategory').value.trim(),
@@ -2406,6 +2411,7 @@
                 });
                 const data = await res.json();
                 if (data.success) {
+                    this._projectDetailCache?.delete(Number(this.activeProjectId));
                     this.closeEditOverviewModal();
                     await this.loadProjectDetails(this.activeProjectId);
                     const card = document.querySelector(`.desktop-project-card[data-id="${this.activeProjectId}"]`);

@@ -5226,6 +5226,8 @@ function openEditOverviewSheet() {
     document.getElementById('editOverviewTitle').value = currentProject.title;
     document.getElementById('editOverviewTagline').value = currentProject.tagline;
     document.getElementById('editOverviewDesc').value = currentProject.description || currentProject.tagline;
+    const ctInput = document.getElementById('editOverviewClassTeacher');
+    if (ctInput) ctInput.value = currentProject.class_teacher || '';
     document.getElementById('editOverviewLead').value = currentProject.lead_name;
 
     const catSel = document.getElementById('editOverviewCategory');
@@ -5839,6 +5841,7 @@ function initForms() {
                 title: document.getElementById('editOverviewTitle').value,
                 tagline: document.getElementById('editOverviewTagline').value,
                 description: document.getElementById('editOverviewDesc').value,
+                class_teacher: document.getElementById('editOverviewClassTeacher')?.value?.trim() || '',
                 lead_name: document.getElementById('editOverviewLead').value,
                 category: catVal,
                 department: document.getElementById('editOverviewDepartment').value,
@@ -5856,6 +5859,7 @@ function initForms() {
                 const data = await res.json();
 
                 if (data.success) {
+                    mobileProjectDetailCache.delete(Number(pid));
                     SheetManager.close('editOverviewSheet');
                     if (currentProject && currentProject.id == pid) {
                         currentProject = data.project;

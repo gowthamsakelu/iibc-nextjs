@@ -2,7 +2,7 @@
 
 import { callWin } from './modalUtils';
 
-export default function EditOverviewSheet() {
+export default function EditOverviewSheet({ isStudentUser = false }: { isStudentUser?: boolean }) {
   return (
     <div id="editOverviewSheet" className="sheet-modal" style={{ height: '85vh' }}>
       <div className="sheet-handle-bar"></div>
@@ -20,14 +20,19 @@ export default function EditOverviewSheet() {
       <form id="editOverviewForm" className="sheet-body-content no-scrollbar">
         <input type="hidden" id="editOverviewProjectId" name="project_id" defaultValue="" />
 
-        <div className="form-group">
+        <div className="form-group" style={{ display: isStudentUser ? 'none' : undefined }}>
           <label className="form-label" htmlFor="editOverviewTitle">Project Name</label>
-          <input type="text" id="editOverviewTitle" name="title" className="form-input" required />
+          <input type="text" id="editOverviewTitle" name="title" className="form-input" required={!isStudentUser} />
+        </div>
+
+        <div className="form-group" style={{ display: isStudentUser ? 'none' : undefined }}>
+          <label className="form-label" htmlFor="editOverviewTagline">Tagline</label>
+          <input type="text" id="editOverviewTagline" name="tagline" className="form-input" required={!isStudentUser} />
         </div>
 
         <div className="form-group">
-          <label className="form-label" htmlFor="editOverviewTagline">Tagline</label>
-          <input type="text" id="editOverviewTagline" name="tagline" className="form-input" required />
+          <label className="form-label" htmlFor="editOverviewClassTeacher">Class Teacher</label>
+          <input type="text" id="editOverviewClassTeacher" name="class_teacher" className="form-input" placeholder="e.g. Prof. Sunita Deshmukh" />
         </div>
 
         <div className="form-group">
@@ -36,7 +41,7 @@ export default function EditOverviewSheet() {
         </div>
 
         <div className="form-group">
-          <label className="form-label" htmlFor="editOverviewMentor">Assigned Mentor</label>
+          <label className="form-label" htmlFor="editOverviewMentor">Faculty Mentor</label>
           <select id="editOverviewMentor" name="mentor_name" className="form-select">
             <option value="">-- No Mentor Assigned --</option>
           </select>
@@ -79,11 +84,11 @@ export default function EditOverviewSheet() {
         </div>
 
         <div className="form-group">
-          <label className="form-label" htmlFor="editOverviewDesc">Idea Overview</label>
+          <label className="form-label" htmlFor="editOverviewDesc">Idea &amp; Overview</label>
           <textarea id="editOverviewDesc" name="description" className="form-textarea" rows={3}></textarea>
         </div>
 
-        <div className="form-group" style={{ marginBottom: '12px' }}>
+        <div className="form-group" style={{ marginBottom: '12px', display: isStudentUser ? 'none' : undefined }}>
           <label className="form-label" htmlFor="editOverviewGithubUrl" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <span style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
               <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor">
@@ -96,7 +101,7 @@ export default function EditOverviewSheet() {
           <input type="url" id="editOverviewGithubUrl" name="github_url" className="form-input" placeholder="https://github.com/username/project" />
         </div>
 
-        <div className="form-group" style={{ marginBottom: '14px' }}>
+        <div className="form-group" style={{ marginBottom: '14px', display: isStudentUser ? 'none' : undefined }}>
           <label className="form-label" htmlFor="editOverviewDemoUrl" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <span style={{ display: 'flex', alignItems: 'center', gap: '5px', color: '#0F172A' }}>
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#7B1113" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
