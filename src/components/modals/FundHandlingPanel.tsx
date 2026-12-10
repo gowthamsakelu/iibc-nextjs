@@ -509,72 +509,14 @@ export default function FundHandlingPanel({
 
   return (
     <div ref={rootRef} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-      {/* 1. Compact 3-Metric Balance Summary */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
-          gap: '8px',
-        }}
-      >
-        <div style={statCardStyle}>
-          <div style={statLabelStyle}>Allocated Funds</div>
-          <div style={{ ...statValueStyle, color: '#0F172A' }}>{fmtInr(allocatedAmount)}</div>
-        </div>
-        <div style={statCardStyle}>
-          <div style={statLabelStyle}>Amount Spent</div>
-          <div style={{ ...statValueStyle, color: '#B45309' }}>{fmtInr(spentAmount)}</div>
-        </div>
-        <div style={statCardStyle}>
-          <div style={statLabelStyle}>Remaining Balance</div>
-          <div style={{ ...statValueStyle, color: '#047857' }}>{fmtInr(remainingAmount)}</div>
-        </div>
-      </div>
-
-      {/* 2. Quick Primary Actions */}
-      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-        <button
-          type="button"
-          onClick={() => {
-            setFormError('');
-            setModalMode('request');
-          }}
-          style={primaryBtnStyle}
-        >
-          + Request Funds
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            setFormError('');
-            setModalMode('expense');
-          }}
-          style={secondaryBtnStyle}
-        >
-          + Add Expense
-        </button>
-        {isAdminUser && (
-          <button
-            type="button"
-            onClick={() => {
-              setFormError('');
-              setModalMode('disbursement');
-            }}
-            style={secondaryBtnStyle}
-          >
-            + Record Transfer
-          </button>
-        )}
-      </div>
-
       {loading && !data && (
         <div style={{ padding: '14px', textAlign: 'center', fontSize: '12px', color: '#64748B' }}>
           Loading funding details...
         </div>
       )}
 
-      {/* 2b. Student Funding Tracking Status (Desktop & Mobile, Student Login Only) */}
-      {!isAdminUser && (() => {
+      {/* 2b. Funding Tracking Status (Desktop & Mobile) */}
+      {(() => {
         const fmtStepTime = (raw: unknown) => {
           if (!raw) return '';
           const d = new Date(String(raw));
@@ -658,10 +600,34 @@ export default function FundHandlingPanel({
         return (
           <div style={sectionBoxStyle}>
             <div style={sectionHeaderStyle}>
-              <span>Tracking Status</span>
-              <span style={countPillStyle}>
-                {trackingSteps.filter((s) => s.done).length}/{trackingSteps.length}
-              </span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <span>Tracking Status</span>
+                <span
+                  style={{
+                    ...countPillStyle,
+                    background: '#FDF2F2',
+                    color: '#7B1113',
+                    border: '1px solid #FECDD3',
+                  }}
+                >
+                  {trackingSteps.filter((s) => s.done).length}/{trackingSteps.length}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setFormError('');
+                  setModalMode('request');
+                }}
+                style={{
+                  ...primaryBtnStyle,
+                  padding: '5px 11px',
+                  fontSize: '11.5px',
+                  borderRadius: '7px',
+                }}
+              >
+                + Request Funds
+              </button>
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column' }}>
@@ -692,7 +658,7 @@ export default function FundHandlingPanel({
                             width: '20px',
                             height: '20px',
                             borderRadius: '50%',
-                            background: '#16A34A',
+                            background: '#7B1113',
                             color: '#FFFFFF',
                             display: 'flex',
                             alignItems: 'center',
@@ -722,7 +688,7 @@ export default function FundHandlingPanel({
                             width: '0px',
                             flex: 1,
                             minHeight: '22px',
-                            borderLeft: `1.8px dashed ${step.done ? '#86EFAC' : '#CBD5E1'}`,
+                            borderLeft: `1.8px dashed ${step.done ? '#FECDD3' : '#CBD5E1'}`,
                             margin: '3px 0',
                           }}
                         />
@@ -750,145 +716,6 @@ export default function FundHandlingPanel({
           </div>
         );
       })()}
-
-      {/* 3. Fund Requests */}
-      <div style={sectionBoxStyle}>
-        <div style={sectionHeaderStyle}>
-          <span>Fund Requests</span>
-          <span style={countPillStyle}>{requests.length}</span>
-        </div>
-
-        {requests.length === 0 ? (
-          <div style={emptyTextStyle}>No fund requests yet. Tap &ldquo;+ Request Funds&rdquo; to apply.</div>
-        ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-            {requests.map((r) => {
-              const key = `req_${String(r.id)}`;
-              const isOpen = expandedKey === key;
-              const st = formatFriendlyStatus(r.status);
-              const reqDoc = docs.find((d) => d.source === 'request' && Number(d.request_id) === Number(r.id));
-              return (
-                <div key={key} style={rowCardStyle}>
-                  <button
-                    type="button"
-                    onClick={() => setExpandedKey(isOpen ? null : key)}
-                    style={rowBtnStyle}
-                  >
-                    <div style={{ minWidth: 0, flex: 1 }}>
-                      <div style={{ fontSize: '12.5px', fontWeight: 700, color: '#0F172A', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                        {String(r.title || 'Funding Request')}
-                      </div>
-                      <div style={{ fontSize: '11px', color: '#64748B', marginTop: '2px' }}>
-                        Requested {fmtInr(r.requested_amount)}
-                        {Number(r.approved_amount || 0) > 0 && ` • Approved ${fmtInr(r.approved_amount)}`}
-                      </div>
-                    </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
-                      <span style={{ ...pillStyle, color: st.color, background: st.bg, borderColor: st.border }}>
-                        {st.label}
-                      </span>
-                      <span style={{ fontSize: '11px', color: '#94A3B8' }}>{isOpen ? '▴' : '▾'}</span>
-                    </div>
-                  </button>
-
-                  {isOpen && (
-                    <div style={expandedBoxStyle}>
-                      <div><strong>Purpose:</strong> {String(r.purpose || '—')}</div>
-                      {r.justification ? <div><strong>Details:</strong> {String(r.justification)}</div> : null}
-                      {r.reviewer_remarks ? <div><strong>Reviewer Note:</strong> {String(r.reviewer_remarks)}</div> : null}
-                      {reqDoc ? (
-                        <div>
-                          <a href={String(reqDoc.download_url || '#')} target="_blank" rel="noopener noreferrer" style={linkStyle}>
-                            View Supporting Document ({String(reqDoc.original_name || 'Document')})
-                          </a>
-                        </div>
-                      ) : null}
-                      {isAdminUser && String(r.status || '') === 'Submitted' && (
-                        <div style={{ display: 'flex', gap: '6px', marginTop: '4px' }}>
-                          <button type="button" onClick={() => handleAdminReviewRequest(Number(r.id), 'Approved', Number(r.requested_amount || 0))} style={{ ...primaryBtnStyle, padding: '4px 10px', fontSize: '11px' }}>
-                            Approve
-                          </button>
-                          <button type="button" onClick={() => handleAdminReviewRequest(Number(r.id), 'Rejected', 0)} style={{ ...secondaryBtnStyle, padding: '4px 10px', fontSize: '11px' }}>
-                            Reject
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
-
-      {/* 4. Transaction History */}
-      <div style={sectionBoxStyle}>
-        <div style={sectionHeaderStyle}>
-          <span>Transaction History</span>
-          <span style={countPillStyle}>{transactions.length}</span>
-        </div>
-
-        {transactions.length === 0 ? (
-          <div style={emptyTextStyle}>No transactions recorded yet.</div>
-        ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-            {transactions.map((tx) => {
-              const isOpen = expandedKey === tx.key;
-              const st = formatFriendlyStatus(tx.status);
-              return (
-                <div key={tx.key} style={rowCardStyle}>
-                  <button
-                    type="button"
-                    onClick={() => setExpandedKey(isOpen ? null : tx.key)}
-                    style={rowBtnStyle}
-                  >
-                    <div style={{ minWidth: 0, flex: 1 }}>
-                      <div style={{ fontSize: '12px', fontWeight: 700, color: '#0F172A', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                        {tx.title}
-                      </div>
-                    </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
-                      <span style={{ fontSize: '12px', fontWeight: 800, color: tx.isCredit ? '#047857' : '#0F172A' }}>
-                        {tx.isCredit ? '+' : '-'}{fmtInr(tx.amount)}
-                      </span>
-                      <span style={{ ...pillStyle, color: st.color, background: st.bg, borderColor: st.border }}>
-                        {st.label}
-                      </span>
-                      <span style={{ fontSize: '11px', color: '#94A3B8' }}>{isOpen ? '▴' : '▾'}</span>
-                    </div>
-                  </button>
-
-                  {isOpen && (
-                    <div style={expandedBoxStyle}>
-                      <div><strong>Date:</strong> {tx.date}</div>
-                      <div><strong>Details:</strong> {tx.subtitle}</div>
-                      {tx.remarks ? <div><strong>Note:</strong> {tx.remarks}</div> : null}
-                      {tx.proofUrl ? (
-                        <div>
-                          <a href={tx.proofUrl} target="_blank" rel="noopener noreferrer" style={linkStyle}>
-                            View Receipt / Proof ({tx.proofName || 'Document'})
-                          </a>
-                        </div>
-                      ) : null}
-                      {isAdminUser && tx.kind === 'expense' && tx.status === 'Submitted' && (
-                        <div style={{ display: 'flex', gap: '6px', marginTop: '4px' }}>
-                          <button type="button" onClick={() => handleAdminVerifyExpense(tx.rawId, 'Verified')} style={{ ...primaryBtnStyle, padding: '4px 10px', fontSize: '11px' }}>
-                            Verify
-                          </button>
-                          <button type="button" onClick={() => handleAdminVerifyExpense(tx.rawId, 'Rejected')} style={{ ...secondaryBtnStyle, padding: '4px 10px', fontSize: '11px' }}>
-                            Reject
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
 
       {/* Portaled Modal / Mobile Bottom-Sheet */}
       {modalMode && typeof document !== 'undefined' && createPortal(
