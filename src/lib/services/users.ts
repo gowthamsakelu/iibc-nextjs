@@ -95,7 +95,10 @@ export async function getUserCounts() {
 
 export async function listUsers(role = 'All', search = ''): Promise<UserRecord[]> {
   const rows = await query(
-    `SELECT * FROM users
+    `SELECT id, user_id, emp_id, name, email, phone, role, gender, designation, department,
+            reporting_manager, location, experience, status, avatar_img, avatar_color, initials,
+            linkedin, short_details, joined_date, permissions, created_at
+     FROM users
      ORDER BY
        CASE WHEN LOWER(role) IN ('super admin', 'super administrator') OR emp_id = 'IIBC_SUPERADMIN' THEN 0 ELSE 1 END,
        id ASC`

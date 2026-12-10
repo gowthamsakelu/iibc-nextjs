@@ -11,7 +11,14 @@ export default async function AnnouncementsPage() {
   if (!user) redirect('/login');
   if (!isStudent(user)) redirect('/projects');
 
-  const data = await getShellData(undefined, user);
+  const data = await getShellData(undefined, user, {
+    includeProjects: false,
+    includeProjectCounts: true,
+    includeUsers: false,
+    includeUpdates: false,
+    includeCalendar: false,
+    includeNotifications: true,
+  });
 
   return (
     <AppShell

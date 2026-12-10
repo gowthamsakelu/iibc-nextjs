@@ -536,9 +536,11 @@ export default function FundedProjectRegistrationPage() {
   return (
     <div
       style={{
-        minHeight: '100vh',
+        height: '100vh',
+        overflowY: 'auto',
+        WebkitOverflowScrolling: 'touch',
         background: '#F8FAFC',
-        padding: '24px 14px 48px',
+        padding: '24px 14px 64px',
         fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, sans-serif",
       }}
     >

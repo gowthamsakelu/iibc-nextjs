@@ -11,7 +11,14 @@ export default async function UsersPage() {
   if (!user) redirect('/login');
   if (!isAdminOrSuperAdmin(user)) redirect('/projects');
 
-  const data = await getShellData(undefined, user);
+  const data = await getShellData(undefined, user, {
+    includeProjects: false,
+    includeProjectCounts: true,
+    includeUsers: true,
+    includeUpdates: false,
+    includeCalendar: false,
+    includeNotifications: true,
+  });
 
   return (
     <AppShell

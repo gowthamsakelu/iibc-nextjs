@@ -10,7 +10,14 @@ export default async function ProjectsPage() {
   const user = await getSessionUser();
   if (!user) redirect('/login');
 
-  const data = await getShellData(undefined, user);
+  const data = await getShellData(undefined, user, {
+    includeProjects: true,
+    includeProjectCounts: true,
+    includeUsers: false,
+    includeUpdates: false,
+    includeCalendar: false,
+    includeNotifications: true,
+  });
 
   return (
     <AppShell

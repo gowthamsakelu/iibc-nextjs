@@ -455,15 +455,17 @@ export async function getProjectDetail(id: number, viewer?: AuthUser | null) {
       `SELECT * FROM project_updates WHERE project_id = $1 ORDER BY id DESC`,
       [id]
     ),
-    query(
-      `SELECT id, project_id, grant_amount, tranche_phase, disbursement_status,
-              title, description, transaction_id, vendor_name, purchase_url,
-              invoice_name, invoice_mime, invoice_data, created_by_name, remarks, created_at
-       FROM funding_grants
-       WHERE project_id = $1
-       ORDER BY id DESC`,
-      [id]
-    ).catch(() => []),
+    studentViewer
+      ? Promise.resolve([])
+      : query(
+          `SELECT id, project_id, grant_amount, tranche_phase, disbursement_status,
+                  title, description, transaction_id, vendor_name, purchase_url,
+                  invoice_name, invoice_mime, invoice_data, created_by_name, remarks, created_at
+           FROM funding_grants
+           WHERE project_id = $1
+           ORDER BY id DESC`,
+          [id]
+        ).catch(() => []),
     query(
       `SELECT * FROM team_members WHERE project_id = $1 ORDER BY is_lead DESC, id ASC`,
       [id]
@@ -492,15 +494,20 @@ export async function getProjectDetail(id: number, viewer?: AuthUser | null) {
         ).catch(() => []),
   ]);
 
-  // If project has no criteria rows yet, initialize from template
-  if (criteria.length === 0) {
-    for (const c of DEFAULT_EVALUATION_CRITERIA) {
-      await execute(
-        `INSERT INTO project_evaluation_criteria (project_id, criterion_name, max_marks, marks_awarded, is_checked, sort_order)
-         VALUES ($1, $2, $3, 0, TRUE, $4)`,
-        [id, c.criterion_name, c.max_marks, c.sort_order]
-      );
-    }
+  // If project has no criteria rows yet, batch-initialize from template in one query
+  if (criteria.length === 0 && DEFAULT_EVALUATION_CRITERIA.length > 0) {
+    const placeholders: string[] = [];
+    const params: unknown[] = [id];
+    DEFAULT_EVALUATION_CRITERIA.forEach((c, idx) => {
+      const base = idx * 3 + 2;
+      placeholders.push(`($1, $${base}, $${base + 1}, 0, TRUE, $${base + 2})`);
+      params.push(c.criterion_name, c.max_marks, c.sort_order);
+    });
+    await execute(
+      `INSERT INTO project_evaluation_criteria (project_id, criterion_name, max_marks, marks_awarded, is_checked, sort_order)
+       VALUES ${placeholders.join(', ')}`,
+      params
+    );
     criteria = await query(
       `SELECT * FROM project_evaluation_criteria WHERE project_id = $1 ORDER BY sort_order ASC, id ASC`,
       [id]
