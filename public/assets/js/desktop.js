@@ -1271,7 +1271,7 @@
             const demo = cleanUrl(project.demo_url);
             if (ghLink) { ghLink.href = gh || '#'; ghLink.style.display = gh ? 'inline-flex' : 'none'; }
             if (demoLink) { demoLink.href = demo || '#'; demoLink.style.display = demo ? 'inline-flex' : 'none'; }
-            if (linksSec) linksSec.style.display = (gh || demo) ? 'block' : 'none';
+            if (linksSec) linksSec.style.display = 'block';
 
             // Allotted Assets Preview
             this.renderAssetsPreview(project);

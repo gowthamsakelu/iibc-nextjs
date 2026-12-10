@@ -3,6 +3,7 @@
 import React from 'react';
 import type { AuthUser } from '@/lib/auth';
 import FundHandlingPanel from '../modals/FundHandlingPanel';
+import EditProjectLinksModal from '../modals/EditProjectLinksModal';
 
 export interface DesktopProjectsProps {
   projects?: any[];
@@ -42,6 +43,12 @@ export default function DesktopProjects({
     user?.emp_id === 'IIBC_SUPERADMIN';
   const isAdminUser = isSuperAdminUser || roleLower === 'admin' || roleLower === 'manager';
   const isStudentUser = roleLower === 'student';
+  const [showEditLinksModal, setShowEditLinksModal] = React.useState(false);
+  const [editLinksTarget, setEditLinksTarget] = React.useState<{
+    id: number;
+    github_url: string;
+    demo_url: string;
+  }>({ id: 0, github_url: '', demo_url: '' });
   const totalP = projects.length;
   let newP = 0;
   let apprP = 0;
@@ -2112,7 +2119,16 @@ export default function DesktopProjects({
                       <button
                         type="button"
                         className="btn-edit-action"
-                        onClick={() => (window as any).DesktopApp?.openEditOverviewModal()}
+                        onClick={() => {
+                          const app = (window as any).DesktopApp;
+                          const activeProj = app?.activeProjectData || firstProj;
+                          setEditLinksTarget({
+                            id: Number(app?.activeProjectId || activeProj?.id || 0),
+                            github_url: String(activeProj?.github_url || ''),
+                            demo_url: String(activeProj?.demo_url || ''),
+                          });
+                          setShowEditLinksModal(true);
+                        }}
                         title="Edit Repository & Demo Links"
                       >
                         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -9802,6 +9818,14 @@ export default function DesktopProjects({
           </button>
         </div>
       </div>
+
+      <EditProjectLinksModal
+        isOpen={showEditLinksModal}
+        onClose={() => setShowEditLinksModal(false)}
+        projectId={editLinksTarget.id}
+        initialGithubUrl={editLinksTarget.github_url}
+        initialDemoUrl={editLinksTarget.demo_url}
+      />
     </>
   );
 }

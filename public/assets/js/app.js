@@ -1505,7 +1505,7 @@ async function renderOverviewTab(project) {
                 demoLink.style.display = 'none';
             }
         }
-        linksSec.style.display = (hasGh || hasDemo) ? 'block' : 'none';
+        linksSec.style.display = 'block';
     }
 
     // Mentor

@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { callWin, getWinProp, ModalUser } from './modalUtils';
 import FundHandlingPanel from './FundHandlingPanel';
+import EditProjectLinksModal from './EditProjectLinksModal';
 
 const PITCH_GUIDELINES_SLIDES = [
   { num: '01', title: 'Project Idea Presentation (Cover Slide)', sub: 'From Idea → Problem → Solution → Impact • Name, Programme/School, Division/Roll No. & Faculty Mentor' },
@@ -32,6 +33,12 @@ export default function DetailSheet({ user }: DetailSheetProps) {
   const isAdminUser = isSuperAdminUser || roleLower === 'admin' || roleLower === 'manager';
   const isStudentUser = roleLower === 'student';
   const [showPitchGuidelinesModal, setShowPitchGuidelinesModal] = useState(false);
+  const [showEditLinksModal, setShowEditLinksModal] = useState(false);
+  const [editLinksTarget, setEditLinksTarget] = useState<{
+    id: number;
+    github_url: string;
+    demo_url: string;
+  }>({ id: 0, github_url: '', demo_url: '' });
   return (
     <>
       {/* Reusable Project Details Bottom Sheet Modal (Matching Updated References) */}
@@ -269,12 +276,30 @@ export default function DetailSheet({ user }: DetailSheetProps) {
               </div>
             </div>
 
-            {/* Repository & Demo Links Card (Visible if github or live demo links present) */}
-            <div id="dossierLinksSection" className="sheet-info-card" style={{ display: 'none', marginTop: '6px', padding: '8px 12px' }}>
+            {/* Repository & Demo Links Card (Visible so users can view or edit links) */}
+            <div id="dossierLinksSection" className="sheet-info-card" style={{ marginTop: '6px', padding: '8px 12px' }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '6px' }}>
                 <span style={{ fontSize: '10.5px', fontWeight: 800, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.03em' }}>
                   Repository &amp; Demo Links
                 </span>
+                <button
+                  type="button"
+                  className="btn-card-action"
+                  onClick={() => {
+                    const cp = getWinProp<{ id?: number; github_url?: string; demo_url?: string }>('currentProject');
+                    setEditLinksTarget({
+                      id: Number(cp?.id || 0),
+                      github_url: String(cp?.github_url || ''),
+                      demo_url: String(cp?.demo_url || ''),
+                    });
+                    setShowEditLinksModal(true);
+                  }}
+                >
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path>
+                  </svg>
+                  <span>Edit</span>
+                </button>
               </div>
               <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                 <a id="detailGithubLink" href="#" target="_blank" rel="noopener noreferrer" style={{ display: 'none', alignItems: 'center', gap: '6px', fontSize: '11.5px', fontWeight: 700, color: '#7B1113', textDecoration: 'none', background: '#FDF2F2', padding: '5px 10px', borderRadius: '7px', border: '1px solid #FECDD3', boxShadow: '0 1px 2px rgba(123, 17, 19, 0.04)', transition: 'all 0.15s ease' }}>
@@ -984,6 +1009,14 @@ export default function DetailSheet({ user }: DetailSheetProps) {
           </div>
         </div>
       )}
+
+      <EditProjectLinksModal
+        isOpen={showEditLinksModal}
+        onClose={() => setShowEditLinksModal(false)}
+        projectId={editLinksTarget.id}
+        initialGithubUrl={editLinksTarget.github_url}
+        initialDemoUrl={editLinksTarget.demo_url}
+      />
     </>
   );
 }
