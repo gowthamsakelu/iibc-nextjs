@@ -573,6 +573,184 @@ export default function FundHandlingPanel({
         </div>
       )}
 
+      {/* 2b. Student Funding Tracking Status (Desktop & Mobile, Student Login Only) */}
+      {!isAdminUser && (() => {
+        const fmtStepTime = (raw: unknown) => {
+          if (!raw) return '';
+          const d = new Date(String(raw));
+          if (Number.isNaN(d.getTime())) return String(raw);
+          return d.toLocaleString('en-IN', {
+            day: 'numeric',
+            month: 'short',
+            year: 'numeric',
+            hour: 'numeric',
+            minute: '2-digit',
+            hour12: true,
+          });
+        };
+
+        const latestReq = requests[0] as Record<string, unknown> | undefined;
+        const approvedReq = requests.find((r) =>
+          ['approved', 'partially approved'].includes(String(r.status || '').toLowerCase())
+        ) as Record<string, unknown> | undefined;
+        const latestDisb = disbursements[0] as Record<string, unknown> | undefined;
+        const latestExp = expenses[0] as Record<string, unknown> | undefined;
+        const verifiedExps = expenses.filter(
+          (e) => String(e.status || '').toLowerCase() === 'verified'
+        );
+        const latestVerified = verifiedExps[0] as Record<string, unknown> | undefined;
+
+        const hasReq = requests.length > 0;
+        const hasApproval = Boolean(approvedReq) || disbursements.length > 0;
+        const hasDisbursed = disbursements.length > 0;
+        const hasExpense = expenses.length > 0;
+        const hasVerified = verifiedExps.length > 0;
+
+        const trackingSteps = [
+          {
+            title: 'Fund Request Submitted',
+            desc: hasReq
+              ? `${String(latestReq?.title || 'Funding Request')} (${fmtInr(latestReq?.requested_amount)})`
+              : 'Submit a fund request to initiate your grant',
+            time: hasReq ? fmtStepTime(latestReq?.created_at) : '',
+            done: hasReq,
+          },
+          {
+            title: 'Committee Approval',
+            desc: hasApproval
+              ? `Approved ${fmtInr(approvedReq?.approved_amount || allocatedAmount)} by IIBC`
+              : hasReq
+                ? 'Your funding request is under review'
+                : 'Awaiting fund request submission',
+            time: hasApproval
+              ? fmtStepTime(approvedReq?.reviewed_at || approvedReq?.created_at || latestDisb?.created_at)
+              : '',
+            done: hasApproval,
+          },
+          {
+            title: 'Funds Disbursed',
+            desc: hasDisbursed
+              ? `${fmtInr(allocatedAmount)} transferred via ${String(latestDisb?.payment_method || 'Bank Transfer')}`
+              : 'Funds will be transferred after approval',
+            time: hasDisbursed ? fmtStepTime(latestDisb?.transfer_date || latestDisb?.created_at) : '',
+            done: hasDisbursed,
+          },
+          {
+            title: 'Expenses & Bills Submitted',
+            desc: hasExpense
+              ? `${expenses.length} ${expenses.length === 1 ? 'expense' : 'expenses'} (${fmtInr(spentAmount)}) recorded`
+              : 'Add expenses and upload invoices as you spend',
+            time: hasExpense ? fmtStepTime(latestExp?.created_at || latestExp?.purchase_date) : '',
+            done: hasExpense,
+          },
+          {
+            title: 'Utilization Verified',
+            desc: hasVerified
+              ? `${verifiedExps.length} ${verifiedExps.length === 1 ? 'bill' : 'bills'} verified by IIBC Finance`
+              : 'Finance verification of submitted bills',
+            time: hasVerified
+              ? fmtStepTime(latestVerified?.verified_at || latestVerified?.created_at)
+              : '',
+            done: hasVerified,
+          },
+        ];
+
+        return (
+          <div style={sectionBoxStyle}>
+            <div style={sectionHeaderStyle}>
+              <span>Tracking Status</span>
+              <span style={countPillStyle}>
+                {trackingSteps.filter((s) => s.done).length}/{trackingSteps.length}
+              </span>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column' }}>
+              {trackingSteps.map((step, idx) => {
+                const isLast = idx === trackingSteps.length - 1;
+                return (
+                  <div
+                    key={step.title}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'stretch',
+                      gap: '12px',
+                    }}
+                  >
+                    {/* Left Vertical Stepper Indicator */}
+                    <div
+                      style={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        width: '22px',
+                        flexShrink: 0,
+                      }}
+                    >
+                      {step.done ? (
+                        <div
+                          style={{
+                            width: '20px',
+                            height: '20px',
+                            borderRadius: '50%',
+                            background: '#16A34A',
+                            color: '#FFFFFF',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            flexShrink: 0,
+                          }}
+                        >
+                          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                            <polyline points="20 6 9 17 4 12" />
+                          </svg>
+                        </div>
+                      ) : (
+                        <div
+                          style={{
+                            width: '20px',
+                            height: '20px',
+                            borderRadius: '50%',
+                            background: '#FFFFFF',
+                            border: '1.8px solid #CBD5E1',
+                            flexShrink: 0,
+                          }}
+                        />
+                      )}
+                      {!isLast && (
+                        <div
+                          style={{
+                            width: '0px',
+                            flex: 1,
+                            minHeight: '22px',
+                            borderLeft: `1.8px dashed ${step.done ? '#86EFAC' : '#CBD5E1'}`,
+                            margin: '3px 0',
+                          }}
+                        />
+                      )}
+                    </div>
+
+                    {/* Right Step Copy */}
+                    <div style={{ flex: 1, minWidth: 0, paddingBottom: isLast ? '2px' : '14px' }}>
+                      <div style={{ fontSize: '12.5px', fontWeight: 700, color: '#0F172A', lineHeight: 1.25 }}>
+                        {step.title}
+                      </div>
+                      <div style={{ fontSize: '11.5px', color: '#64748B', marginTop: '2px', lineHeight: 1.35 }}>
+                        {step.desc}
+                      </div>
+                      {step.time && (
+                        <div style={{ fontSize: '10.5px', color: '#94A3B8', marginTop: '2px', fontWeight: 500 }}>
+                          {step.time}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })()}
+
       {/* 3. Fund Requests */}
       <div style={sectionBoxStyle}>
         <div style={sectionHeaderStyle}>
