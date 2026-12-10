@@ -388,7 +388,7 @@ export default function FundHandlingPanel({
       }
       setLoading(!cached);
       try {
-        const res = await fetch(`/api/projects/${activeProjectId}/fund-handling`, { cache: 'no-store' });
+        const res = await fetch(`/api/projects/${activeProjectId}/fund-handling?lite=1`, { cache: 'no-store' });
         const json = await res.json();
         if (json?.success) {
           fundHandlingCache.set(activeProjectId, json);
@@ -421,8 +421,7 @@ export default function FundHandlingPanel({
       setModalMode(null);
       setSubmitting(false);
       fundHandlingCache.delete(activeProjectId);
-      loadData(true);
-      await loadData();
+      await loadData(true);
     } catch {
       setFormError('Network error. Please try again.');
       setSubmitting(false);

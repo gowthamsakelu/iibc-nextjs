@@ -13,12 +13,13 @@ export async function GET(
 
   const { id } = await context.params;
   const projectId = Number(id);
-  const canAccess = await userCanAccessProject(auth.user, projectId);
+  const [canAccess, detail] = await Promise.all([
+    userCanAccessProject(auth.user, projectId),
+    getProjectDetail(projectId, auth.user),
+  ]);
   if (!canAccess) {
     return NextResponse.json({ success: false, error: 'Forbidden: You do not have access to this project.' }, { status: 403 });
   }
-
-  const detail = await getProjectDetail(projectId, auth.user);
   if (!detail) {
     return NextResponse.json({ success: false, error: 'Project not found' }, { status: 404 });
   }

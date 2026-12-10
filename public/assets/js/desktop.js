@@ -1070,8 +1070,11 @@
             if (!this._projectDetailCache) this._projectDetailCache = new Map();
 
             const cached = this._projectDetailCache.get(pid);
-            if (cached) {
-                this._applyProjectDetails(cached);
+            const cachedData = cached && cached.data ? cached.data : cached;
+            const isFreshCache = Boolean(cached && cached.fetchedAt && (Date.now() - cached.fetchedAt) < 30000);
+            if (cachedData) {
+                this._applyProjectDetails(cachedData);
+                if (isFreshCache) return;
             }
 
             if (this._detailAbortCtrl) {
@@ -1084,8 +1087,8 @@
                 const res = await fetch(`/api/projects/${pid}`, { signal: ctrl.signal });
                 const data = await res.json();
                 if (!data.success || !data.project) return;
-                this._projectDetailCache.set(pid, data);
-                if (Number(this.activeProjectId) === pid || !cached) {
+                this._projectDetailCache.set(pid, { data, fetchedAt: Date.now() });
+                if (Number(this.activeProjectId) === pid || !cachedData) {
                     this._applyProjectDetails(data);
                 }
             } catch (err) {

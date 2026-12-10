@@ -516,19 +516,21 @@ export async function getProjectDetail(id: number, viewer?: AuthUser | null) {
     // Normalize legacy 100-mark criteria to the 50-mark scale
     const currentSum = criteria.reduce((sum, c) => sum + Number(c.max_marks || 0), 0);
     if (currentSum === 100) {
-      for (const c of criteria) {
-        const def = DEFAULT_EVALUATION_CRITERIA.find(
-          (d) => d.sort_order === Number(c.sort_order) || d.criterion_name === c.criterion_name
-        );
-        const newMax = def ? def.max_marks : Math.max(1, Math.round(Number(c.max_marks || 10) / 2));
-        const clampedAwarded = Math.min(Number(c.marks_awarded || 0), newMax);
-        await execute(
-          `UPDATE project_evaluation_criteria SET max_marks = $1, marks_awarded = $2 WHERE id = $3`,
-          [newMax, clampedAwarded, c.id]
-        );
-        c.max_marks = newMax;
-        c.marks_awarded = clampedAwarded;
-      }
+      await Promise.all(
+        criteria.map((c) => {
+          const def = DEFAULT_EVALUATION_CRITERIA.find(
+            (d) => d.sort_order === Number(c.sort_order) || d.criterion_name === c.criterion_name
+          );
+          const newMax = def ? def.max_marks : Math.max(1, Math.round(Number(c.max_marks || 10) / 2));
+          const clampedAwarded = Math.min(Number(c.marks_awarded || 0), newMax);
+          c.max_marks = newMax;
+          c.marks_awarded = clampedAwarded;
+          return execute(
+            `UPDATE project_evaluation_criteria SET max_marks = $1, marks_awarded = $2 WHERE id = $3`,
+            [newMax, clampedAwarded, c.id]
+          );
+        })
+      );
     }
   }
 

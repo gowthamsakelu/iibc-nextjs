@@ -1318,7 +1318,7 @@ async function applyMobileProjectDetail(data, initialTab) {
     activeSelectedMemberId = null;
 
     renderProjectHeader(currentProject);
-    await renderOverviewTab(currentProject);
+    renderOverviewTab(currentProject);
     renderEvaluationTab(currentProject, currentProjectCriteria);
     renderUpdatesTab(currentProjectUpdates);
     renderMobileFundingTab(currentProject);
@@ -1342,8 +1342,11 @@ async function openProjectDetails(projectId, initialTab = 'tab-overview') {
         }
 
         const cached = mobileProjectDetailCache.get(pid);
-        if (cached) {
-            await applyMobileProjectDetail(cached, initialTab);
+        const cachedData = cached && cached.data ? cached.data : cached;
+        const isFreshCache = Boolean(cached && cached.fetchedAt && (Date.now() - cached.fetchedAt) < 30000);
+        if (cachedData) {
+            await applyMobileProjectDetail(cachedData, initialTab);
+            if (isFreshCache) return;
         }
 
         if (mobileProjectDetailAbortCtrl) {
@@ -1356,10 +1359,10 @@ async function openProjectDetails(projectId, initialTab = 'tab-overview') {
         const data = await res.json();
 
         if (!data.success) {
-            if (!cached) alert('Failed to load project details');
+            if (!cachedData) alert('Failed to load project details');
             return;
         }
-        mobileProjectDetailCache.set(pid, data);
+        mobileProjectDetailCache.set(pid, { data, fetchedAt: Date.now() });
         await applyMobileProjectDetail(data, initialTab);
     } catch (err) {
         if (err && err.name === 'AbortError') return;
@@ -1548,8 +1551,8 @@ async function renderOverviewTab(project) {
     // Render Allotted Assets Preview in Idea Overview Card
     renderOverviewAssetsPreview(project);
 
-    // Dynamic Presentation Deck & Slide Carousel (PDF or PPTX)
-    await renderProjectSlideDeck(project);
+    // Dynamic Presentation Deck & Slide Carousel (PDF or PPTX) - load asynchronously so UI renders immediately
+    renderProjectSlideDeck(project);
 
     const stageBadge = document.getElementById('overviewCurrentStageBadge');
     if (stageBadge) {

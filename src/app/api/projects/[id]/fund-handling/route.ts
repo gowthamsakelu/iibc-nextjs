@@ -46,23 +46,33 @@ export async function GET(
     return NextResponse.json({ success: false, error: 'Forbidden' }, { status: 403 });
   }
 
+  const isLite = _req.nextUrl.searchParams.get('lite') === '1';
+
   const [requests, reqDocs, disbursements, expenses, expDocs, reports, auditLogs] =
     await Promise.all([
       query(`SELECT * FROM fund_requests WHERE project_id = $1 ORDER BY id DESC`, [projectId]).catch(() => []),
-      query(
-        `SELECT id, request_id, project_id, original_name, file_size, mime_type, document_type, uploaded_by_name, created_at
-         FROM fund_request_documents WHERE project_id = $1 ORDER BY id DESC`,
-        [projectId]
-      ).catch(() => []),
+      isLite
+        ? Promise.resolve([])
+        : query(
+            `SELECT id, request_id, project_id, original_name, file_size, mime_type, document_type, uploaded_by_name, created_at
+             FROM fund_request_documents WHERE project_id = $1 ORDER BY id DESC`,
+            [projectId]
+          ).catch(() => []),
       query(`SELECT * FROM fund_disbursements WHERE project_id = $1 ORDER BY id DESC`, [projectId]).catch(() => []),
       query(`SELECT * FROM fund_expenses WHERE project_id = $1 ORDER BY id DESC`, [projectId]).catch(() => []),
-      query(
-        `SELECT id, expense_id, project_id, original_name, file_size, mime_type, document_type, uploaded_by_name, created_at
-         FROM fund_expense_documents WHERE project_id = $1 ORDER BY id DESC`,
-        [projectId]
-      ).catch(() => []),
-      query(`SELECT * FROM fund_utilization_reports WHERE project_id = $1 ORDER BY id DESC`, [projectId]).catch(() => []),
-      query(`SELECT * FROM fund_audit_logs WHERE project_id = $1 ORDER BY id DESC LIMIT 100`, [projectId]).catch(() => []),
+      isLite
+        ? Promise.resolve([])
+        : query(
+            `SELECT id, expense_id, project_id, original_name, file_size, mime_type, document_type, uploaded_by_name, created_at
+             FROM fund_expense_documents WHERE project_id = $1 ORDER BY id DESC`,
+            [projectId]
+          ).catch(() => []),
+      isLite
+        ? Promise.resolve([])
+        : query(`SELECT * FROM fund_utilization_reports WHERE project_id = $1 ORDER BY id DESC`, [projectId]).catch(() => []),
+      isLite
+        ? Promise.resolve([])
+        : query(`SELECT * FROM fund_audit_logs WHERE project_id = $1 ORDER BY id DESC LIMIT 100`, [projectId]).catch(() => []),
     ]);
 
   const totalRequested = requests.reduce(
