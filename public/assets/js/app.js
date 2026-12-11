@@ -2312,15 +2312,21 @@ window.deleteProjectAsset = deleteProjectAsset;
 function renderStepper(currentStage, targetId = 'stageProgressStepper') {
     const steps = ['Applied', 'PF Presentation', 'PFC (Preview)', 'Chancellor Sir', 'PreIncubation', 'Incubation'];
     const stageMap = {
-        'applied': 0, 'new': 0,
-        'pf presentation': 1, 'project friday presentation': 1, 'in review': 1, 'review': 1, 're-evaluation': 1,
+        'applied': 0, 'new': 0, 'rejected': 0, 'not approved': 0,
+        'pf presentation': 1, 'project friday presentation': 1, 'approval for project friday presentation': 1, 'recommended for approval': 1,
         'pfc (preview)': 2, 'pfc': 2, 'presentation': 2, 'present': 2,
         'chancellor sir': 3, 'approved': 3, 'approval': 3,
         'preincubation': 4, 'pre-incubation': 4, 'development': 4,
         'incubation': 5
     };
     const normalized = (currentStage || '').toLowerCase().trim();
-    const currentIdx = stageMap[normalized] !== undefined ? stageMap[normalized] : 0;
+    const isHalfwayReEval =
+        normalized === 're-evaluation' ||
+        normalized === 're - evaluation' ||
+        normalized === 'needs revision' ||
+        normalized === 'in review' ||
+        normalized === 'review';
+    const currentIdx = isHalfwayReEval ? 0.5 : (stageMap[normalized] !== undefined ? stageMap[normalized] : 0);
 
     const stepperEl = document.getElementById(targetId);
     if (!stepperEl) return;
@@ -2336,7 +2342,9 @@ function renderStepper(currentStage, targetId = 'stageProgressStepper') {
     steps.forEach((step, idx) => {
         let stateClass = '';
 
-        if (idx < currentIdx) {
+        if (isHalfwayReEval) {
+            stateClass = idx === 0 ? 'completed' : 'future';
+        } else if (idx < currentIdx) {
             stateClass = 'completed';
         } else if (idx === currentIdx) {
             stateClass = 'active';
@@ -2582,6 +2590,12 @@ async function selectMarkChip(criterionId, markVal, maxMarks) {
         });
         const data = await res.json();
         if (data.success) {
+            mobileProjectDetailCache.delete(Number(currentProject.id));
+            if (data.stage) {
+                currentProject.stage = data.stage;
+                renderProjectHeader(currentProject);
+                renderStepper(data.stage);
+            }
             currentProject.total_score = data.total_score;
             if (data.updates) {
                 currentProjectUpdates = data.updates;
@@ -2643,22 +2657,31 @@ let projectNoteDebounceTimer = null;
 let reviewRemarkDebounceTimer = null;
 
 const REVIEW_REMARK_TEMPLATES = {
-    'Recommended for Approval': [
+    'Approval For Project Friday Presentation': [
         "Meets all incubation criteria with strong market feasibility.",
-        "Approved for workspace onboarding and seed fund grant allocation.",
+        "Approved for Project Friday Presentation.",
         "Solid technical implementation, highly innovative and scalable.",
         "Excellent team coordination and clear product roadmap."
     ],
-    'Needs Revision': [
+    'Re - Evaluation': [
         "Methodology and system design require further clarification.",
         "Budget and milestone breakdown need justification before approval.",
         "Literature survey and market gap analysis must be expanded.",
         "Refine technical architecture and re-submit for committee review."
     ],
-    'Not Approved': [
+    'Rejected': [
         "Proposal does not align with university incubation domain criteria.",
         "Insufficient technical depth and unclear feasibility.",
         "High risk profile without adequate mitigation plan.",
+        "Application rejected after committee evaluation."
+    ],
+    'Recommended for Approval': [
+        "Meets all incubation criteria with strong market feasibility."
+    ],
+    'Needs Revision': [
+        "Refine technical architecture and re-submit for committee review."
+    ],
+    'Not Approved': [
         "Application rejected after committee evaluation."
     ]
 };
@@ -2668,7 +2691,7 @@ function populateReviewRemarkTemplates(decision) {
     if (!select) return;
 
     select.innerHTML = '<option value="" disabled selected>⚡ Select quick remark template...</option>';
-    const templates = REVIEW_REMARK_TEMPLATES[decision] || REVIEW_REMARK_TEMPLATES['Recommended for Approval'];
+    const templates = REVIEW_REMARK_TEMPLATES[decision] || REVIEW_REMARK_TEMPLATES['Approval For Project Friday Presentation'];
     templates.forEach(t => {
         const opt = document.createElement('option');
         opt.value = t;
@@ -2689,11 +2712,11 @@ function updateDecisionBadgeUI(decision) {
     tag.style.display = 'inline-block';
     tag.textContent = decision;
     tag.className = 'selected-decision-tag';
-    if (decision === 'Recommended for Approval') {
+    if (decision === 'Approval For Project Friday Presentation' || decision === 'Recommended for Approval') {
         tag.classList.add('tag-approved');
-    } else if (decision === 'Needs Revision') {
+    } else if (decision === 'Re - Evaluation' || decision === 'Needs Revision') {
         tag.classList.add('tag-revision');
-    } else if (decision === 'Not Approved') {
+    } else if (decision === 'Rejected' || decision === 'Not Approved') {
         tag.classList.add('tag-rejected');
     }
 }
@@ -2745,6 +2768,12 @@ async function saveProjectNote(val) {
         });
         const data = await res.json();
         if (data.success) {
+            mobileProjectDetailCache.delete(Number(currentProject.id));
+            if (data.stage) {
+                currentProject.stage = data.stage;
+                renderProjectHeader(currentProject);
+                renderStepper(data.stage);
+            }
             if (data.updates) {
                 currentProjectUpdates = data.updates;
                 renderUpdatesTab(currentProjectUpdates);
@@ -2786,6 +2815,12 @@ async function saveReviewRemarks(val) {
         });
         const data = await res.json();
         if (data.success) {
+            mobileProjectDetailCache.delete(Number(currentProject.id));
+            if (data.stage) {
+                currentProject.stage = data.stage;
+                renderProjectHeader(currentProject);
+                renderStepper(data.stage);
+            }
             if (data.updates) {
                 currentProjectUpdates = data.updates;
                 renderUpdatesTab(currentProjectUpdates);
@@ -2908,6 +2943,12 @@ async function selectReviewDecision(decision) {
         });
         const data = await res.json();
         if (data.success) {
+            mobileProjectDetailCache.delete(Number(currentProject.id));
+            if (data.stage) {
+                currentProject.stage = data.stage;
+                renderProjectHeader(currentProject);
+                renderStepper(data.stage);
+            }
             currentProject.review_decision = decision;
             if (data.updates) {
                 currentProjectUpdates = data.updates;
@@ -6858,6 +6899,12 @@ async function setCampaignActiveStatus(targetActive) {
         });
         const data = await res.json();
         if (data.success) {
+            mobileProjectDetailCache.delete(Number(currentProject.id));
+            if (data.stage) {
+                currentProject.stage = data.stage;
+                renderProjectHeader(currentProject);
+                renderStepper(data.stage);
+            }
             activeRegistrationCampaign.is_active = targetActive ? 1 : 0;
             showToastNotification(`Campaign is now ${targetActive ? 'Active' : 'Paused'}`);
             await loadRegistrationLinks();
@@ -7015,6 +7062,12 @@ async function handleAdminSubmissionStatus(submissionId, targetStatus) {
         });
         const data = await res.json();
         if (data.success) {
+            mobileProjectDetailCache.delete(Number(currentProject.id));
+            if (data.stage) {
+                currentProject.stage = data.stage;
+                renderProjectHeader(currentProject);
+                renderStepper(data.stage);
+            }
             showToastNotification(`Submission marked as ${targetStatus}`);
             await openLinkSubmissionsSheet();
             if (typeof loadProjects === 'function') {

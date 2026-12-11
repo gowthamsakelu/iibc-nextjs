@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation';
-import { getSessionUser, isStudent } from '@/lib/auth';
+import { getSessionUser, isFaculty, isStudent } from '@/lib/auth';
 import { getShellData } from '@/lib/server-data';
 import AppShell from '@/components/AppShell';
 import MobileAnnouncements from '@/components/mobile/MobileAnnouncements';
@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic';
 export default async function AnnouncementsPage() {
   const user = await getSessionUser();
   if (!user) redirect('/login');
-  if (!isStudent(user)) redirect('/projects');
+  if (!isStudent(user) && !isFaculty(user)) redirect('/projects');
 
   const data = await getShellData(undefined, user, {
     includeProjects: false,

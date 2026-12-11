@@ -32,6 +32,7 @@ export default function DetailSheet({ user }: DetailSheetProps) {
     user?.emp_id === 'IIBC_SUPERADMIN';
   const isAdminUser = isSuperAdminUser || roleLower === 'admin' || roleLower === 'manager';
   const isStudentUser = roleLower === 'student';
+  const isFacultyUser = roleLower === 'faculty' || roleLower === 'mentor';
   const [showPitchGuidelinesModal, setShowPitchGuidelinesModal] = useState(false);
   const [showEditLinksModal, setShowEditLinksModal] = useState(false);
   const [editLinksTarget, setEditLinksTarget] = useState<{
@@ -95,7 +96,7 @@ export default function DetailSheet({ user }: DetailSheetProps) {
             <button type="button" className="sheet-tab-btn" data-tab="tab-evaluation">Evaluation</button>
           )}
           <button type="button" className="sheet-tab-btn" data-tab="tab-updates">Updates</button>
-          {(isStudentUser || isAdminUser) && (
+          {(isStudentUser || isFacultyUser || isAdminUser) && (
             <button type="button" className="sheet-tab-btn" data-tab="tab-fund-handling">Fund Handling</button>
           )}
           {isAdminUser && (
@@ -491,8 +492,8 @@ export default function DetailSheet({ user }: DetailSheetProps) {
               </div>
             </div>
 
-            {/* Bottom Sticky Action (Hidden for Student Login) */}
-            {!isStudentUser && (
+            {/* Bottom Sticky Action (Hidden for Student & Faculty Login) */}
+            {!isStudentUser && !isFacultyUser && (
             <div style={{ marginTop: '10px', paddingBottom: '14px' }}>
               <button type="button" className="btn-primary-large" onClick={() => callWin('openStageUpdateSheet')}>
                 <span>Update Stage</span>
@@ -714,11 +715,11 @@ export default function DetailSheet({ user }: DetailSheetProps) {
                     <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
                     <rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect>
                   </svg>
-                  <span>Review Decision</span>
+                  <span>Update Stage</span>
                 </div>
               </div>
 
-              {/* 3 Quick Review Decision Options */}
+              {/* 3 Quick Update Stage Options */}
               <div
                 className="decision-options-group"
                 style={{
@@ -730,9 +731,9 @@ export default function DetailSheet({ user }: DetailSheetProps) {
                 }}
               >
                 {[
-                  'Recommended for Approval',
-                  'Needs Revision',
-                  'Not Approved',
+                  'Approval For Project Friday Presentation',
+                  'Re - Evaluation',
+                  'Rejected',
                 ].map((opt) => (
                   <button
                     key={opt}
@@ -805,7 +806,7 @@ export default function DetailSheet({ user }: DetailSheetProps) {
           </div>
 
           {/* 6. FUND HANDLING TAB */}
-          {(isStudentUser || isAdminUser) && (
+          {(isStudentUser || isFacultyUser || isAdminUser) && (
           <div id="tab-fund-handling" className="tab-pane">
             <FundHandlingPanel
               projectId={Number(getWinProp<{ id?: number }>('currentProject')?.id || 0)}

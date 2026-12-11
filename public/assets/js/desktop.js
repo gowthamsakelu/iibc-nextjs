@@ -1032,20 +1032,28 @@
 
             const steps = ['Applied', 'PF Presentation', 'PFC (Preview)', 'Chancellor Sir', 'PreIncubation', 'Incubation'];
             const stageMap = {
-                'applied': 0, 'new': 0,
-                'pf presentation': 1, 'project friday presentation': 1, 'in review': 1, 'review': 1, 're-evaluation': 1,
+                'applied': 0, 'new': 0, 'rejected': 0, 'not approved': 0,
+                'pf presentation': 1, 'project friday presentation': 1, 'approval for project friday presentation': 1, 'recommended for approval': 1,
                 'pfc (preview)': 2, 'pfc': 2, 'presentation': 2, 'present': 2,
                 'chancellor sir': 3, 'approved': 3, 'approval': 3,
                 'preincubation': 4, 'pre-incubation': 4, 'development': 4,
                 'incubation': 5
             };
             const normalized = (currentStage || '').toLowerCase().trim();
-            const currentIdx = stageMap[normalized] !== undefined ? stageMap[normalized] : 0;
+            const isHalfwayReEval =
+                normalized === 're-evaluation' ||
+                normalized === 're - evaluation' ||
+                normalized === 'needs revision' ||
+                normalized === 'in review' ||
+                normalized === 'review';
+            const currentIdx = isHalfwayReEval ? 0.5 : (stageMap[normalized] !== undefined ? stageMap[normalized] : 0);
             const fillPercent = Math.max(0, Math.min(100, (currentIdx / (steps.length - 1)) * 100));
 
             let html = `<div class="stepper-line"><div class="stepper-line-fill" style="width: ${fillPercent}%"></div></div>`;
             steps.forEach((step, idx) => {
-                const stateClass = idx < currentIdx ? 'completed' : (idx === currentIdx ? 'active' : 'future');
+                const stateClass = isHalfwayReEval
+                    ? (idx === 0 ? 'completed' : 'future')
+                    : (idx < currentIdx ? 'completed' : (idx === currentIdx ? 'active' : 'future'));
                 html += `<div class="stepper-step ${stateClass}"><div class="stepper-circle"></div><span class="stepper-label">${step}</span></div>`;
             });
             stepperEl.innerHTML = html;
@@ -1990,13 +1998,29 @@
                 el.classList.toggle('selected', el.getAttribute('data-decision') === decision);
             });
             try {
-                await fetch('/api/evaluation/decision', {
+                const res = await fetch('/api/evaluation/decision', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ project_id: this.activeProjectId, decision })
                 });
-                if (this.activeProjectData) this.activeProjectData.review_decision = decision;
-                this.showToast(`Decision saved: ${decision}`);
+                const data = await res.json().catch(() => ({}));
+                this._projectDetailCache?.delete(Number(this.activeProjectId));
+                if (this.activeProjectData) {
+                    this.activeProjectData.review_decision = decision;
+                    if (data?.stage) {
+                        this.activeProjectData.stage = data.stage;
+                        this.renderRightPanelHeader(this.activeProjectData);
+                    }
+                }
+                if (data?.stage) {
+                    const card = document.querySelector(`.desktop-project-card[data-id="${this.activeProjectId}"]`);
+                    if (card) {
+                        card.setAttribute('data-stage', data.stage);
+                        const stageSpan = card.querySelector('.card-stage-text, .dt-card-stage');
+                        if (stageSpan) stageSpan.textContent = data.stage;
+                    }
+                }
+                this.showToast(`Stage updated: ${decision}`);
             } catch (err) { console.error(err); }
         },
 

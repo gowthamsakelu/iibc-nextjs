@@ -24,12 +24,13 @@ export default function BottomNav({ activePath, user }: BottomNavProps) {
       user?.emp_id === 'IIBC_SUPERADMIN');
 
   const isStudentUser = Boolean(user) && roleLower === 'student';
+  const isFacultyUser = Boolean(user) && (roleLower === 'faculty' || roleLower === 'mentor');
 
-  if (!isAdminUser && !isStudentUser) {
+  if (!isAdminUser && !isStudentUser && !isFacultyUser) {
     return null;
   }
 
-  if (isStudentUser) {
+  if (isStudentUser || isFacultyUser) {
     return (
       <nav className="bottom-nav-bar">
         <Link

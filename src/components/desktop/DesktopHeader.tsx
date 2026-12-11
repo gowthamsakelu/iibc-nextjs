@@ -215,7 +215,7 @@ export default function DesktopHeader({
                     <span className="dt-top-nav-badge">{totalProjectsCount}</span>
                   )}
                 </Link>
-                {isStudentUser && (
+                {(isStudentUser || isFacultyUser) && (
                   <Link
                     href="/announcements"
                     id="desktopTopAnnouncementsNav"

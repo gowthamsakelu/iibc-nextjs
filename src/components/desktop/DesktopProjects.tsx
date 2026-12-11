@@ -43,6 +43,7 @@ export default function DesktopProjects({
     user?.emp_id === 'IIBC_SUPERADMIN';
   const isAdminUser = isSuperAdminUser || roleLower === 'admin' || roleLower === 'manager';
   const isStudentUser = roleLower === 'student';
+  const isFacultyUser = roleLower === 'faculty' || roleLower === 'mentor';
   const [showEditLinksModal, setShowEditLinksModal] = React.useState(false);
   const [editLinksTarget, setEditLinksTarget] = React.useState<{
     id: number;
@@ -1675,7 +1676,7 @@ export default function DesktopProjects({
                 >
                   Updates (<span id="dtUpdatesCountBadge">0</span>)
                 </button>
-                {(isStudentUser || isAdminUser) && (
+                {(isStudentUser || isFacultyUser || isAdminUser) && (
                 <button
                   type="button"
                   id="dtTabBtnFundHandling"
@@ -3028,15 +3029,15 @@ export default function DesktopProjects({
                             />
                           </svg>
                         </div>
-                        <h3>Review Decision</h3>
+                        <h3>Update Stage</h3>
                       </div>
                     </div>
 
                     <div className="decision-options-group" style={{ marginTop: '8px', marginBottom: '10px' }}>
                       {[
-                        'Recommended for Approval',
-                        'Needs Revision',
-                        'Not Approved',
+                        'Approval For Project Friday Presentation',
+                        'Re - Evaluation',
+                        'Rejected',
                       ].map((opt) => (
                         <button
                           key={opt}
@@ -3157,7 +3158,7 @@ export default function DesktopProjects({
                 </div>
 
                 {/* ==================== 6. FUND HANDLING TAB ==================== */}
-                {(isStudentUser || isAdminUser) && (
+                {(isStudentUser || isFacultyUser || isAdminUser) && (
                 <div
                   id="dtTab-fund-handling"
                   className="dt-tab-pane"
@@ -3232,8 +3233,8 @@ export default function DesktopProjects({
                 </div>
               </div>
 
-              {/* Sticky Bottom Footer (Hidden for Student Login) */}
-              {!isStudentUser && (
+              {/* Sticky Bottom Footer (Hidden for Student & Faculty Login) */}
+              {!isStudentUser && !isFacultyUser && (
               <div
                 className="sheet-sticky-footer desktop-drawer-footer"
                 id="dtDrawerFooter"
@@ -3309,7 +3310,7 @@ export default function DesktopProjects({
                     </svg>
                     <span>Comment</span>
                   </button>
-                  {(isStudentUser || isAdminUser) && (
+                  {(isStudentUser || isFacultyUser || isAdminUser) && (
                 <button
                   type="button"
                   id="dtTabBtnFundHandling"

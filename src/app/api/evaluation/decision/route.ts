@@ -16,10 +16,37 @@ export async function POST(req: NextRequest) {
   }
 
   const remarks = body.review_remarks ?? body.remarks ?? null;
-  if (remarks !== null) {
+  const decLower = decision.toLowerCase().replace(/\s+/g, ' ').trim();
+  let nextStage: string | null = null;
+  let nextColor: string | null = null;
+  if (decLower === 'rejected' || decLower === 'not approved') {
+    nextStage = 'Rejected';
+    nextColor = 'red';
+  } else if (decLower === 're - evaluation' || decLower === 're-evaluation' || decLower === 'needs revision') {
+    nextStage = 'Re-Evaluation';
+    nextColor = 'amber';
+  } else if (
+    decLower === 'approval for project friday presentation' ||
+    decLower === 'recommended for approval'
+  ) {
+    nextStage = 'PF Presentation';
+    nextColor = 'purple';
+  }
+
+  if (remarks !== null && nextStage) {
+    await execute(
+      `UPDATE projects SET review_decision = $1, evaluation_remarks = $2, stage = $3, stage_badge_color = $4, updated_at = CURRENT_TIMESTAMP WHERE id = $5`,
+      [decision, String(remarks), nextStage, nextColor, projectId]
+    );
+  } else if (remarks !== null) {
     await execute(
       `UPDATE projects SET review_decision = $1, evaluation_remarks = $2, updated_at = CURRENT_TIMESTAMP WHERE id = $3`,
       [decision, String(remarks), projectId]
+    );
+  } else if (nextStage) {
+    await execute(
+      `UPDATE projects SET review_decision = $1, stage = $2, stage_badge_color = $3, updated_at = CURRENT_TIMESTAMP WHERE id = $4`,
+      [decision, nextStage, nextColor, projectId]
     );
   } else {
     await execute(
@@ -32,6 +59,7 @@ export async function POST(req: NextRequest) {
   return NextResponse.json({
     success: true,
     decision,
+    stage: nextStage,
     review_remarks: remarks ? String(remarks) : null,
     updates,
   });
