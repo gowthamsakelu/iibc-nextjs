@@ -453,6 +453,67 @@ export default function MobileProjects({
         )}
       </section>
 
+      {isFacultyUser && (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            const inp = document.getElementById('mobileFacultyProjectIdInput') as HTMLInputElement | null;
+            const val = inp?.value?.trim() || '';
+            if (val) win.lookupMobileProjectById?.(val);
+          }}
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '6px',
+            margin: '0 var(--gutter) 8px var(--gutter)',
+            background: '#FFFFFF',
+            border: '1px solid #E2E8F0',
+            borderRadius: '10px',
+            padding: '4px 6px 4px 10px',
+          }}
+        >
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#64748B" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
+            <circle cx="11" cy="11" r="8" />
+            <line x1="21" y1="21" x2="16.65" y2="16.65" />
+          </svg>
+          <input
+            id="mobileFacultyProjectIdInput"
+            type="text"
+            placeholder="Paste Project ID to view..."
+            onPaste={(e) => {
+              const pasted = e.clipboardData?.getData('text')?.trim();
+              if (pasted) setTimeout(() => win.lookupMobileProjectById?.(pasted), 20);
+            }}
+            style={{
+              flex: 1,
+              minWidth: 0,
+              border: 'none',
+              background: 'transparent',
+              outline: 'none',
+              fontSize: '12.5px',
+              color: '#0F172A',
+              fontWeight: 500,
+            }}
+          />
+          <button
+            type="submit"
+            style={{
+              border: 'none',
+              background: '#7B1113',
+              color: '#FFFFFF',
+              borderRadius: '7px',
+              padding: '5px 12px',
+              fontSize: '11.5px',
+              fontWeight: 700,
+              cursor: 'pointer',
+              flexShrink: 0,
+            }}
+          >
+            Find
+          </button>
+        </form>
+      )}
+
       {/* Filter Pills Row (Hidden on mobile for Student login) */}
       {!isStudentUser && (
       <section

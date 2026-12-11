@@ -190,8 +190,38 @@ function initMobileAppDom() {
 }
 window.initMobileAppDom = initMobileAppDom;
 
+async function lookupMobileProjectById(rawId) {
+    const q = String(rawId || '').trim();
+    if (!q) return;
+    try {
+        const res = await fetch(`/api/projects/lookup?project_id=${encodeURIComponent(q)}`);
+        const data = await res.json();
+        if (!res.ok || !data?.success || !data?.project) {
+            if (typeof showToast === 'function') showToast(data?.error || `No project found for "${q}"`, 'error');
+            return;
+        }
+        const pid = Number(data.project.id);
+        const existingCard = document.querySelector(`.project-card[data-id="${pid}"]`);
+        if (existingCard && typeof openProjectDetails === 'function') {
+            await openProjectDetails(pid);
+        } else {
+            window.location.href = `/projects?project_id=${pid}`;
+        }
+    } catch (err) {
+        console.error('Mobile project lookup error:', err);
+        if (typeof showToast === 'function') showToast('Unable to look up project right now.', 'error');
+    }
+}
+window.lookupMobileProjectById = lookupMobileProjectById;
+
 document.addEventListener('DOMContentLoaded', () => {
     initMobileAppDom();
+    if (window.innerWidth < 1024) {
+        const requestedPid = new URLSearchParams(window.location.search).get('project_id');
+        if (requestedPid && typeof openProjectDetails === 'function') {
+            setTimeout(() => openProjectDetails(Number(requestedPid)), 150);
+        }
+    }
 });
 
 async function refreshMobileMentorDropdowns(preferredAssignMentor = null, preferredEditMentor = null, preferredEditClassTeacher = null) {
