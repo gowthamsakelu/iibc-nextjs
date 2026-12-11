@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { isAdminOrSuperAdmin, isFaculty, requireAuth } from '@/lib/auth';
 import { execute, query, queryOne } from '@/lib/db';
+import { sendProjectMembersAlert } from '@/lib/mailer';
 import { parseRequestBody } from '@/lib/request';
 
 export async function POST(req: NextRequest) {
@@ -118,6 +119,16 @@ export async function POST(req: NextRequest) {
       auth.user.name,
       formattedTime,
     ]
+  );
+
+  void sendProjectMembersAlert(
+    projectId,
+    `AUM CRM — Project Evaluation Submitted: ${project.title}`,
+    'Project Evaluation Submitted',
+    `<p><strong>${auth.user.name}</strong> submitted an evaluation for <strong>${project.title}</strong>.</p>
+     <p><strong>Score:</strong> ${myTotalScore} / ${maxTotal} (Project Average: ${avgScore} / ${maxTotal})</p>
+     ${remarks ? `<p><strong>Remarks:</strong> ${remarks}</p>` : ''}`,
+    { includeStudents: true, includeFaculty: true, includeAdmins: true }
   );
 
   return NextResponse.json({

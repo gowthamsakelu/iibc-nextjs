@@ -151,7 +151,7 @@ export default function DesktopHeader({
                       fontWeight: 600,
                     }}
                   >
-                    IIBC
+                    Powered By IIBC
                   </p>
                 </div>
               </a>

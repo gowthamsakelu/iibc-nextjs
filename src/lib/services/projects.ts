@@ -438,6 +438,54 @@ export async function generateProjectEpisodeCode(
   return String(n);
 }
 
+/**
+ * Finds an active (non-archived) project by Project ID, registration_reference,
+ * formatted code (e.g. "BE - 482193"), or numeric ID.
+ */
+export async function findActiveProjectByProjectId(
+  rawQuery: string
+): Promise<Record<string, unknown> | null> {
+  const q = String(rawQuery || '').trim();
+  if (!q) return null;
+
+  const digitsMatch = q.match(/(\d{4,})$/) || q.match(/^(\d+)$/);
+  const digits = digitsMatch ? digitsMatch[1] : '';
+
+  if (digits) {
+    const padded = digits.padStart(6, '0');
+    const stripped = digits.replace(/^0+/, '') || '0';
+    const numericId = Number(digits);
+    const byDigits = await queryOne(
+      `SELECT * FROM projects
+       WHERE is_archived = FALSE
+         AND (
+           LOWER(TRIM(COALESCE(registration_reference, ''))) = LOWER(TRIM($1))
+           OR REGEXP_REPLACE(COALESCE(registration_reference, ''), '[^0-9]', '', 'g') = $2
+           OR REGEXP_REPLACE(COALESCE(registration_reference, ''), '[^0-9]', '', 'g') = $3
+           OR LTRIM(REGEXP_REPLACE(COALESCE(registration_reference, ''), '[^0-9]', '', 'g'), '0') = $4
+           OR id = $5
+         )
+       ORDER BY id DESC
+       LIMIT 1`,
+      [q, digits, padded, stripped, Number.isSafeInteger(numericId) ? numericId : -1]
+    );
+    if (byDigits) return byDigits;
+  }
+
+  return queryOne(
+    `SELECT * FROM projects
+     WHERE is_archived = FALSE
+       AND (
+         LOWER(TRIM(COALESCE(registration_reference, ''))) = LOWER(TRIM($1))
+         OR LOWER(TRIM(code || '-' || id::text)) = LOWER(TRIM($1))
+         OR LOWER(TRIM(code)) = LOWER(TRIM($1))
+       )
+     ORDER BY id DESC
+     LIMIT 1`,
+    [q]
+  );
+}
+
 export async function getProjectDetail(id: number, viewer?: AuthUser | null) {
   const row = await queryOne(`SELECT * FROM projects WHERE id = $1 LIMIT 1`, [id]);
   if (!row) return null;

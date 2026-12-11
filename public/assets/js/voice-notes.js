@@ -1,5 +1,5 @@
 /**
- * IIBC CRM - Production Resilient AI & Device Voice-to-Text Notes
+ * AUM CRM - Production Resilient AI & Device Voice-to-Text Notes
  * Dual-Engine Architecture:
  *   1. Device Web Speech API (Native zero-latency live transcription on Android/iOS/Chrome/Edge)
  *   2. Server-side faster-whisper AI Microservice (When backend is connected)

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { isAdminOrSuperAdmin, requireAuth } from '@/lib/auth';
 import { execute, query, queryOne } from '@/lib/db';
+import { sendProjectMembersAlert } from '@/lib/mailer';
 
 const ALLOWED_STATUSES = new Set([
   'Funding Received',
@@ -265,6 +266,16 @@ export async function POST(
     await execute(
       `UPDATE projects SET funding_amount = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2`,
       [String(summaryData.funding_summary.total_approved), projectId]
+    );
+
+    void sendProjectMembersAlert(
+      projectId,
+      `AUM CRM — ${status}: ${title}`,
+      `${status}`,
+      `<p><strong>${title}</strong> — <strong>₹${amount.toLocaleString('en-IN')}</strong> (${status}) recorded by <strong>${auth.user.name}</strong>.</p>
+       ${description ? `<p>${description}</p>` : ''}
+       ${transactionId ? `<p><strong>Transaction ID:</strong> <code>${transactionId}</code></p>` : ''}`,
+      { includeStudents: true, includeFaculty: true }
     );
 
     return NextResponse.json({

@@ -43,7 +43,7 @@ export default function MobileMore({}: MobileMoreProps) {
                 </div>
                 <div>
                   <h3 style={{ fontSize: '15.5px', fontWeight: 800, color: '#0F172A' }}>
-                    IIBC Incubation CRM
+                    AUM CRM • Powered By IIBC
                   </h3>
                   <p style={{ fontSize: '12px', color: '#64748B' }}>
                     Innovation &amp; Incubation Board Center

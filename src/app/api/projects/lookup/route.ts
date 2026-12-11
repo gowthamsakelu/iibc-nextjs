@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { isAdminOrSuperAdmin, isFaculty, requireAuth } from '@/lib/auth';
 import { execute, queryOne } from '@/lib/db';
-import { getProjectDetail } from '@/lib/services/projects';
+import { buildIibcEmailHtml, sendMailSafe } from '@/lib/mailer';
+import { findActiveProjectByProjectId, getProjectDetail } from '@/lib/services/projects';
 
 export async function GET(req: NextRequest) {
   const auth = await requireAuth();
@@ -19,42 +20,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ success: false, error: 'Please enter a Project ID.' }, { status: 422 });
   }
 
-  const digitsMatch = rawQuery.match(/(\d{4,})$/) || rawQuery.match(/^(\d+)$/);
-  const digits = digitsMatch ? digitsMatch[1] : '';
-
-  let projectRow: { id: number } | null = null;
-
-  if (digits) {
-    const padded = digits.padStart(6, '0');
-    projectRow = await queryOne<{ id: number }>(
-      `SELECT id FROM projects
-       WHERE is_archived = FALSE
-         AND (
-           LOWER(TRIM(COALESCE(registration_reference, ''))) = LOWER(TRIM($1))
-           OR REGEXP_REPLACE(COALESCE(registration_reference, ''), '[^0-9]', '', 'g') = $2
-           OR COALESCE(registration_reference, '') LIKE '%' || $2
-           OR id = $3
-         )
-       ORDER BY id DESC
-       LIMIT 1`,
-      [rawQuery, padded, Number(digits)]
-    );
-  }
-
-  if (!projectRow) {
-    projectRow = await queryOne<{ id: number }>(
-      `SELECT id FROM projects
-       WHERE is_archived = FALSE
-         AND (
-           LOWER(TRIM(COALESCE(registration_reference, ''))) = LOWER(TRIM($1))
-           OR LOWER(TRIM(code || '-' || id::text)) = LOWER(TRIM($1))
-           OR LOWER(TRIM(code)) = LOWER(TRIM($1))
-         )
-       ORDER BY id DESC
-       LIMIT 1`,
-      [rawQuery]
-    );
-  }
+  const projectRow = await findActiveProjectByProjectId(rawQuery);
 
   if (!projectRow) {
     return NextResponse.json(
@@ -65,14 +31,26 @@ export async function GET(req: NextRequest) {
 
   const projectId = Number(projectRow.id);
   if (isFaculty(auth.user)) {
-    await execute(
+    const insertedAlloc = await queryOne<{ id: number }>(
       `INSERT INTO mentor_allocations (project_id, faculty_id)
        SELECT $1, $2
        WHERE NOT EXISTS (
          SELECT 1 FROM mentor_allocations WHERE project_id = $1 AND faculty_id = $2
-       )`,
+       )
+       RETURNING id`,
       [projectId, auth.user.id]
-    ).catch(() => {});
+    ).catch(() => null);
+    if (insertedAlloc && auth.user.email && auth.user.email.includes('@')) {
+      sendMailSafe({
+        to: auth.user.email,
+        subject: `AUM CRM — Project Added to Your Faculty Workspace`,
+        html: buildIibcEmailHtml({
+          title: 'Project Linked to Your Faculty Account',
+          greeting: `Hello <strong>${auth.user.name}</strong>,`,
+          bodyHtml: `<p>You have been linked to project <strong>${String(projectRow.title || `#${projectId}`)}</strong> (ID: <code>${String(projectRow.registration_reference || projectId)}</code>) for review and evaluation.</p>`,
+        }),
+      });
+    }
   }
 
   const detail = await getProjectDetail(projectId, auth.user);

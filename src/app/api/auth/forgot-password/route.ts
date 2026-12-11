@@ -74,13 +74,13 @@ export async function POST(req: NextRequest) {
 
     const mailRes = await sendMail({
       to: user.email,
-      subject: 'Password Reset Request — IIBC Administration',
-      text: `Hello ${user.name},\n\nClick the link below to reset your IIBC CRM password (valid for 1 hour):\n${resetLink}\n\nIf you did not request this, please ignore this email.`,
+      subject: 'Password Reset Request — AUM CRM (Powered By IIBC)',
+      text: `Hello ${user.name},\n\nClick the link below to reset your AUM CRM password (valid for 1 hour):\n${resetLink}\n\nIf you did not request this, please ignore this email.`,
       html: buildIibcEmailHtml({
         title: 'Password Reset Request',
         greeting: `Hello <strong>${user.name}</strong>,`,
         bodyHtml: `
-          <p>We received a request to reset your IIBC CRM account password. Click the button below to set a new password (valid for 1 hour):</p>
+          <p>We received a request to reset your AUM CRM account password. Click the button below to set a new password (valid for 1 hour):</p>
           <p style="color: #64748B; font-size: 12px; line-height: 1.5; word-break: break-all; margin-top: 14px;">Or copy this link:<br />${resetLink}</p>
         `,
         ctaLabel: 'Reset Password',

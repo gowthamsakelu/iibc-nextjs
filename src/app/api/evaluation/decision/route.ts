@@ -60,11 +60,12 @@ export async function POST(req: NextRequest) {
   const updates = await syncEvaluationTimeline(projectId, auth.user.name);
   void sendProjectMembersAlert(
     projectId,
-    `IIBC Project Update: ${nextStage || decision}`,
+    `AUM CRM — Project Update: ${nextStage || decision}`,
     `Project Stage Updated — ${nextStage || decision}`,
     `<p>Your project status has been updated by <strong>${auth.user.name}</strong>.</p>
      <p><strong>Decision / Stage:</strong> ${decision}${nextStage ? ` (${nextStage})` : ''}</p>
-     ${remarks ? `<p><strong>Evaluator Remarks:</strong> ${String(remarks)}</p>` : ''}`
+     ${remarks ? `<p><strong>Evaluator Remarks:</strong> ${String(remarks)}</p>` : ''}`,
+    { includeStudents: true, includeFaculty: true }
   );
   return NextResponse.json({
     success: true,

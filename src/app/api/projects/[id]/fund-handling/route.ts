@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { isAdminOrSuperAdmin, isStudent, requireAuth } from '@/lib/auth';
 import { query, queryOne, withTransaction } from '@/lib/db';
+import { sendProjectMembersAlert } from '@/lib/mailer';
 import { userCanAccessProject } from '@/lib/services/projects';
 
 export const maxDuration = 60;
@@ -472,6 +473,54 @@ export async function POST(
 
       throw new Error(`Unsupported action: ${action}`);
     });
+
+    if (action === 'create_request') {
+      const reqTitle = String(form.get('title') || '').trim();
+      const reqAmount = Number(form.get('requested_amount') || 0);
+      void sendProjectMembersAlert(
+        projectId,
+        `AUM CRM — Fund Request Submitted: ${reqTitle}`,
+        'Fund Request Submitted',
+        `<p>A funding request for <strong>${reqTitle}</strong> (<strong>₹${reqAmount.toLocaleString('en-IN')}</strong>) has been submitted by <strong>${auth.user.name}</strong>.</p>`,
+        { includeStudents: true, includeFaculty: true, includeAdmins: true }
+      );
+    } else if (action === 'review_request') {
+      const reqStatus = String(form.get('status') || '').trim();
+      const approvedAmt = Number(form.get('approved_amount') || 0);
+      const revRemarks = String(form.get('reviewer_remarks') || '').trim();
+      void sendProjectMembersAlert(
+        projectId,
+        `AUM CRM — Fund Request ${reqStatus}`,
+        `Fund Request ${reqStatus}`,
+        `<p>Your fund request has been marked as <strong>${reqStatus}</strong> by <strong>${auth.user.name}</strong>.</p>
+         ${approvedAmt > 0 ? `<p><strong>Approved Amount:</strong> ₹${approvedAmt.toLocaleString('en-IN')}</p>` : ''}
+         ${revRemarks ? `<p><strong>Remarks:</strong> ${revRemarks}</p>` : ''}`,
+        { includeStudents: true, includeFaculty: true }
+      );
+    } else if (action === 'record_disbursement') {
+      const disbAmt = Number(form.get('disbursed_amount') || 0);
+      const transferDate = String(form.get('transfer_date') || '').trim() || new Date().toISOString().slice(0, 10);
+      const txnId = String(form.get('transaction_id') || '').trim();
+      void sendProjectMembersAlert(
+        projectId,
+        `AUM CRM — Fund Disbursement Recorded (₹${disbAmt.toLocaleString('en-IN')})`,
+        'Fund Disbursement Update',
+        `<p>A disbursement of <strong>₹${disbAmt.toLocaleString('en-IN')}</strong> has been recorded on <strong>${transferDate}</strong>.</p>
+         <p><strong>Transaction / UTR ID:</strong> <code>${txnId}</code><br/><strong>Recorded By:</strong> ${auth.user.name}</p>`,
+        { includeStudents: true, includeFaculty: true }
+      );
+    } else if (action === 'verify_expense') {
+      const expStatus = String(form.get('status') || '').trim();
+      const expRemarks = String(form.get('reviewer_remarks') || '').trim();
+      void sendProjectMembersAlert(
+        projectId,
+        `AUM CRM — Expense ${expStatus}`,
+        `Expense ${expStatus}`,
+        `<p>Your submitted expense has been marked as <strong>${expStatus}</strong> by <strong>${auth.user.name}</strong>.</p>
+         ${expRemarks ? `<p><strong>Remarks:</strong> ${expRemarks}</p>` : ''}`,
+        { includeStudents: true, includeFaculty: false }
+      );
+    }
 
     return NextResponse.json({ success: true, ...result }, { status: 201 });
   } catch (err: unknown) {

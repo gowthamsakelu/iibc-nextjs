@@ -24,9 +24,10 @@ export async function POST(
   }
   void sendProjectMembersAlert(
     Number(id),
-    `IIBC Project Stage Updated: ${stage}`,
+    `AUM CRM — Project Stage Updated: ${stage}`,
     `Project Moved to ${stage}`,
-    `<p>Your project stage has been updated to <strong>${stage}</strong> by <strong>${author}</strong>.</p>`
+    `<p>Your project stage has been updated to <strong>${stage}</strong> by <strong>${author}</strong>.</p>`,
+    { includeStudents: true, includeFaculty: true }
   );
   return NextResponse.json({ success: true, ...res });
 }

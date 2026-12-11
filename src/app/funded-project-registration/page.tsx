@@ -443,7 +443,7 @@ export default function FundedProjectRegistrationPage() {
             {receipt.title}
           </h1>
           <p style={{ fontSize: '13.5px', color: '#475569', margin: '0 0 20px' }}>
-            Your funded startup project has been added to the IIBC CRM.
+            Your funded startup project has been added to the AUM CRM (Powered By IIBC).
           </p>
 
           <div

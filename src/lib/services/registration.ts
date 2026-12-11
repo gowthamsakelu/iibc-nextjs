@@ -1,5 +1,6 @@
 import crypto from 'crypto';
 import { query, queryOne, execute, withTransaction } from '@/lib/db';
+import { sendFacultyAssignmentAlert, sendProjectMembersAlert } from '@/lib/mailer';
 import { generateProjectEpisodeCode } from '@/lib/services/projects';
 import { APP_CONFIG, DEFAULT_EVALUATION_CRITERIA } from '@/lib/config';
 
@@ -197,6 +198,15 @@ export async function updateSubmissionStatus(submissionId: number, status: strin
       status === 'Approved' ? 'green' : status === 'Rejected' ? 'red' : 'amber',
       new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }),
     ]
+  );
+
+  void sendProjectMembersAlert(
+    sub.project_id,
+    `AUM CRM — Application Status Updated: ${status}`,
+    `Application ${status}`,
+    `<p>Your application (Project ID: <code>${sub.registration_reference}</code>) has been marked as <strong>${status}</strong> by <strong>${authorName}</strong>.</p>
+     ${remarks ? `<p><strong>Remarks:</strong> ${remarks}</p>` : ''}`,
+    { includeStudents: true, includeFaculty: true }
   );
 
   return { submission_id: submissionId, status, project_id: sub.project_id };
@@ -520,6 +530,26 @@ export async function submitPublicRegistration(
 
     return { projectId, registrationId };
   });
+
+  void sendProjectMembersAlert(
+    result.projectId,
+    `AUM CRM — Application Registered: ${title}`,
+    'Application Registration Confirmed',
+    `<p>Thank you for registering <strong>${title}</strong> on <strong>AUM CRM (Powered By IIBC)</strong>.</p>
+     <p><strong>Project ID:</strong> <code>${ref}</code><br/><strong>Lead:</strong> ${leadName} (${department})</p>
+     <p>You will receive email updates as your application progresses through review and incubation stages.</p>`,
+    { includeStudents: true, includeFaculty: true, includeAdmins: true }
+  );
+  if (fields.mentor_name) {
+    void sendFacultyAssignmentAlert({
+      facultyNames: [String(fields.mentor_name)],
+      projectId: result.projectId,
+      projectTitle: title,
+      projectRef: ref,
+      roleLabel: 'Faculty Mentor',
+      assignedBy: leadName,
+    });
+  }
 
   return {
     ok: true as const,

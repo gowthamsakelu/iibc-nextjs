@@ -3,8 +3,8 @@ import Script from 'next/script';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'IIBC Incubation CRM',
-  description: 'IIBC College Incubation CRM-ERP — Student Startup Ideas & Incubation Platform',
+  title: 'AUM CRM — Powered By IIBC',
+  description: 'Atharva University Mumbai CRM (Powered By IIBC) — Student Startup Ideas & Incubation Platform',
 };
 
 export const viewport: Viewport = {

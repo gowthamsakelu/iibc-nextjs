@@ -79,13 +79,13 @@ export async function POST(req: NextRequest) {
     if (row.email) {
       await sendMail({
         to: row.email,
-        subject: 'Password Changed Successfully — Atharva University Mumbai (IIBC CRM)',
-        text: `Hello ${row.name},\n\nYour IIBC CRM password has been updated successfully. If you did not perform this change, please contact the Administrator immediately.`,
+        subject: 'Password Changed Successfully — Atharva University Mumbai (AUM CRM)',
+        text: `Hello ${row.name},\n\nYour AUM CRM password has been updated successfully. If you did not perform this change, please contact the Administrator immediately.`,
         html: `
           <div style="font-family: Arial, sans-serif; max-width: 520px; margin: 0 auto; padding: 24px; border: 1px solid #E2E8F0; border-radius: 12px; background: #FFFFFF;">
             <h2 style="margin: 0 0 12px; color: #7A1C1C; font-size: 18px;">Password Updated</h2>
             <p style="color: #334155; font-size: 14px; line-height: 1.6;">Hello <strong>${row.name}</strong>,</p>
-            <p style="color: #334155; font-size: 14px; line-height: 1.6;">Your Atharva University Mumbai — IIBC CRM password has been reset successfully. You can now sign in with your new password.</p>
+            <p style="color: #334155; font-size: 14px; line-height: 1.6;">Your Atharva University Mumbai — AUM CRM (Powered By IIBC) password has been reset successfully. You can now sign in with your new password.</p>
           </div>
         `,
       }).catch(() => {});

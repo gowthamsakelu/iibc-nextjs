@@ -58,7 +58,7 @@ export function buildIibcEmailHtml(opts: {
   return `
     <div style="font-family: 'Segoe UI', Arial, sans-serif; max-width: 560px; margin: 0 auto; padding: 24px; border: 1px solid #E2E8F0; border-radius: 14px; background: #FFFFFF;">
       <div style="border-bottom: 2px solid #7B1113; padding-bottom: 12px; margin-bottom: 16px;">
-        <div style="font-size: 11px; font-weight: 800; color: #7B1113; letter-spacing: 0.06em; text-transform: uppercase;">Atharva University Mumbai — IIBC</div>
+        <div style="font-size: 11px; font-weight: 800; color: #7B1113; letter-spacing: 0.06em; text-transform: uppercase;">Atharva University Mumbai — AUM CRM (Powered By IIBC)</div>
         <h2 style="margin: 4px 0 0; color: #0F172A; font-size: 18px; font-weight: 800;">${opts.title}</h2>
       </div>
       ${opts.greeting ? `<p style="color: #334155; font-size: 14px; line-height: 1.6; margin: 0 0 10px;">${opts.greeting}</p>` : ''}
@@ -73,7 +73,7 @@ export function buildIibcEmailHtml(opts: {
           : ''
       }
       <div style="margin-top: 20px; padding-top: 12px; border-top: 1px solid #F1F5F9; font-size: 11.5px; color: #64748B;">
-        ${opts.footerNote || 'Sent by IIBC Administration • Atharva University Mumbai'}
+        ${opts.footerNote || 'Sent by AUM CRM • Powered By IIBC • Atharva University Mumbai'}
       </div>
     </div>
   `;
@@ -107,49 +107,192 @@ export function sendMailSafe(opts: SendMailOptions): void {
   });
 }
 
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+export function normalizeAndValidateEmails(emails: Array<string | null | undefined>): string[] {
+  const unique = new Set<string>();
+  for (const raw of emails) {
+    const clean = String(raw || '').trim().toLowerCase();
+    if (clean && EMAIL_RE.test(clean)) {
+      unique.add(clean);
+    }
+  }
+  return Array.from(unique);
+}
+
+export async function sendBulkNotificationEmails(opts: {
+  recipients: Array<string | null | undefined>;
+  subject: string;
+  title: string;
+  bodyHtml: string;
+  greeting?: string;
+  ctaLabel?: string;
+  ctaUrl?: string;
+}): Promise<{ sent: boolean; recipientCount: number; reason?: string }> {
+  const validList = normalizeAndValidateEmails(opts.recipients);
+  if (validList.length === 0) {
+    return { sent: false, recipientCount: 0, reason: 'No valid recipient email addresses found.' };
+  }
+  if (!isMailerConfigured()) {
+    return {
+      sent: false,
+      recipientCount: validList.length,
+      reason: 'SMTP_USER / SMTP_PASSWORD not configured in environment variables yet.',
+    };
+  }
+
+  const html = buildIibcEmailHtml({
+    title: opts.title,
+    greeting: opts.greeting,
+    bodyHtml: opts.bodyHtml,
+    ctaLabel: opts.ctaLabel,
+    ctaUrl: opts.ctaUrl,
+  });
+
+  const BATCH_SIZE = 50;
+  for (let i = 0; i < validList.length; i += BATCH_SIZE) {
+    const batch = validList.slice(i, i + BATCH_SIZE);
+    await sendMail({
+      bcc: batch,
+      subject: opts.subject,
+      html,
+    });
+  }
+
+  return { sent: true, recipientCount: validList.length };
+}
+
 export async function sendProjectMembersAlert(
   projectId: number,
   subject: string,
   title: string,
-  bodyHtml: string
+  bodyHtml: string,
+  options: { includeStudents?: boolean; includeFaculty?: boolean; includeAdmins?: boolean } = {}
 ): Promise<void> {
+  const includeStudents = options.includeStudents !== false;
+  const includeFaculty = options.includeFaculty !== false;
+  const includeAdmins = Boolean(options.includeAdmins);
+
   try {
-    const [teamEmails, leadRow] = await Promise.all([
-      query<{ email: string }>(
-        `SELECT DISTINCT LOWER(TRIM(email)) AS email FROM team_members WHERE project_id = $1 AND COALESCE(TRIM(email), '') <> ''`,
-        [projectId]
-      ).catch(() => []),
-      queryOne<{ email: string; title: string; lead_name: string }>(
-        `SELECT p.title, p.lead_name, u.email
+    const [teamEmails, regEmails, projRow, allocEmails, adminEmails] = await Promise.all([
+      includeStudents
+        ? query<{ email: string }>(
+            `SELECT DISTINCT LOWER(TRIM(email)) AS email FROM team_members WHERE project_id = $1 AND COALESCE(TRIM(email), '') <> ''`,
+            [projectId]
+          ).catch(() => [])
+        : Promise.resolve([]),
+      includeStudents
+        ? query<{ email: string }>(
+            `SELECT DISTINCT LOWER(TRIM(leader_email)) AS email FROM project_registrations WHERE project_id = $1 AND COALESCE(TRIM(leader_email), '') <> ''`,
+            [projectId]
+          ).catch(() => [])
+        : Promise.resolve([]),
+      queryOne<{ email: string | null; title: string; lead_name: string; mentor_name: string | null; class_teacher: string | null }>(
+        `SELECT p.title, p.lead_name, p.mentor_name, p.class_teacher, u.email
          FROM projects p
          LEFT JOIN users u ON u.id = p.lead_user_id
          WHERE p.id = $1 LIMIT 1`,
         [projectId]
       ).catch(() => null),
+      includeFaculty
+        ? query<{ email: string }>(
+            `SELECT DISTINCT LOWER(TRIM(u.email)) AS email
+             FROM mentor_allocations ma
+             JOIN users u ON u.id = ma.faculty_id
+             WHERE ma.project_id = $1 AND COALESCE(TRIM(u.email), '') <> ''`,
+            [projectId]
+          ).catch(() => [])
+        : Promise.resolve([]),
+      includeAdmins
+        ? query<{ email: string }>(
+            `SELECT DISTINCT LOWER(TRIM(email)) AS email
+             FROM users
+             WHERE COALESCE(status, 'Active') = 'Active'
+               AND LOWER(TRIM(COALESCE(role, ''))) IN ('admin', 'superadmin', 'super admin')
+               AND COALESCE(TRIM(email), '') <> ''`
+          ).catch(() => [])
+        : Promise.resolve([]),
     ]);
 
-    const recipients = new Set<string>();
-    for (const r of teamEmails) {
-      if (r.email && r.email.includes('@')) recipients.add(r.email);
-    }
-    if (leadRow?.email && leadRow.email.includes('@')) {
-      recipients.add(leadRow.email.trim().toLowerCase());
-    }
-    if (recipients.size === 0) return;
+    const facultyNamedEmails =
+      includeFaculty && (projRow?.mentor_name || projRow?.class_teacher)
+        ? await query<{ email: string }>(
+            `SELECT DISTINCT LOWER(TRIM(email)) AS email
+             FROM users
+             WHERE COALESCE(status, 'Active') = 'Active'
+               AND COALESCE(TRIM(email), '') <> ''
+               AND (
+                 ($1 <> '' AND LOWER(TRIM(name)) = LOWER(TRIM($1)))
+                 OR ($2 <> '' AND LOWER(TRIM(name)) = LOWER(TRIM($2)))
+               )`,
+            [String(projRow?.mentor_name || ''), String(projRow?.class_teacher || '')]
+          ).catch(() => [])
+        : [];
 
-    const list = Array.from(recipients);
+    const recipients = normalizeAndValidateEmails([
+      ...(includeStudents ? teamEmails.map((r) => r.email) : []),
+      ...(includeStudents ? regEmails.map((r) => r.email) : []),
+      ...(includeStudents && projRow?.email ? [projRow.email] : []),
+      ...allocEmails.map((r) => r.email),
+      ...facultyNamedEmails.map((r) => r.email),
+      ...adminEmails.map((r) => r.email),
+    ]);
+
+    if (recipients.length === 0) return;
+
+    const projTitle = projRow?.title ? `<strong>${projRow.title}</strong>` : `Project #${projectId}`;
     sendMailSafe({
-      to: list[0],
-      bcc: list.length > 1 ? list.slice(1) : undefined,
+      to: recipients[0],
+      bcc: recipients.length > 1 ? recipients.slice(1) : undefined,
       subject,
       html: buildIibcEmailHtml({
         title,
-        greeting: `Hello <strong>${leadRow?.lead_name || 'Team'}</strong>,`,
-        bodyHtml,
+        greeting: `Hello ${includeStudents && !includeFaculty ? `<strong>${projRow?.lead_name || 'Team'}</strong>` : 'Team'},`,
+        bodyHtml: `<p style="margin-bottom:8px;color:#475569;font-size:13px;">Project: ${projTitle}</p>${bodyHtml}`,
       }),
     });
   } catch (err) {
     console.error('sendProjectMembersAlert error:', err);
+  }
+}
+
+export async function sendFacultyAssignmentAlert(opts: {
+  facultyNames: Array<string | null | undefined>;
+  projectId: number;
+  projectTitle: string;
+  projectRef?: string | null;
+  roleLabel: string;
+  assignedBy?: string;
+}): Promise<void> {
+  const names = Array.from(
+    new Set(opts.facultyNames.map((n) => String(n || '').trim()).filter(Boolean))
+  );
+  if (names.length === 0) return;
+  try {
+    const rows = await query<{ name: string; email: string }>(
+      `SELECT DISTINCT name, LOWER(TRIM(email)) AS email
+       FROM users
+       WHERE COALESCE(status, 'Active') = 'Active'
+         AND COALESCE(TRIM(email), '') <> ''
+         AND LOWER(TRIM(name)) = ANY($1::text[])`,
+      [names.map((n) => n.toLowerCase())]
+    ).catch(() => []);
+    const emails = normalizeAndValidateEmails(rows.map((r) => r.email));
+    if (emails.length === 0) return;
+
+    await sendBulkNotificationEmails({
+      recipients: emails,
+      subject: `AUM CRM — Assigned as ${opts.roleLabel}: ${opts.projectTitle}`,
+      title: `New Project Assignment (${opts.roleLabel})`,
+      greeting: 'Hello Faculty,',
+      bodyHtml: `
+        <p>You have been assigned as <strong>${opts.roleLabel}</strong> for the project <strong>${opts.projectTitle}</strong>${opts.projectRef ? ` (Project ID: <code>${opts.projectRef}</code>)` : ''}.</p>
+        ${opts.assignedBy ? `<p><strong>Assigned By:</strong> ${opts.assignedBy}</p>` : ''}
+        <p>Please sign in to AUM CRM to review project details, updates, and evaluations.</p>
+      `,
+    });
+  } catch (err) {
+    console.error('sendFacultyAssignmentAlert error:', err);
   }
 }
 

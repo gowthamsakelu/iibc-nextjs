@@ -90,7 +90,7 @@ function ResetPasswordInner() {
             Set New Password
           </h1>
           <p style={{ margin: '6px 0 0', fontSize: '13px', color: '#64748B' }}>
-            Atharva University Mumbai — IIBC CRM
+            Atharva University Mumbai — AUM CRM (Powered By IIBC)
           </p>
         </div>
 

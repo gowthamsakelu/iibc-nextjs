@@ -82,7 +82,6 @@ export async function ensureDbReady(): Promise<void> {
         'CREATE INDEX IF NOT EXISTS idx_projects_archived_stage_id ON projects(is_archived, stage, id DESC)',
         'CREATE INDEX IF NOT EXISTS idx_projects_reg_ref ON projects(registration_reference)',
         'CREATE INDEX IF NOT EXISTS idx_mentor_allocations_proj_fac ON mentor_allocations(project_id, faculty_id)',
-        `UPDATE projects SET registration_reference = LPAD(id::text, 6, '0') WHERE registration_reference IS NULL OR TRIM(registration_reference) = ''`,
         'CREATE INDEX IF NOT EXISTS idx_projects_lead_user_id ON projects(lead_user_id)',
         'CREATE INDEX IF NOT EXISTS idx_team_members_project_id ON team_members(project_id, is_lead DESC, id ASC)',
         'CREATE INDEX IF NOT EXISTS idx_team_members_email_lower ON team_members(LOWER(email))',
@@ -101,6 +100,52 @@ export async function ensureDbReady(): Promise<void> {
         'CREATE INDEX IF NOT EXISTS idx_users_role_id ON users(role, id ASC)',
       ];
       await Promise.all(indexSqls.map((s) => pool.query(s).catch(() => {})));
+
+      // Ensure every project has a unique random 6-digit Project ID (100000-999999) in the DB
+      const missingRefRows = await pool
+        .query<{ id: number }>(
+          `SELECT id FROM projects
+           WHERE registration_reference IS NULL
+              OR TRIM(registration_reference) !~ '^[1-9][0-9]{5}$'`
+        )
+        .then((r) => r.rows)
+        .catch(() => []);
+      if (missingRefRows.length > 0) {
+        const existingRefs = await pool
+          .query<{ registration_reference: string }>(
+            `SELECT registration_reference FROM projects WHERE registration_reference ~ '^[1-9][0-9]{5}$'
+             UNION
+             SELECT registration_reference FROM project_registrations WHERE registration_reference ~ '^[1-9][0-9]{5}$'`
+          )
+          .then((r) => r.rows)
+          .catch(() => []);
+        const used = new Set(existingRefs.map((r) => String(r.registration_reference).trim()));
+        for (const row of missingRefRows) {
+          let candidate = '';
+          for (let i = 0; i < 50; i++) {
+            const c = String(Math.floor(100000 + Math.random() * 900000));
+            if (!used.has(c)) {
+              candidate = c;
+              break;
+            }
+          }
+          if (!candidate) {
+            let n = 100000;
+            while (used.has(String(n)) && n <= 999999) n++;
+            candidate = String(n);
+          }
+          used.add(candidate);
+          await pool
+            .query(`UPDATE projects SET registration_reference = $1 WHERE id = $2`, [candidate, row.id])
+            .catch(() => {});
+          await pool
+            .query(`UPDATE project_registrations SET registration_reference = $1 WHERE project_id = $2`, [
+              candidate,
+              row.id,
+            ])
+            .catch(() => {});
+        }
+      }
     })().catch((err) => {
       globalThis.__dbInitPromise = undefined;
       throw err;

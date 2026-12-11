@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { isAdminOrSuperAdmin, isFaculty, requireAuth } from '@/lib/auth';
 import { DEFAULT_EVALUATION_CRITERIA } from '@/lib/config';
 import { execute, query, queryOne } from '@/lib/db';
+import { findActiveProjectByProjectId } from '@/lib/services/projects';
 
 export async function GET(req: NextRequest) {
   const auth = await requireAuth();
@@ -19,35 +20,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ success: false, error: 'Please enter a Project ID.' }, { status: 422 });
   }
 
-  let projectRow: Record<string, unknown> | null = null;
-  const numericMatch = rawQuery.match(/^(?:[a-zA-Z]+-)?(\d+)$/);
-  if (/^\d+$/.test(rawQuery)) {
-    projectRow = await queryOne(
-      `SELECT * FROM projects WHERE id = $1 AND is_archived = FALSE LIMIT 1`,
-      [Number(rawQuery)]
-    );
-  } else if (numericMatch) {
-    const pid = Number(numericMatch[1]);
-    projectRow = await queryOne(
-      `SELECT * FROM projects WHERE id = $1 AND is_archived = FALSE LIMIT 1`,
-      [pid]
-    );
-  }
-
-  if (!projectRow) {
-    projectRow = await queryOne(
-      `SELECT * FROM projects
-       WHERE is_archived = FALSE
-         AND (
-           LOWER(TRIM(COALESCE(registration_reference, ''))) = LOWER(TRIM($1))
-           OR LOWER(TRIM(code || '-' || id::text)) = LOWER(TRIM($1))
-           OR LOWER(TRIM(code)) = LOWER(TRIM($1))
-         )
-       ORDER BY id DESC
-       LIMIT 1`,
-      [rawQuery]
-    );
-  }
+  const projectRow = await findActiveProjectByProjectId(rawQuery);
 
   if (!projectRow) {
     return NextResponse.json(

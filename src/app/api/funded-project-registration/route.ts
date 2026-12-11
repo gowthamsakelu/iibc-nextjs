@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { withTransaction } from '@/lib/db';
 import { DEFAULT_EVALUATION_CRITERIA } from '@/lib/config';
+import { sendFacultyAssignmentAlert, sendProjectMembersAlert } from '@/lib/mailer';
 import { generateProjectEpisodeCode } from '@/lib/services/projects';
 
 export const maxDuration = 60;
@@ -479,6 +480,35 @@ export async function POST(req: NextRequest) {
 
     return { projectId, regRef };
   });
+
+  void sendProjectMembersAlert(
+    result.projectId,
+    `AUM CRM — Funded Project Registered: ${title}`,
+    'Funded Project Registration Confirmed',
+    `<p>Your funded project <strong>${title}</strong> has been registered on <strong>AUM CRM (Powered By IIBC)</strong>.</p>
+     <p><strong>Project ID:</strong> <code>${result.regRef}</code><br/><strong>Funding Status:</strong> ${fundingStatus} (${formatInr(fundingAmount)})</p>`,
+    { includeStudents: true, includeFaculty: true, includeAdmins: true }
+  );
+  if (mentorName) {
+    void sendFacultyAssignmentAlert({
+      facultyNames: [mentorName],
+      projectId: result.projectId,
+      projectTitle: title,
+      projectRef: result.regRef,
+      roleLabel: 'Faculty Mentor',
+      assignedBy: leadName,
+    });
+  }
+  if (classTeacher) {
+    void sendFacultyAssignmentAlert({
+      facultyNames: [classTeacher],
+      projectId: result.projectId,
+      projectTitle: title,
+      projectRef: result.regRef,
+      roleLabel: 'Class Teacher',
+      assignedBy: leadName,
+    });
+  }
 
   return NextResponse.json(
     {
