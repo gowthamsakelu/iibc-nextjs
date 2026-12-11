@@ -33,7 +33,9 @@
             if (window.innerWidth < 1024) return; // Desktop only
             try { this.bindGlobalEvents(); } catch (e) { console.error('DesktopApp bindGlobalEvents error:', e); }
             try { this.initDesktopSelectDropdowns(); } catch (e) { console.error('DesktopApp select init error:', e); }
-            try { this.refreshMentorDropdowns(); } catch (e) { console.error('DesktopApp mentor refresh error:', e); }
+            setTimeout(() => {
+                try { this.refreshMentorDropdowns(); } catch (e) { console.error('DesktopApp mentor refresh error:', e); }
+            }, 500);
             // Default filter to New
             try { this.filterProjects(); } catch (e) { console.error('DesktopApp filterProjects error:', e); }
             // Initial load of first visible project into Right Panel
@@ -81,7 +83,9 @@
             const regUrlInput = document.getElementById('popupRegistrationUrlInput');
             if (regUrlInput) {
                 regUrlInput.value = window.location.origin + '/register';
-                try { this.loadCampaignSettings(); } catch (e) { console.error(e); }
+                setTimeout(() => {
+                    try { this.loadCampaignSettings(); } catch (e) { console.error(e); }
+                }, 600);
             }
 
             const urlParams = new URLSearchParams(window.location.search);
@@ -6630,10 +6634,26 @@
 
         async refreshMentorDropdowns(preferredAssignMentor = '') {
             try {
-                const res = await fetch('/api/mentors', { cache: 'no-store' });
-                const data = await res.json();
-                if (!data?.success || !Array.isArray(data.mentors)) return;
-                const mentors = data.mentors;
+                let mentors = [];
+                if (this._cachedMentors && Array.isArray(this._cachedMentors.list) && (Date.now() - this._cachedMentors.fetchedAt) < 120000) {
+                    mentors = this._cachedMentors.list;
+                } else {
+                    const res = await fetch('/api/mentors');
+                    const data = await res.json();
+                    if (!data?.success || !Array.isArray(data.mentors)) return;
+                    mentors = data.mentors;
+                    this._cachedMentors = { list: mentors, fetchedAt: Date.now() };
+                }
+
+                const appendMentorOpt = (sel, m) => {
+                    const opt = document.createElement('option');
+                    opt.value = m.name;
+                    opt.textContent = m.label || m.name;
+                    opt.setAttribute('data-name', m.name);
+                    opt.setAttribute('data-photo', m.photo_data || '');
+                    opt.setAttribute('data-sub', [m.designation, m.department || m.specialization].filter(Boolean).join(' • '));
+                    sel.appendChild(opt);
+                };
 
                 const assignSel = document.getElementById('desktopMentorSelect');
                 if (assignSel) {
@@ -6643,12 +6663,7 @@
                     placeholderOpt.value = '';
                     placeholderOpt.textContent = mentors.length === 0 ? 'No faculty registered yet' : 'Select a faculty mentor...';
                     assignSel.appendChild(placeholderOpt);
-                    mentors.forEach((m) => {
-                        const opt = document.createElement('option');
-                        opt.value = m.name;
-                        opt.textContent = m.label || m.name;
-                        assignSel.appendChild(opt);
-                    });
+                    mentors.forEach((m) => appendMentorOpt(assignSel, m));
                     if (desired) {
                         const matched = Array.from(assignSel.options).find(
                             (o) => o.value && (o.value.toLowerCase() === desired.toLowerCase() || o.value.toLowerCase().includes(desired.toLowerCase()))
@@ -6668,12 +6683,7 @@
                     noneOpt.value = '';
                     noneOpt.textContent = 'No Mentor Selected';
                     applySel.appendChild(noneOpt);
-                    mentors.forEach((m) => {
-                        const opt = document.createElement('option');
-                        opt.value = m.name;
-                        opt.textContent = m.label || m.name;
-                        applySel.appendChild(opt);
-                    });
+                    mentors.forEach((m) => appendMentorOpt(applySel, m));
                     if (currentVal && Array.from(applySel.options).some((o) => o.value === currentVal)) {
                         applySel.value = currentVal;
                     }
@@ -6688,12 +6698,7 @@
                     noneCt.value = '';
                     noneCt.textContent = 'No Class Teacher Selected';
                     ctSel.appendChild(noneCt);
-                    mentors.forEach((m) => {
-                        const opt = document.createElement('option');
-                        opt.value = m.name;
-                        opt.textContent = m.label || m.name;
-                        ctSel.appendChild(opt);
-                    });
+                    mentors.forEach((m) => appendMentorOpt(ctSel, m));
                     if (currentCt && Array.from(ctSel.options).some((o) => o.value === currentCt)) {
                         ctSel.value = currentCt;
                     }

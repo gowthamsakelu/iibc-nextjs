@@ -27,12 +27,6 @@ export interface AppShellProps {
   mobileContent: React.ReactNode;
 }
 
-const BASE_CLIENT_SCRIPTS = [
-  '/assets/js/desktop.js',
-  '/assets/js/bottom-sheet.js',
-  '/assets/js/app.js',
-];
-
 export default function AppShell({
   user,
   activePath,
@@ -56,38 +50,36 @@ export default function AppShell({
   useEffect(() => {
     let active = true;
 
+    const loadScript = (src: string) => {
+      const existing = document.querySelector(`script[data-iibc-src="${src}"]`);
+      if (existing) return Promise.resolve();
+      return new Promise<void>((resolve) => {
+        const script = document.createElement('script');
+        script.src = src;
+        script.async = false;
+        script.setAttribute('data-iibc-src', src);
+        script.onload = () => resolve();
+        script.onerror = () => resolve();
+        document.body.appendChild(script);
+      });
+    };
+
     async function ensureScriptsLoaded() {
       const win = window as unknown as {
-        __iibcScriptsPromise?: Promise<void>;
         __iibcDomReadyDispatched?: boolean;
         DesktopApp?: { init?: () => void };
         SheetManager?: { init?: () => void };
         initMobileAppDom?: () => void;
       };
 
-      const scriptsToLoad = isAdminForScripts
-        ? [...BASE_CLIENT_SCRIPTS, '/assets/js/admin-chat.js']
-        : BASE_CLIENT_SCRIPTS;
+      const isDesktop = window.innerWidth >= 1024;
+      const scriptsToLoad = [
+        isDesktop ? '/assets/js/desktop.js' : '/assets/js/app.js',
+        '/assets/js/bottom-sheet.js',
+        ...(isAdminForScripts ? ['/assets/js/admin-chat.js'] : []),
+      ];
 
-      if (!win.__iibcScriptsPromise) {
-        win.__iibcScriptsPromise = Promise.all(
-          scriptsToLoad.map((src) => {
-            const existing = document.querySelector(`script[data-iibc-src="${src}"]`);
-            if (existing) return Promise.resolve();
-            return new Promise<void>((resolve) => {
-              const script = document.createElement('script');
-              script.src = src;
-              script.async = false;
-              script.setAttribute('data-iibc-src', src);
-              script.onload = () => resolve();
-              script.onerror = () => resolve();
-              document.body.appendChild(script);
-            });
-          })
-        ).then(() => {});
-      }
-
-      await win.__iibcScriptsPromise;
+      await Promise.all(scriptsToLoad.map(loadScript));
       if (!active) return;
 
       if (!win.__iibcDomReadyDispatched && document.readyState !== 'loading') {
@@ -96,17 +88,37 @@ export default function AppShell({
       }
 
       win.SheetManager?.init?.();
-      win.initMobileAppDom?.();
-      if (typeof win.DesktopApp?.init === 'function') {
-        win.DesktopApp.init();
+      if (window.innerWidth >= 1024) {
+        win.DesktopApp?.init?.();
+      } else {
+        win.initMobileAppDom?.();
       }
     }
 
     ensureScriptsLoaded();
+
+    const onResize = () => {
+      const win = window as unknown as {
+        DesktopApp?: { init?: () => void };
+        initMobileAppDom?: () => void;
+      };
+      if (window.innerWidth >= 1024 && typeof win.DesktopApp?.init !== 'function') {
+        loadScript('/assets/js/desktop.js').then(() => {
+          if (active) win.DesktopApp?.init?.();
+        });
+      } else if (window.innerWidth < 1024 && typeof win.initMobileAppDom !== 'function') {
+        loadScript('/assets/js/app.js').then(() => {
+          if (active) win.initMobileAppDom?.();
+        });
+      }
+    };
+    window.addEventListener('resize', onResize);
+
     return () => {
       active = false;
+      window.removeEventListener('resize', onResize);
     };
-  }, [activePath]);
+  }, [activePath, isAdminForScripts]);
 
   const renderDesktopBody = () => {
     if (activePath.startsWith('/announcements')) {

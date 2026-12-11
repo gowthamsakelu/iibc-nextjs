@@ -175,6 +175,7 @@ ICONS.star = ICONS.award;
 ICONS.founder = ICONS.crown;
 
 function initMobileAppDom() {
+    if (window.innerWidth >= 1024) return;
     initSearchAndFilter();
     initPillsSwipeCarousel();
     initProjectCardClicks();
@@ -182,7 +183,9 @@ function initMobileAppDom() {
     initForms();
     if (!window.__iibcMentorsLoadedOnce) {
         window.__iibcMentorsLoadedOnce = true;
-        refreshMobileMentorDropdowns();
+        setTimeout(() => {
+            refreshMobileMentorDropdowns();
+        }, 500);
     }
 }
 window.initMobileAppDom = initMobileAppDom;
@@ -304,6 +307,9 @@ async function refreshMobileMentorDropdowns(preferredAssignMentor = null, prefer
                 const opt = document.createElement('option');
                 opt.value = m.name;
                 opt.textContent = m.label || m.name;
+                opt.setAttribute('data-name', m.name);
+                opt.setAttribute('data-photo', m.photo || '');
+                opt.setAttribute('data-sub', [m.designation, m.department || m.specialization].filter(Boolean).join(' • '));
                 applyClassTeacherSel.appendChild(opt);
             });
             if (prevCt) applyClassTeacherSel.value = prevCt;
