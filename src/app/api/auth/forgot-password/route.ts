@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { execute, queryOne } from '@/lib/db';
-import { sendMail } from '@/lib/mailer';
+import { buildIibcEmailHtml, sendMail } from '@/lib/mailer';
 
 let resetTableReady = false;
 async function ensureResetTable() {
@@ -58,27 +58,34 @@ export async function POST(req: NextRequest) {
       [user.id, token, expiresAt]
     );
 
+    const forwardedHost = req.headers.get('x-forwarded-host');
+    const forwardedProto = req.headers.get('x-forwarded-proto') || 'https';
+    const requestOrigin = forwardedHost
+      ? `${forwardedProto}://${forwardedHost}`
+      : req.nextUrl.origin;
+    const envUrl = (process.env.NEXT_PUBLIC_APP_URL || '').trim();
     const origin =
-      process.env.NEXT_PUBLIC_APP_URL ||
-      req.nextUrl.origin ||
-      'http://localhost:3000';
+      requestOrigin && !requestOrigin.includes('localhost')
+        ? requestOrigin
+        : envUrl && !envUrl.includes('localhost')
+        ? envUrl
+        : requestOrigin || envUrl || 'http://localhost:3000';
     const resetLink = `${origin.replace(/\/$/, '')}/reset-password?token=${token}`;
 
     const mailRes = await sendMail({
       to: user.email,
-      subject: 'Password Reset Request — Atharva University Mumbai (IIBC CRM)',
+      subject: 'Password Reset Request — IIBC Administration',
       text: `Hello ${user.name},\n\nClick the link below to reset your IIBC CRM password (valid for 1 hour):\n${resetLink}\n\nIf you did not request this, please ignore this email.`,
-      html: `
-        <div style="font-family: Arial, sans-serif; max-width: 520px; margin: 0 auto; padding: 24px; border: 1px solid #E2E8F0; border-radius: 12px; background: #FFFFFF;">
-          <h2 style="margin: 0 0 12px; color: #7A1C1C; font-size: 18px;">Atharva University Mumbai — IIBC CRM</h2>
-          <p style="color: #334155; font-size: 14px; line-height: 1.6;">Hello <strong>${user.name}</strong>,</p>
-          <p style="color: #334155; font-size: 14px; line-height: 1.6;">We received a request to reset your account password. Click the button below to set a new password (valid for 1 hour):</p>
-          <div style="margin: 22px 0;">
-            <a href="${resetLink}" style="display: inline-block; background: #7A1C1C; color: #FFFFFF; text-decoration: none; font-weight: 700; font-size: 14px; padding: 11px 22px; border-radius: 8px;">Reset Password</a>
-          </div>
-          <p style="color: #64748B; font-size: 12px; line-height: 1.5; word-break: break-all;">Or copy this link:<br />${resetLink}</p>
-        </div>
-      `,
+      html: buildIibcEmailHtml({
+        title: 'Password Reset Request',
+        greeting: `Hello <strong>${user.name}</strong>,`,
+        bodyHtml: `
+          <p>We received a request to reset your IIBC CRM account password. Click the button below to set a new password (valid for 1 hour):</p>
+          <p style="color: #64748B; font-size: 12px; line-height: 1.5; word-break: break-all; margin-top: 14px;">Or copy this link:<br />${resetLink}</p>
+        `,
+        ctaLabel: 'Reset Password',
+        ctaUrl: resetLink,
+      }),
     });
 
     if (!mailRes.sent) {
