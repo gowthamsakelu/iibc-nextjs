@@ -32,14 +32,17 @@ export async function GET(req: NextRequest) {
   const projectId = Number(projectRow.id);
   if (isFaculty(auth.user)) {
     const insertedAlloc = await queryOne<{ id: number }>(
-      `INSERT INTO mentor_allocations (project_id, faculty_id)
-       SELECT $1, $2
+      `INSERT INTO mentor_allocations (project_id, faculty_id, meeting_topic, scheduled_date, start_time, meeting_status)
+       SELECT $1, $2, 'Project Lookup Allocation', CURRENT_DATE, CURRENT_TIME, 'Scheduled'
        WHERE NOT EXISTS (
          SELECT 1 FROM mentor_allocations WHERE project_id = $1 AND faculty_id = $2
        )
        RETURNING id`,
       [projectId, auth.user.id]
-    ).catch(() => null);
+    ).catch((err) => {
+      console.error('mentor_allocations insert failed:', err);
+      return null;
+    });
     if (insertedAlloc && auth.user.email && auth.user.email.includes('@')) {
       sendMailSafe({
         to: auth.user.email,
