@@ -63,3 +63,29 @@ export async function GET(req: NextRequest) {
 
   return NextResponse.json({ success: true, ...detail });
 }
+
+export async function DELETE(req: NextRequest) {
+  const auth = await requireAuth();
+  if ('response' in auth) return auth.response;
+
+  if (!isFaculty(auth.user) && !isAdminOrSuperAdmin(auth.user)) {
+    return NextResponse.json({ success: false, error: 'Forbidden' }, { status: 403 });
+  }
+
+  const projectId = Number(req.nextUrl.searchParams.get('project_id') || 0);
+  if (projectId > 0) {
+    await execute(
+      `DELETE FROM mentor_allocations
+       WHERE project_id = $1 AND faculty_id = $2 AND meeting_topic = 'Project Lookup Allocation'`,
+      [projectId, auth.user.id]
+    ).catch(() => {});
+  } else {
+    await execute(
+      `DELETE FROM mentor_allocations
+       WHERE faculty_id = $1 AND meeting_topic = 'Project Lookup Allocation'`,
+      [auth.user.id]
+    ).catch(() => {});
+  }
+
+  return NextResponse.json({ success: true });
+}

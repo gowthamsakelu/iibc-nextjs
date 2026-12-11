@@ -633,10 +633,10 @@ export default function DetailSheet({ user }: DetailSheetProps) {
           {/* 3. EVALUATION TAB (Image Rubric Reference) */}
           <div id="tab-evaluation" className="tab-pane">
             {/* Evaluation Criteria Card */}
-            <div className="sheet-info-card">
-              <div className="sheet-card-header">
-                <div className="sheet-card-title">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <div className="sheet-info-card" style={{ padding: '8px 10px', marginBottom: '6px' }}>
+              <div className="sheet-card-header" style={{ marginBottom: '6px' }}>
+                <div className="sheet-card-title" style={{ fontSize: '12.5px' }}>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
                     <polyline points="14 2 14 8 20 8"></polyline>
                     <line x1="16" y1="13" x2="8" y2="13"></line>
@@ -644,7 +644,7 @@ export default function DetailSheet({ user }: DetailSheetProps) {
                   </svg>
                   <span>Evaluation Criteria</span>
                 </div>
-                <div id="evaluationTotalScore" className="eval-header-score-badge">
+                <div id="evaluationTotalScore" className="eval-header-score-badge" style={{ fontSize: '10.5px', padding: '2px 7px' }}>
                   Total: 0 / 50
                 </div>
               </div>
@@ -667,19 +667,19 @@ export default function DetailSheet({ user }: DetailSheetProps) {
               </div>
 
               {/* Request Fund Field */}
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', marginTop: '5px', padding: '5px 10px', background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: '8px' }}>
-                <span style={{ fontSize: '13px', fontWeight: 600, color: '#0F172A' }}>Request Fund</span>
-                <div style={{ position: 'relative', maxWidth: '140px' }}>
-                  <input type="text" id="evaluationFundingInput" className="form-input" placeholder="₹ 0" defaultValue="₹ 0" style={{ height: '30px', padding: '3px 10px', fontSize: '13px', fontWeight: 500, textAlign: 'right' }} onChange={(e) => callWin('saveFundingAmount', e.target.value)} />
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', marginTop: '5px', padding: '4px 8px', background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: '7px' }}>
+                <span style={{ fontSize: '12px', fontWeight: 600, color: '#0F172A' }}>Request Fund</span>
+                <div style={{ position: 'relative', maxWidth: '120px' }}>
+                  <input type="text" id="evaluationFundingInput" className="form-input" placeholder="₹ 0" defaultValue="₹ 0" style={{ height: '26px', padding: '2px 8px', fontSize: '12px', fontWeight: 500, textAlign: 'right' }} onChange={(e) => callWin('saveFundingAmount', e.target.value)} />
                 </div>
               </div>
             </div>
 
             {/* Project Note Card (Internal project notes & observations) */}
-            <div className="sheet-info-card" style={{ marginTop: '4px' }}>
-              <div className="sheet-card-header" style={{ marginBottom: '2px' }}>
-                <div className="sheet-card-title">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <div className="sheet-info-card" style={{ marginTop: '4px', padding: '8px 10px', marginBottom: '6px' }}>
+              <div className="sheet-card-header" style={{ marginBottom: '3px' }}>
+                <div className="sheet-card-title" style={{ fontSize: '12.5px' }}>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
                     <polyline points="14 2 14 8 20 8"></polyline>
                     <line x1="16" y1="13" x2="8" y2="13"></line>
@@ -694,7 +694,7 @@ export default function DetailSheet({ user }: DetailSheetProps) {
               </div>
               <div style={{ marginTop: '2px' }}>
                 <div className="textarea-voice-wrapper voice-note-ctrl" data-target="projectNoteInput">
-                  <textarea id="projectNoteInput" className="form-textarea evaluation-remarks-textarea" placeholder="Add internal project notes, background or incubation observations..." rows={2} onInput={(e) => callWin('saveProjectNoteDebounced', (e.target as HTMLTextAreaElement).value)} onChange={(e) => callWin('saveProjectNote', e.target.value)}></textarea>
+                  <textarea id="projectNoteInput" className="form-textarea evaluation-remarks-textarea" placeholder="Add internal project notes, background or incubation observations..." rows={1} style={{ minHeight: '42px', fontSize: '12px', padding: '6px 30px 6px 8px' }} onInput={(e) => callWin('saveProjectNoteDebounced', (e.target as HTMLTextAreaElement).value)} onChange={(e) => callWin('saveProjectNote', e.target.value)}></textarea>
                   <button type="button" className="btn-voice-mic btn-voice-mic-inline" title="Voice to text (dictate note)" aria-label="Voice to text">
                     <svg className="mic-icon-idle" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                       <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
@@ -709,10 +709,10 @@ export default function DetailSheet({ user }: DetailSheetProps) {
             </div>
 
             {/* Review Decision Card */}
-            <div className="sheet-info-card" style={{ marginTop: '4px', marginBottom: '12px' }}>
-              <div className="sheet-card-header" style={{ marginBottom: '3px' }}>
-                <div className="sheet-card-title">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <div className="sheet-info-card" style={{ marginTop: '4px', marginBottom: '10px', padding: '8px 10px' }}>
+              <div className="sheet-card-header" style={{ marginBottom: '4px' }}>
+                <div className="sheet-card-title" style={{ fontSize: '12.5px' }}>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
                     <rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect>
                   </svg>

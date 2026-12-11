@@ -511,6 +511,25 @@ export default function MobileProjects({
           >
             Find
           </button>
+          <button
+            type="button"
+            id="mobileFacultyProjectIdCancelBtn"
+            onClick={() => win.cancelMobileProjectIdLookup?.()}
+            style={{
+              display: 'none',
+              border: '1px solid #CBD5E1',
+              background: '#FFFFFF',
+              color: '#475569',
+              borderRadius: '7px',
+              padding: '5px 9px',
+              fontSize: '11.5px',
+              fontWeight: 700,
+              cursor: 'pointer',
+              flexShrink: 0,
+            }}
+          >
+            Cancel
+          </button>
         </form>
       )}
 

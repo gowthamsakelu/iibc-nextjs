@@ -201,6 +201,9 @@ async function lookupMobileProjectById(rawId) {
             return;
         }
         const pid = Number(data.project.id);
+        window._mobileLastLookupProjectId = pid;
+        const cancelBtn = document.getElementById('mobileFacultyProjectIdCancelBtn');
+        if (cancelBtn) cancelBtn.style.display = 'inline-flex';
         const existingCard = document.querySelector(`.project-card[data-id="${pid}"]`);
         if (existingCard && typeof openProjectDetails === 'function') {
             await openProjectDetails(pid);
@@ -214,11 +217,29 @@ async function lookupMobileProjectById(rawId) {
 }
 window.lookupMobileProjectById = lookupMobileProjectById;
 
+async function cancelMobileProjectIdLookup() {
+    const urlPid = new URLSearchParams(window.location.search).get('project_id');
+    const pid = Number(window._mobileLastLookupProjectId || urlPid || window.currentProject?.id || 0);
+    const inp = document.getElementById('mobileFacultyProjectIdInput');
+    if (inp) inp.value = '';
+    const cancelBtn = document.getElementById('mobileFacultyProjectIdCancelBtn');
+    if (cancelBtn) cancelBtn.style.display = 'none';
+    window._mobileLastLookupProjectId = null;
+    try {
+        await fetch(`/api/projects/lookup${pid > 0 ? `?project_id=${pid}` : ''}`, { method: 'DELETE' });
+    } catch (e) {}
+    window.location.href = '/projects';
+}
+window.cancelMobileProjectIdLookup = cancelMobileProjectIdLookup;
+
 document.addEventListener('DOMContentLoaded', () => {
     initMobileAppDom();
     if (window.innerWidth < 1024) {
         const requestedPid = new URLSearchParams(window.location.search).get('project_id');
         if (requestedPid && typeof openProjectDetails === 'function') {
+            window._mobileLastLookupProjectId = Number(requestedPid);
+            const cancelBtn = document.getElementById('mobileFacultyProjectIdCancelBtn');
+            if (cancelBtn) cancelBtn.style.display = 'inline-flex';
             setTimeout(() => openProjectDetails(Number(requestedPid)), 150);
         }
     }
@@ -1395,10 +1416,12 @@ async function applyMobileProjectDetail(data, initialTab) {
     window._mobileIsLookupOnlyView = isLookupOnly;
 
     const mobUpdatesTab = document.querySelector('#projectDetailSheet .sheet-tab-btn[data-tab="tab-updates"]');
+    const mobFundHandlingTab = document.querySelector('#projectDetailSheet .sheet-tab-btn[data-tab="tab-fund-handling"]');
     const mobFundTab = document.querySelector('#projectDetailSheet .sheet-tab-btn[data-tab="tab-funding"]');
     if (mobUpdatesTab) mobUpdatesTab.style.display = isLookupOnly ? 'none' : '';
+    if (mobFundHandlingTab) mobFundHandlingTab.style.display = isLookupOnly ? 'none' : '';
     if (mobFundTab) mobFundTab.style.display = isLookupOnly ? 'none' : '';
-    if (isLookupOnly && (initialTab === 'tab-updates' || initialTab === 'tab-funding')) {
+    if (isLookupOnly && (initialTab === 'tab-updates' || initialTab === 'tab-fund-handling' || initialTab === 'tab-funding')) {
         initialTab = 'tab-overview';
     }
     document.querySelectorAll('#projectDetailSheet #tab-overview .btn-card-action, #projectDetailSheet #tab-team .btn-primary-large').forEach((el) => {

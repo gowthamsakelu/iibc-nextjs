@@ -38,6 +38,11 @@
             }, 500);
             // Default filter to New (unless ?project_id= is requested)
             const requestedPid = new URLSearchParams(window.location.search).get('project_id');
+            if (requestedPid) {
+                this._lastLookupProjectId = Number(requestedPid);
+                const cancelBtn = document.getElementById('facultyProjectIdCancelBtn');
+                if (cancelBtn) cancelBtn.style.display = 'inline-flex';
+            }
             try { this.filterProjects(); } catch (e) { console.error('DesktopApp filterProjects error:', e); }
             let targetCard = requestedPid
                 ? document.querySelector(`.desktop-project-card[data-id="${requestedPid}"]`)
@@ -1047,6 +1052,9 @@
                 }
                 const proj = data.project;
                 const pid = Number(proj.id);
+                this._lastLookupProjectId = pid;
+                const cancelBtn = document.getElementById('facultyProjectIdCancelBtn');
+                if (cancelBtn) cancelBtn.style.display = 'inline-flex';
                 if (!this._projectDetailCache) this._projectDetailCache = new Map();
                 this._projectDetailCache.set(pid, { data, fetchedAt: Date.now() });
 
@@ -1113,6 +1121,20 @@
                 console.error('Project ID lookup failed:', err);
                 this.showToast('Unable to look up project right now.', 'error');
             }
+        },
+
+        async cancelProjectIdLookup() {
+            const urlPid = new URLSearchParams(window.location.search).get('project_id');
+            const pid = Number(this._lastLookupProjectId || urlPid || this.activeProjectId || 0);
+            const input = document.getElementById('facultyProjectIdSearchInput');
+            if (input) input.value = '';
+            const cancelBtn = document.getElementById('facultyProjectIdCancelBtn');
+            if (cancelBtn) cancelBtn.style.display = 'none';
+            this._lastLookupProjectId = null;
+            try {
+                await fetch(`/api/projects/lookup${pid > 0 ? `?project_id=${pid}` : ''}`, { method: 'DELETE' });
+            } catch (e) {}
+            window.location.href = '/projects';
         },
 
         renderStepper(currentStage) {
