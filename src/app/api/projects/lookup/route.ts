@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { isAdminOrSuperAdmin, isFaculty, requireAuth } from '@/lib/auth';
-import { queryOne } from '@/lib/db';
+import { execute, queryOne } from '@/lib/db';
 import { getProjectDetail } from '@/lib/services/projects';
 
 export async function GET(req: NextRequest) {
@@ -31,6 +31,7 @@ export async function GET(req: NextRequest) {
        WHERE is_archived = FALSE
          AND (
            LOWER(TRIM(COALESCE(registration_reference, ''))) = LOWER(TRIM($1))
+           OR REGEXP_REPLACE(COALESCE(registration_reference, ''), '[^0-9]', '', 'g') = $2
            OR COALESCE(registration_reference, '') LIKE '%' || $2
            OR id = $3
          )
@@ -62,7 +63,19 @@ export async function GET(req: NextRequest) {
     );
   }
 
-  const detail = await getProjectDetail(Number(projectRow.id), auth.user);
+  const projectId = Number(projectRow.id);
+  if (isFaculty(auth.user)) {
+    await execute(
+      `INSERT INTO mentor_allocations (project_id, faculty_id)
+       SELECT $1, $2
+       WHERE NOT EXISTS (
+         SELECT 1 FROM mentor_allocations WHERE project_id = $1 AND faculty_id = $2
+       )`,
+      [projectId, auth.user.id]
+    ).catch(() => {});
+  }
+
+  const detail = await getProjectDetail(projectId, auth.user);
   if (!detail) {
     return NextResponse.json({ success: false, error: 'Project not found' }, { status: 404 });
   }

@@ -80,6 +80,9 @@ export async function ensureDbReady(): Promise<void> {
       }
       const indexSqls = [
         'CREATE INDEX IF NOT EXISTS idx_projects_archived_stage_id ON projects(is_archived, stage, id DESC)',
+        'CREATE INDEX IF NOT EXISTS idx_projects_reg_ref ON projects(registration_reference)',
+        'CREATE INDEX IF NOT EXISTS idx_mentor_allocations_proj_fac ON mentor_allocations(project_id, faculty_id)',
+        `UPDATE projects SET registration_reference = LPAD(id::text, 6, '0') WHERE registration_reference IS NULL OR TRIM(registration_reference) = ''`,
         'CREATE INDEX IF NOT EXISTS idx_projects_lead_user_id ON projects(lead_user_id)',
         'CREATE INDEX IF NOT EXISTS idx_team_members_project_id ON team_members(project_id, is_lead DESC, id ASC)',
         'CREATE INDEX IF NOT EXISTS idx_team_members_email_lower ON team_members(LOWER(email))',

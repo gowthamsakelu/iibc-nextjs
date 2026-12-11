@@ -1754,81 +1754,6 @@ export default function DesktopProjects({
                         </strong>
                       </span>
                     </span>
-                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                      <span
-                        style={{
-                          fontSize: '11px',
-                          fontWeight: 700,
-                          color: '#64748B',
-                          textTransform: 'uppercase',
-                          letterSpacing: '0.03em',
-                        }}
-                      >
-                        Project ID
-                      </span>
-                      <span
-                        id="dtRegRefBadge"
-                        style={{
-                          fontFamily: 'monospace',
-                          fontSize: '11.5px',
-                          fontWeight: 800,
-                          color: '#0F172A',
-                          background: '#FFFFFF',
-                          border: '1px solid #E2E8F0',
-                          padding: '2px 8px',
-                          borderRadius: '6px',
-                          letterSpacing: '0.02em',
-                        }}
-                      >
-                        {(() => {
-                          const rawDept = String(firstProj.department || '').trim().replace(/\./g, '').toUpperCase();
-                          const deptCode = /^B\s*E(\b|\s|$)/.test(rawDept)
-                            ? 'BE'
-                            : /^B\s*TECH(\b|\s|$)/.test(rawDept)
-                              ? 'BT'
-                              : /^M\s*TECH(\b|\s|$)/.test(rawDept)
-                                ? 'MT'
-                                : (rawDept.split(/[\s\-_/]+/).filter(Boolean)[0] || 'IIBC').slice(0, 5);
-                          const rawRef = String(firstProj.registration_reference || '').trim();
-                          const m = rawRef.match(/(\d{4,})$/) || rawRef.match(/(\d+)/);
-                          const numPart = m ? m[1].padStart(6, '0') : String(firstProj.id || 0).padStart(6, '0');
-                          return `${deptCode} - ${numPart}`;
-                        })()}
-                      </span>
-                      <button
-                        type="button"
-                        id="dtRegCopyIibcIdBtn"
-                        title="Copy Project ID Number"
-                        onClick={() => {
-                          const val = document.getElementById('dtRegRefBadge')?.textContent?.trim() || '';
-                          const numMatch = val.match(/(\d+)$/);
-                          const copyVal = numMatch ? numMatch[1] : val;
-                          if (copyVal && navigator.clipboard) {
-                            navigator.clipboard.writeText(copyVal);
-                            (window as any).DesktopApp?.showToast?.(`Copied ${copyVal}`);
-                          }
-                        }}
-                        style={{
-                          width: '22px',
-                          height: '22px',
-                          padding: 0,
-                          borderRadius: '6px',
-                          border: '1px solid #E2E8F0',
-                          background: '#FFFFFF',
-                          color: '#7B1113',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          cursor: 'pointer',
-                          flexShrink: 0,
-                        }}
-                      >
-                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                          <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
-                          <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-                        </svg>
-                      </button>
-                    </div>
                   </div>
 
                   {/* Card 1: Project Information (components/ details-section-card + customer-info-grid) */}
@@ -1897,10 +1822,71 @@ export default function DesktopProjects({
                       </div>
 
                       <div className="info-cell">
-                        <span className="info-label">Team Size</span>
-                        <span className="info-value-bold" id="dtOvTeamSize">
-                          {Number(firstProj.team_size || 1)} Members
-                        </span>
+                        <span className="info-label">Project ID</span>
+                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', marginTop: '2px' }}>
+                          <span
+                            id="dtRegRefBadge"
+                            style={{
+                              fontFamily: 'monospace',
+                              fontSize: '12px',
+                              fontWeight: 800,
+                              color: '#0F172A',
+                              background: '#F8FAFC',
+                              border: '1px solid #E2E8F0',
+                              padding: '2px 8px',
+                              borderRadius: '6px',
+                              letterSpacing: '0.02em',
+                            }}
+                          >
+                            {(() => {
+                              const rawDept = String(firstProj.department || '').trim().replace(/\./g, '').toUpperCase();
+                              const deptCode = /^B\s*E(\b|\s|$)/.test(rawDept)
+                                ? 'BE'
+                                : /^B\s*TECH(\b|\s|$)/.test(rawDept)
+                                  ? 'BT'
+                                  : /^M\s*TECH(\b|\s|$)/.test(rawDept)
+                                    ? 'MT'
+                                    : (rawDept.split(/[\s\-_/]+/).filter(Boolean)[0] || 'IIBC').slice(0, 5);
+                              const rawRef = String(firstProj.registration_reference || '').trim();
+                              const m = rawRef.match(/(\d{4,})$/) || rawRef.match(/(\d+)/);
+                              const numPart = m ? m[1].padStart(6, '0') : String(firstProj.id || 0).padStart(6, '0');
+                              return `${deptCode} - ${numPart}`;
+                            })()}
+                          </span>
+                          <button
+                            type="button"
+                            id="dtRegCopyIibcIdBtn"
+                            title="Copy Project ID Number"
+                            onClick={() => {
+                              const val = document.getElementById('dtRegRefBadge')?.textContent?.trim() || '';
+                              const numMatch = val.match(/(\d+)$/);
+                              const copyVal = numMatch ? numMatch[1] : val;
+                              if (copyVal && navigator.clipboard) {
+                                navigator.clipboard.writeText(copyVal);
+                                (window as any).DesktopApp?.showToast?.(`Copied ${copyVal}`);
+                              }
+                            }}
+                            style={{
+                              width: '22px',
+                              height: '22px',
+                              padding: 0,
+                              borderRadius: '6px',
+                              border: '1px solid #E2E8F0',
+                              background: '#FFFFFF',
+                              color: '#7B1113',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              cursor: 'pointer',
+                              flexShrink: 0,
+                            }}
+                          >
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                              <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                            </svg>
+                          </button>
+                        </div>
                       </div>
 
                       <div
