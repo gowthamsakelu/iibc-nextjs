@@ -2591,6 +2591,10 @@ async function selectMarkChip(criterionId, markVal, maxMarks) {
         const data = await res.json();
         if (data.success) {
             mobileProjectDetailCache.delete(Number(currentProject.id));
+            if (Array.isArray(data.updates)) {
+                currentProjectUpdates = data.updates;
+                renderUpdatesTab(currentProjectUpdates);
+            }
             if (data.stage) {
                 currentProject.stage = data.stage;
                 renderProjectHeader(currentProject);
@@ -2775,6 +2779,10 @@ async function saveProjectNote(val) {
         const data = await res.json();
         if (data.success) {
             mobileProjectDetailCache.delete(Number(currentProject.id));
+            if (Array.isArray(data.updates)) {
+                currentProjectUpdates = data.updates;
+                renderUpdatesTab(currentProjectUpdates);
+            }
             if (data.stage) {
                 currentProject.stage = data.stage;
                 renderProjectHeader(currentProject);
@@ -2822,6 +2830,10 @@ async function saveReviewRemarks(val) {
         const data = await res.json();
         if (data.success) {
             mobileProjectDetailCache.delete(Number(currentProject.id));
+            if (Array.isArray(data.updates)) {
+                currentProjectUpdates = data.updates;
+                renderUpdatesTab(currentProjectUpdates);
+            }
             if (data.stage) {
                 currentProject.stage = data.stage;
                 renderProjectHeader(currentProject);
@@ -2950,6 +2962,10 @@ async function selectReviewDecision(decision) {
         const data = await res.json();
         if (data.success) {
             mobileProjectDetailCache.delete(Number(currentProject.id));
+            if (Array.isArray(data.updates)) {
+                currentProjectUpdates = data.updates;
+                renderUpdatesTab(currentProjectUpdates);
+            }
             if (data.stage) {
                 currentProject.stage = data.stage;
                 renderProjectHeader(currentProject);
@@ -6941,6 +6957,10 @@ async function setCampaignActiveStatus(targetActive) {
         const data = await res.json();
         if (data.success) {
             mobileProjectDetailCache.delete(Number(currentProject.id));
+            if (Array.isArray(data.updates)) {
+                currentProjectUpdates = data.updates;
+                renderUpdatesTab(currentProjectUpdates);
+            }
             if (data.stage) {
                 currentProject.stage = data.stage;
                 renderProjectHeader(currentProject);
@@ -7104,6 +7124,10 @@ async function handleAdminSubmissionStatus(submissionId, targetStatus) {
         const data = await res.json();
         if (data.success) {
             mobileProjectDetailCache.delete(Number(currentProject.id));
+            if (Array.isArray(data.updates)) {
+                currentProjectUpdates = data.updates;
+                renderUpdatesTab(currentProjectUpdates);
+            }
             if (data.stage) {
                 currentProject.stage = data.stage;
                 renderProjectHeader(currentProject);

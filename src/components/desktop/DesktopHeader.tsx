@@ -239,6 +239,70 @@ export default function DesktopHeader({
                 )}
               </nav>
 
+              {isFacultyUser && (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const input = document.getElementById('facultyProjectIdSearchInput') as HTMLInputElement | null;
+                    const val = input?.value?.trim() || '';
+                    if (val) {
+                      (window as any).DesktopApp?.lookupProjectById(val);
+                    }
+                  }}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    marginLeft: '10px',
+                    background: '#F8FAFC',
+                    border: '1px solid #E2E8F0',
+                    borderRadius: '10px',
+                    padding: '3px 6px 3px 10px',
+                    height: '34px',
+                  }}
+                >
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#64748B" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                    <circle cx="11" cy="11" r="8" />
+                    <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                  </svg>
+                  <input
+                    id="facultyProjectIdSearchInput"
+                    type="text"
+                    placeholder="Paste Project ID..."
+                    onPaste={(e) => {
+                      const pasted = e.clipboardData?.getData('text')?.trim();
+                      if (pasted) {
+                        setTimeout(() => (window as any).DesktopApp?.lookupProjectById(pasted), 20);
+                      }
+                    }}
+                    style={{
+                      border: 'none',
+                      background: 'transparent',
+                      outline: 'none',
+                      fontSize: '12.5px',
+                      color: '#0F172A',
+                      width: '150px',
+                      fontWeight: 500,
+                    }}
+                  />
+                  <button
+                    type="submit"
+                    style={{
+                      border: 'none',
+                      background: '#7B1113',
+                      color: '#FFFFFF',
+                      borderRadius: '7px',
+                      padding: '4px 10px',
+                      fontSize: '11.5px',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    Find
+                  </button>
+                </form>
+              )}
+
             </div>
 
             {/* Right Actions */}

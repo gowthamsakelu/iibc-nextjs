@@ -1026,6 +1026,74 @@
             this.renderStepper(stageStr);
         },
 
+        async lookupProjectById(rawId) {
+            const q = String(rawId || '').trim();
+            if (!q) return;
+            try {
+                const res = await fetch(`/api/projects/lookup?project_id=${encodeURIComponent(q)}`);
+                const data = await res.json();
+                if (!res.ok || !data?.success || !data?.project) {
+                    this.showToast(data?.error || `No project found for "${q}"`, 'error');
+                    return;
+                }
+                const proj = data.project;
+                const pid = Number(proj.id);
+                if (!this._projectDetailCache) this._projectDetailCache = new Map();
+                this._projectDetailCache.set(pid, { data, fetchedAt: Date.now() });
+
+                // Ensure card exists in the left Project Directory panel and highlight it
+                const listEl = document.getElementById('desktopProjectsList');
+                let card = document.querySelector(`.desktop-project-card[data-id="${pid}"]`);
+                if (!card && listEl) {
+                    const emptyState = listEl.querySelector('.empty-state-box');
+                    if (emptyState) emptyState.remove();
+                    const esc = (s) => this.escapeHtml(String(s || ''));
+                    const code = esc(proj.code || String(proj.title || 'PR').substring(0, 2).toUpperCase());
+                    const stageStr = esc(proj.stage || 'Applied');
+                    const cardHtml = `
+                        <div class="desktop-project-card active" data-id="${pid}" data-title="${esc(proj.title)}" data-tagline="${esc(proj.tagline)}" data-lead="${esc(proj.lead_name)}" data-category="${esc(proj.category)}" data-department="${esc(proj.department)}" data-stage="${stageStr}" data-mentor="${esc(proj.mentor_name || '')}" data-team-size="${Number(proj.team_size || 1)}" data-archived="0" onclick="DesktopApp.selectProjectCard(this, ${pid})" style="border-color: #7B1113; background: #FDF2F2;">
+                            <div class="desktop-card-left-col" style="display:flex;flex-direction:column;align-items:center;gap:6px;flex-shrink:0;">
+                                <div class="dt-card-avatar">${code}</div>
+                            </div>
+                            <div class="dt-card-body">
+                                <div class="dt-card-top-row">
+                                    <h4>${esc(proj.title)}</h4>
+                                    <span class="badge-pill badge-tour">${esc(proj.category || 'STARTUP')}</span>
+                                </div>
+                                <p class="dt-card-tagline">${esc(proj.tagline || '')}</p>
+                                <div class="dt-card-bottom-row">
+                                    <span class="dt-card-meta">${esc(proj.lead_name)} • Team of ${Number(proj.team_size || 1)}</span>
+                                    <span class="dt-card-stage">${stageStr}</span>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    listEl.insertAdjacentHTML('afterbegin', cardHtml);
+                    card = listEl.querySelector(`.desktop-project-card[data-id="${pid}"]`);
+                }
+
+                if (card) {
+                    document.querySelectorAll('.desktop-project-card').forEach(c => {
+                        c.style.borderColor = '#E2E8F0';
+                        c.style.background = '#FFFFFF';
+                        c.classList.remove('active');
+                    });
+                    card.style.display = 'flex';
+                    card.style.borderColor = '#7B1113';
+                    card.style.background = '#FDF2F2';
+                    card.classList.add('active');
+                    card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                }
+
+                this.activeProjectId = pid;
+                this._applyProjectDetails(data);
+                this.showToast(`Loaded project: ${proj.title}`);
+            } catch (err) {
+                console.error('Project ID lookup failed:', err);
+                this.showToast('Unable to look up project right now.', 'error');
+            }
+        },
+
         renderStepper(currentStage) {
             const stepperEl = document.getElementById('dtStageProgressStepper');
             if (!stepperEl) return;
@@ -1774,7 +1842,7 @@
                     evalContainer.innerHTML = `
                         <div class="details-section-card" style="margin-bottom: 12px; background: #F8FAFC;">
                             <div style="font-size: 13px; font-weight: 800; color: #0F172A; margin-bottom: 4px;">Faculty Evaluations Breakdown</div>
-                            <div style="font-size: 12px; color: #64748B;">No faculty evaluations submitted yet. Faculty can evaluate this project from Profile → Evaluation (Project ID: <strong>${project.id}</strong>).</div>
+                            <div style="font-size: 12px; color: #64748B;">Next-stage progression requires approval from 2 faculty members or the Project Friday In-charge.</div>
                         </div>
                     `;
                 } else {
@@ -1949,11 +2017,16 @@
             }
 
             try {
-                await fetch('/api/evaluation/update-mark', {
+                const res = await fetch('/api/evaluation/update-mark', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ criterion_id: criterionId, project_id: this.activeProjectId, marks_awarded: marks })
                 });
+                const data = await res.json().catch(() => ({}));
+                if (Array.isArray(data?.updates)) {
+                    this.activeUpdates = data.updates;
+                    this.renderUpdatesTab(this.activeUpdates);
+                }
                 this.showToast(`Saved ${marks}/${max} marks!`);
             } catch (err) { console.error(err); }
         },
@@ -2020,6 +2093,10 @@
                         if (stageSpan) stageSpan.textContent = data.stage;
                     }
                 }
+                if (Array.isArray(data?.updates)) {
+                    this.activeUpdates = data.updates;
+                    this.renderUpdatesTab(this.activeUpdates);
+                }
                 this.showToast(`Stage updated: ${decision}`);
             } catch (err) { console.error(err); }
         },
@@ -2028,11 +2105,16 @@
             if (!this.activeProjectId) return;
             const remarks = document.getElementById('dtReviewRemarkNoteInput')?.value?.trim() || '';
             try {
-                await fetch('/api/evaluation/remarks', {
+                const res = await fetch('/api/evaluation/remarks', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ project_id: this.activeProjectId, review_remarks: remarks })
                 });
+                const data = await res.json().catch(() => ({}));
+                if (Array.isArray(data?.updates)) {
+                    this.activeUpdates = data.updates;
+                    this.renderUpdatesTab(this.activeUpdates);
+                }
                 this.showToast('Evaluator remarks saved!');
             } catch (err) { console.error(err); }
         },

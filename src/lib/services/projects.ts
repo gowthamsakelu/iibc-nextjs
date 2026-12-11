@@ -821,11 +821,12 @@ export async function syncEvaluationTimeline(projectId: number, author = 'Evalua
     projectId,
   ]);
 
-  const decision = project.review_decision || 'Recommended for Approval';
+  const decision = project.review_decision || 'PF Presentation';
+  const decLower = decision.toLowerCase();
   const color =
-    decision === 'Recommended for Approval'
+    decLower.includes('pf presentation') || decLower.includes('approval') || decLower.includes('recommend')
       ? 'green'
-      : decision === 'Needs Revision'
+      : decLower.includes('re') || decLower.includes('revision')
       ? 'amber'
       : 'red';
 
@@ -861,8 +862,8 @@ export async function syncEvaluationTimeline(projectId: number, author = 'Evalua
 
   if (existingEvalUpdate) {
     await execute(
-      `UPDATE project_updates SET description = $1, color = $2, metadata = $3::jsonb, created_at_formatted = $4, created_at = CURRENT_TIMESTAMP WHERE id = $5`,
-      [desc, color, JSON.stringify(metadata), formattedTime, existingEvalUpdate.id]
+      `UPDATE project_updates SET description = $1, author = $2, color = $3, metadata = $4::jsonb, created_at_formatted = $5, created_at = CURRENT_TIMESTAMP WHERE id = $6`,
+      [desc, author, color, JSON.stringify(metadata), formattedTime, existingEvalUpdate.id]
     );
   } else {
     await execute(
