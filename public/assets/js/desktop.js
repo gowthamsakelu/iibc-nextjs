@@ -36,10 +36,20 @@
             setTimeout(() => {
                 try { this.refreshMentorDropdowns(); } catch (e) { console.error('DesktopApp mentor refresh error:', e); }
             }, 500);
-            // Default filter to New
+            // Default filter to New (unless ?project_id= is requested)
+            const urlParams = new URLSearchParams(window.location.search);
+            const requestedPid = urlParams.get('project_id');
             try { this.filterProjects(); } catch (e) { console.error('DesktopApp filterProjects error:', e); }
-            // Initial load of first visible project into Right Panel
-            const firstVisible = Array.from(document.querySelectorAll('.desktop-project-card')).find(c => c.style.display !== 'none');
+            let targetCard = requestedPid
+                ? document.querySelector(`.desktop-project-card[data-id="${requestedPid}"]`)
+                : null;
+            if (targetCard && targetCard.style.display === 'none') {
+                this.currentStage = 'All';
+                try { this.filterProjects(); } catch (e) {}
+            }
+            // Initial load of requested or first visible project into Right Panel
+            const firstVisible = (targetCard && targetCard.style.display !== 'none' ? targetCard : null)
+                || Array.from(document.querySelectorAll('.desktop-project-card')).find(c => c.style.display !== 'none');
             if (firstVisible) {
                 const pid = firstVisible.getAttribute('data-id');
                 if (pid) {
@@ -1041,8 +1051,16 @@
                 if (!this._projectDetailCache) this._projectDetailCache = new Map();
                 this._projectDetailCache.set(pid, { data, fetchedAt: Date.now() });
 
+                // If right panel DOM isn't mounted (e.g. 0 initial projects or on another page), navigate/reload with ?project_id=
+                if (!document.getElementById('dtSheetHeader') || !document.getElementById('desktopProjectsList')) {
+                    window.location.href = `/projects?project_id=${pid}`;
+                    return;
+                }
+
                 // Ensure card exists in the left Project Directory panel and highlight it
                 const listEl = document.getElementById('desktopProjectsList');
+                const emptySearch = document.getElementById('desktopProjectsEmptySearch');
+                if (emptySearch) emptySearch.style.display = 'none';
                 let card = document.querySelector(`.desktop-project-card[data-id="${pid}"]`);
                 if (!card && listEl) {
                     const emptyState = listEl.querySelector('.empty-state-box');
@@ -1069,10 +1087,14 @@
                         </div>
                     `;
                     listEl.insertAdjacentHTML('afterbegin', cardHtml);
-                    card = listEl.querySelector(`.desktop-project-card[data-id="${pid}"]`);
+                    card = document.querySelector(`.desktop-project-card[data-id="${pid}"]`);
                 }
 
                 if (card) {
+                    if (card.style.display === 'none') {
+                        this.currentStage = 'All';
+                        try { this.filterProjects(); } catch (e) {}
+                    }
                     document.querySelectorAll('.desktop-project-card').forEach(c => {
                         c.style.borderColor = '#E2E8F0';
                         c.style.background = '#FFFFFF';
