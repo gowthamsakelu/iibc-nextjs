@@ -1148,8 +1148,29 @@
             stepperEl.innerHTML = html;
         },
 
+        isLookupOnlyFaculty(project) {
+            const u = window.LOGGED_USER;
+            if (!u || !project) return false;
+            const role = String(u.role || '').trim().toLowerCase();
+            if (role !== 'faculty' && role !== 'mentor') return false;
+            const clean = (s) => String(s || '').trim().replace(/^(dr\.|prof\.|shri|mr\.|ms\.|mrs\.)\s*/i, '').trim().toLowerCase();
+            const rawU = String(u.name || '').trim().toLowerCase();
+            const cleanU = clean(u.name || '');
+            const matches = (field) => {
+                const rawF = String(field || '').trim().toLowerCase();
+                const cleanF = clean(field || '');
+                if (!rawF) return false;
+                if (rawU && (rawF === rawU || rawF.includes(rawU) || rawU.includes(rawF))) return true;
+                if (cleanU && cleanF && (cleanF === cleanU || cleanF.includes(cleanU))) return true;
+                return false;
+            };
+            return !matches(project.mentor_name) && !matches(project.class_teacher);
+        },
+
         _applyProjectDetails(data) {
             this.activeProjectData = data.project;
+            const isLookupOnly = Boolean(data?.is_lookup_only) || this.isLookupOnlyFaculty(this.activeProjectData);
+            this.isLookupOnlyView = isLookupOnly;
             if (typeof window !== 'undefined' && this.activeProjectData) {
                 window.dispatchEvent(new CustomEvent('iibc:active-project-changed', {
                     detail: { id: Number(this.activeProjectData.id), title: this.activeProjectData.title || '' }
@@ -1160,6 +1181,20 @@
             this.activeTeam = data.team || [];
             this.activeFacultyEvaluations = data.faculty_evaluations || [];
             this.activeMemberId = null;
+
+            const updatesBtn = document.querySelector('#dtTabsNav [data-dt-tab="updates"]');
+            const fundBtn = document.getElementById('dtTabBtnFundHandling');
+            if (updatesBtn) updatesBtn.style.display = isLookupOnly ? 'none' : '';
+            if (fundBtn) fundBtn.style.display = isLookupOnly ? 'none' : '';
+            if (isLookupOnly && (this.activeDetailTab === 'updates' || this.activeDetailTab === 'fund-handling')) {
+                this.switchDetailTab('overview');
+            }
+
+            document.querySelectorAll('#dtTab-overview .btn-edit-action, #dtTab-team .add-guest-pill-btn').forEach((el) => {
+                el.style.display = isLookupOnly ? 'none' : '';
+            });
+            const pptEditLbl = document.querySelector('#dtTab-overview label[for="dtUploadPitchDeckInput"]');
+            if (pptEditLbl) pptEditLbl.style.display = isLookupOnly ? 'none' : 'inline-flex';
 
             this.renderRightPanelHeader(this.activeProjectData);
             this.renderOverviewTab(this.activeProjectData, this.activeTeam);
@@ -1788,7 +1823,7 @@
                                 <p>${this.escapeHtml(m.role || 'Team Member')} • ${this.escapeHtml(m.department || 'Incubation')}${m.roll_number ? ` • ${this.escapeHtml(m.roll_number)}` : ''}</p>
                             </div>
                         </div>
-                        <div class="guest-right-actions">
+                        <div class="guest-right-actions" style="${this.isLookupOnlyView ? 'display:none;' : ''}">
                             <button type="button" class="circle-action-btn btn-more dt-btn-member-more" onclick="event.stopPropagation(); DesktopApp.openTeamMemberActionMenu('${safeId}', this, event)" title="Member Actions" aria-label="Member Actions">
                                 <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" stroke="none">
                                     <circle cx="5" cy="12" r="2"/>

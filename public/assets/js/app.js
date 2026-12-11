@@ -1373,6 +1373,41 @@ let mobileProjectDetailAbortCtrl = null;
 async function applyMobileProjectDetail(data, initialTab) {
     currentProject = data.project;
     window.currentProject = currentProject;
+    const isLookupOnly = (() => {
+        if (data?.is_lookup_only) return true;
+        const u = window.LOGGED_USER;
+        if (!u || !currentProject) return false;
+        const role = String(u.role || '').trim().toLowerCase();
+        if (role !== 'faculty' && role !== 'mentor') return false;
+        const clean = (s) => String(s || '').trim().replace(/^(dr\.|prof\.|shri|mr\.|ms\.|mrs\.)\s*/i, '').trim().toLowerCase();
+        const rawU = String(u.name || '').trim().toLowerCase();
+        const cleanU = clean(u.name || '');
+        const matches = (field) => {
+            const rawF = String(field || '').trim().toLowerCase();
+            const cleanF = clean(field || '');
+            if (!rawF) return false;
+            if (rawU && (rawF === rawU || rawF.includes(rawU) || rawU.includes(rawF))) return true;
+            if (cleanU && cleanF && (cleanF === cleanU || cleanF.includes(cleanU))) return true;
+            return false;
+        };
+        return !matches(currentProject.mentor_name) && !matches(currentProject.class_teacher);
+    })();
+    window._mobileIsLookupOnlyView = isLookupOnly;
+
+    const mobUpdatesTab = document.querySelector('#projectDetailSheet .sheet-tab-btn[data-tab="tab-updates"]');
+    const mobFundTab = document.querySelector('#projectDetailSheet .sheet-tab-btn[data-tab="tab-funding"]');
+    if (mobUpdatesTab) mobUpdatesTab.style.display = isLookupOnly ? 'none' : '';
+    if (mobFundTab) mobFundTab.style.display = isLookupOnly ? 'none' : '';
+    if (isLookupOnly && (initialTab === 'tab-updates' || initialTab === 'tab-funding')) {
+        initialTab = 'tab-overview';
+    }
+    document.querySelectorAll('#projectDetailSheet #tab-overview .btn-card-action, #projectDetailSheet #tab-team .btn-primary-large').forEach((el) => {
+        if (el.id === 'btnMobilePresentSlides') return;
+        el.style.display = isLookupOnly ? 'none' : '';
+    });
+    const mobPptEdit = document.querySelector('#projectDetailSheet [aria-label="Edit Project Presentation"]');
+    if (mobPptEdit) mobPptEdit.style.display = isLookupOnly ? 'none' : 'inline-flex';
+
     if (typeof window !== 'undefined' && currentProject) {
         window.dispatchEvent(new CustomEvent('iibc:active-project-changed', {
             detail: { id: Number(currentProject.id), title: currentProject.title || '' }
@@ -3670,7 +3705,7 @@ function renderTeamTab(team) {
                         <div class="team-role">${escapeHtml(m.role)} • ${escapeHtml(m.department || '')}</div>
                     </div>
                 </div>
-                <button type="button" class="btn-member-action" onclick="event.stopPropagation(); openTeamMemberActionMenu(${m.id}, this, event)" title="Member Options" aria-label="Member Options">•••</button>
+                ${window._mobileIsLookupOnlyView ? '' : `<button type="button" class="btn-member-action" onclick="event.stopPropagation(); openTeamMemberActionMenu(${m.id}, this, event)" title="Member Options" aria-label="Member Options">•••</button>`}
             </div>
         `;
     });

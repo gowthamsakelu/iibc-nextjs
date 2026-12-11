@@ -645,7 +645,37 @@ export async function getProjectDetail(id: number, viewer?: AuthUser | null) {
       })
     : updates;
 
-  return { project: projectWithFunding, criteria, updates: safeUpdates, team, faculty_evaluations: facultyEvaluations, funding_grants: fundingGrants };
+  let isLookupOnly = false;
+  if (viewer && isFaculty(viewer)) {
+    const rawUser = (viewer.name || '').trim().toLowerCase();
+    const cleanUser = cleanPersonName(viewer.name || '');
+    const rawMentor = String(projectWithFunding.mentor_name || '').trim().toLowerCase();
+    const cleanMentor = cleanPersonName(String(projectWithFunding.mentor_name || ''));
+    const rawTeacher = String(projectWithFunding.class_teacher || '').trim().toLowerCase();
+    const cleanTeacher = cleanPersonName(String(projectWithFunding.class_teacher || ''));
+
+    const matchesMentor = Boolean(
+      rawMentor &&
+        ((rawUser && (rawMentor === rawUser || rawMentor.includes(rawUser) || rawUser.includes(rawMentor))) ||
+          (cleanUser && cleanMentor && (cleanMentor === cleanUser || cleanMentor.includes(cleanUser))))
+    );
+    const matchesTeacher = Boolean(
+      rawTeacher &&
+        ((rawUser && (rawTeacher === rawUser || rawTeacher.includes(rawUser) || rawUser.includes(rawTeacher))) ||
+          (cleanUser && cleanTeacher && (cleanTeacher === cleanUser || cleanTeacher.includes(cleanUser))))
+    );
+    isLookupOnly = !matchesMentor && !matchesTeacher;
+  }
+
+  return {
+    project: projectWithFunding,
+    criteria,
+    updates: safeUpdates,
+    team,
+    faculty_evaluations: facultyEvaluations,
+    funding_grants: fundingGrants,
+    is_lookup_only: isLookupOnly,
+  };
 }
 
 export async function createProject(data: Record<string, unknown>, authorName = 'Admin', creator?: AuthUser | null) {
