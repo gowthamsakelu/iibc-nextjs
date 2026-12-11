@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { isAdminOrSuperAdmin, isFaculty, isStudent, requireAuth, type AuthUser } from '@/lib/auth';
 import { execute, query, queryOne } from '@/lib/db';
+import { buildIibcEmailHtml, sendMailSafe } from '@/lib/mailer';
 
 let announcementsSchemaReady = false;
 async function ensureAnnouncementsTable() {
@@ -299,6 +300,31 @@ export async function POST(req: NextRequest) {
         approvedAt,
       ]
     );
+
+    if (initialStatus === 'Approved') {
+      const roleClause =
+        targetGroup === 'students'
+          ? `AND LOWER(TRIM(COALESCE(role, ''))) = 'student'`
+          : targetGroup === 'faculty'
+          ? `AND LOWER(TRIM(COALESCE(role, ''))) IN ('faculty', 'mentor')`
+          : '';
+      query<{ email: string }>(
+        `SELECT DISTINCT LOWER(TRIM(email)) AS email FROM users WHERE COALESCE(status, 'Active') = 'Active' AND COALESCE(TRIM(email), '') <> '' ${roleClause} LIMIT 500`
+      )
+        .then((rows) => {
+          const emails = rows.map((r) => r.email).filter((e) => e && e.includes('@'));
+          if (emails.length === 0) return;
+          sendMailSafe({
+            bcc: emails,
+            subject: `${isImportant ? '[Important] ' : ''}IIBC Announcement: ${title}`,
+            html: buildIibcEmailHtml({
+              title,
+              bodyHtml: `<p>${message.replace(/\n/g, '<br/>')}</p>${deadline ? `<p style="color:#B91C1C;font-weight:700;">Deadline: ${deadline}</p>` : ''}`,
+            }),
+          });
+        })
+        .catch(() => {});
+    }
 
     return NextResponse.json({
       success: true,

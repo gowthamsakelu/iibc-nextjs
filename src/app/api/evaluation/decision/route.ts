@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { requireAuth } from '@/lib/auth';
 import { execute } from '@/lib/db';
 import { parseRequestBody } from '@/lib/request';
+import { sendProjectMembersAlert } from '@/lib/mailer';
 import { syncEvaluationTimeline } from '@/lib/services/projects';
 
 export async function POST(req: NextRequest) {
@@ -57,6 +58,14 @@ export async function POST(req: NextRequest) {
   }
 
   const updates = await syncEvaluationTimeline(projectId, auth.user.name);
+  void sendProjectMembersAlert(
+    projectId,
+    `IIBC Project Update: ${nextStage || decision}`,
+    `Project Stage Updated — ${nextStage || decision}`,
+    `<p>Your project status has been updated by <strong>${auth.user.name}</strong>.</p>
+     <p><strong>Decision / Stage:</strong> ${decision}${nextStage ? ` (${nextStage})` : ''}</p>
+     ${remarks ? `<p><strong>Evaluator Remarks:</strong> ${String(remarks)}</p>` : ''}`
+  );
   return NextResponse.json({
     success: true,
     decision,

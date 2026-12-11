@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAuth } from '@/lib/auth';
 import { parseRequestBody } from '@/lib/request';
+import { sendProjectMembersAlert } from '@/lib/mailer';
 import { updateProjectStage } from '@/lib/services/projects';
 
 export async function POST(
@@ -21,5 +22,11 @@ export async function POST(
   if (!res) {
     return NextResponse.json({ success: false, error: 'Project not found' }, { status: 404 });
   }
+  void sendProjectMembersAlert(
+    Number(id),
+    `IIBC Project Stage Updated: ${stage}`,
+    `Project Moved to ${stage}`,
+    `<p>Your project stage has been updated to <strong>${stage}</strong> by <strong>${author}</strong>.</p>`
+  );
   return NextResponse.json({ success: true, ...res });
 }
