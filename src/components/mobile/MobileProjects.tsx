@@ -53,6 +53,7 @@ export default function MobileProjects({
 }: MobileProjectsProps) {
   const roleLower = (user?.role || '').toLowerCase().trim();
   const isStudentUser = roleLower === 'student';
+  const isFacultyUser = roleLower === 'faculty' || roleLower === 'mentor';
   const isAdminUser =
     roleLower === 'super admin' ||
     roleLower === 'super administrator' ||
@@ -777,7 +778,7 @@ export default function MobileProjects({
                   <div className="row-avatar" aria-hidden="true">
                     {project.code || project.title.slice(0, 2)}
                   </div>
-                  {!isStudentUser && (
+                  {!isStudentUser && !isFacultyUser && (
                     <label
                       className="card-select-checkbox project-checkbox-wrapper"
                       onClick={(e) => e.stopPropagation()}

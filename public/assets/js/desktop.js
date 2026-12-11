@@ -3492,9 +3492,27 @@
                 this._cardShareProject(pid);
             } else if (action === 'copyProjectId') {
                 this._cardCopyProjectId(pid);
+            } else if (action === 'callLead') {
+                this._cardCallLead(pid);
+            } else if (action === 'openEvaluation') {
+                this._cardOpenEvaluation(pid);
             } else {
                 console.log('Action triggered for project', pid, action);
             }
+        },
+
+        async _cardCallLead(pid) {
+            const card = document.querySelector(`.desktop-project-card[data-id="${pid}"]`);
+            if (card) card.click();
+            await this.loadProjectDetails(pid);
+            this.callLead();
+        },
+
+        async _cardOpenEvaluation(pid) {
+            const card = document.querySelector(`.desktop-project-card[data-id="${pid}"]`);
+            if (card) card.click();
+            await this.loadProjectDetails(pid);
+            this.switchDetailTab('evaluation');
         },
 
         async _getCardProjectRecord(pid) {

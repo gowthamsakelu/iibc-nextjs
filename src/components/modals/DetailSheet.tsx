@@ -174,12 +174,14 @@ export default function DetailSheet({ user }: DetailSheetProps) {
                   </svg>
                   <span>Idea Overview</span>
                 </div>
+                {!isFacultyUser && (
                 <button type="button" className="btn-card-action" onClick={() => callWin('openEditOverviewSheet')}>
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path>
                   </svg>
                   <span>Edit</span>
                 </button>
+                )}
               </div>
 
               <p id="overviewDescription" className="overview-desc-text" style={{ fontSize: '12.5px', lineHeight: 1.45, margin: '0 0 8px 0' }}>
@@ -731,7 +733,7 @@ export default function DetailSheet({ user }: DetailSheetProps) {
                 }}
               >
                 {[
-                  'Approval For Project Friday Presentation',
+                  'PF Presentation',
                   'Re - Evaluation',
                   'Rejected',
                 ].map((opt) => (
@@ -743,13 +745,15 @@ export default function DetailSheet({ user }: DetailSheetProps) {
                     onClick={() => callWin('selectReviewDecision', opt)}
                     style={{
                       background: '#FFFFFF',
-                      textAlign: 'left',
-                      padding: '5px 6px',
-                      fontSize: '10px',
+                      textAlign: 'center',
+                      justifyContent: 'center',
+                      padding: '7px 4px',
+                      fontSize: '10.5px',
                       lineHeight: 1.2,
                       gap: '4px',
                       borderRadius: '8px',
-                      minHeight: '30px',
+                      minHeight: '34px',
+                      whiteSpace: 'nowrap',
                     }}
                   >
                     <span className="custom-radio" style={{ width: '11px', height: '11px', borderWidth: '1.5px' }}></span>
@@ -767,7 +771,6 @@ export default function DetailSheet({ user }: DetailSheetProps) {
                       <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
                     </svg>
                     <span style={{ fontSize: '13px', fontWeight: 600, color: '#0F172A' }}>Remark Note</span>
-                    <span id="selectedDecisionTag" className="selected-decision-tag" style={{ display: 'none' }}></span>
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                     <svg id="reviewRemarkChevron" className="review-remark-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#64748B" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">

@@ -2657,6 +2657,12 @@ let projectNoteDebounceTimer = null;
 let reviewRemarkDebounceTimer = null;
 
 const REVIEW_REMARK_TEMPLATES = {
+    'PF Presentation': [
+        "Meets all incubation criteria with strong market feasibility.",
+        "Approved for Project Friday Presentation.",
+        "Solid technical implementation, highly innovative and scalable.",
+        "Excellent team coordination and clear product roadmap."
+    ],
     'Approval For Project Friday Presentation': [
         "Meets all incubation criteria with strong market feasibility.",
         "Approved for Project Friday Presentation.",
@@ -2712,7 +2718,7 @@ function updateDecisionBadgeUI(decision) {
     tag.style.display = 'inline-block';
     tag.textContent = decision;
     tag.className = 'selected-decision-tag';
-    if (decision === 'Approval For Project Friday Presentation' || decision === 'Recommended for Approval') {
+    if (decision === 'PF Presentation' || decision === 'Approval For Project Friday Presentation' || decision === 'Recommended for Approval') {
         tag.classList.add('tag-approved');
     } else if (decision === 'Re - Evaluation' || decision === 'Needs Revision') {
         tag.classList.add('tag-revision');
@@ -4714,6 +4720,41 @@ async function actionMenuCopyProjectId() {
     if (typeof showToast === 'function') showToast(`Project ID copied: ${digits}`);
 }
 window.actionMenuCopyProjectId = actionMenuCopyProjectId;
+
+async function actionMenuCallLead() {
+    const pid = menuSelectedProjectId;
+    closeCardActionMenu();
+    if (!pid) return;
+    let data = mobileProjectDetailCache.get(Number(pid));
+    data = data && data.data ? data.data : data;
+    if (!data) {
+        try {
+            const res = await fetch(`/api/projects/${pid}`);
+            data = await res.json();
+            if (data?.success) {
+                mobileProjectDetailCache.set(Number(pid), { data, fetchedAt: Date.now() });
+            }
+        } catch {}
+    }
+    const team = data?.team || [];
+    const lead = team.find(m => m.is_lead || (m.role || '').toLowerCase().includes('lead')) || team[0];
+    const phone = lead?.phone || data?.project?.lead_phone || '';
+    if (phone) {
+        window.location.href = `tel:${String(phone).replace(/[^0-9+]/g, '')}`;
+    } else if (typeof showToast === 'function') {
+        showToast('Lead phone number not available');
+    }
+}
+window.actionMenuCallLead = actionMenuCallLead;
+
+function actionMenuOpenEvaluation() {
+    const pid = menuSelectedProjectId;
+    closeCardActionMenu();
+    if (pid) {
+        setTimeout(() => openProjectDetails(pid, 'tab-evaluation'), 100);
+    }
+}
+window.actionMenuOpenEvaluation = actionMenuOpenEvaluation;
 
 function actionMenuViewDetails() {
     const pid = menuSelectedProjectId;
