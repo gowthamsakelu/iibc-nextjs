@@ -259,8 +259,14 @@ if (typeof window !== 'undefined') {
  */
 function initCustomSelectArrows() {
     document.querySelectorAll('select.form-select, select').forEach(select => {
-        // Skip hidden selects, picker modals, or already wrapped elements
-        if (select.closest('#customPickerSheet') || select.style.display === 'none') return;
+        // Skip hidden selects, desktop-enhanced selects, picker modals, or already wrapped elements
+        if (
+            select.closest('#customPickerSheet') ||
+            select.closest('#desktop-view-slot') ||
+            select.classList.contains('dt-native-select-hidden') ||
+            select.dataset.dtEnhanced === 'true' ||
+            select.style.display === 'none'
+        ) return;
         if (select.parentElement && select.parentElement.classList.contains('select-with-arrow-wrapper')) return;
 
         const wrapper = document.createElement('div');

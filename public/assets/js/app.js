@@ -191,31 +191,38 @@ document.addEventListener('DOMContentLoaded', () => {
     initMobileAppDom();
 });
 
-async function refreshMobileMentorDropdowns(preferredAssignMentor = null, preferredEditMentor = null) {
+async function refreshMobileMentorDropdowns(preferredAssignMentor = null, preferredEditMentor = null, preferredEditClassTeacher = null) {
     try {
-        const [mentorRes, facultyRes] = await Promise.all([
-            fetch('/api/mentors', { cache: 'no-store' }),
-            fetch('/api/faculty-registration', { cache: 'no-store' }).catch(() => null),
-        ]);
-        const data = await mentorRes.json();
-        const facultyJson = facultyRes ? await facultyRes.json().catch(() => null) : null;
-        const facultyPhotoMap = new Map();
-        const facultyRows = Array.isArray(facultyJson?.data)
-            ? facultyJson.data
-            : (Array.isArray(facultyJson?.faculty) ? facultyJson.faculty : []);
-        if (facultyJson?.success && facultyRows.length > 0) {
-            mobileFacultyDirectoryList = facultyRows.filter(f => (f.status || 'Active') === 'Active');
-            facultyRows.forEach(f => {
-                if (f.full_name && f.photo_data) {
-                    facultyPhotoMap.set(String(f.full_name).trim().toLowerCase(), f.photo_data);
-                }
-            });
+        let mentors = [];
+        const cached = window._mobileMentorsCache;
+        if (cached && Array.isArray(cached.mentors) && (Date.now() - cached.fetchedAt) < 120000) {
+            mentors = cached.mentors;
+        } else {
+            const [mentorRes, facultyRes] = await Promise.all([
+                fetch('/api/mentors'),
+                fetch('/api/faculty-registration').catch(() => null),
+            ]);
+            const data = await mentorRes.json();
+            const facultyJson = facultyRes ? await facultyRes.json().catch(() => null) : null;
+            const facultyPhotoMap = new Map();
+            const facultyRows = Array.isArray(facultyJson?.data)
+                ? facultyJson.data
+                : (Array.isArray(facultyJson?.faculty) ? facultyJson.faculty : []);
+            if (facultyJson?.success && facultyRows.length > 0) {
+                mobileFacultyDirectoryList = facultyRows.filter(f => (f.status || 'Active') === 'Active');
+                facultyRows.forEach(f => {
+                    if (f.full_name && f.photo_data) {
+                        facultyPhotoMap.set(String(f.full_name).trim().toLowerCase(), f.photo_data);
+                    }
+                });
+            }
+            if (!data?.success || !Array.isArray(data.mentors)) return;
+            mentors = data.mentors.map(m => ({
+                ...m,
+                photo: m.avatar_img || facultyPhotoMap.get(String(m.name || '').trim().toLowerCase()) || null,
+            }));
+            window._mobileMentorsCache = { mentors, fetchedAt: Date.now() };
         }
-        if (!data?.success || !Array.isArray(data.mentors)) return;
-        const mentors = data.mentors.map(m => ({
-            ...m,
-            photo: m.avatar_img || facultyPhotoMap.get(String(m.name || '').trim().toLowerCase()) || null,
-        }));
 
         const assignSel = document.getElementById('assignMentorSelect');
         const photoListEl = document.getElementById('assignMentorPhotoList');
@@ -321,6 +328,29 @@ async function refreshMobileMentorDropdowns(preferredAssignMentor = null, prefer
                 );
                 if (matchedEdit) {
                     editMentorSel.value = matchedEdit.value;
+                }
+            }
+        }
+
+        const editClassTeacherSel = document.getElementById('editOverviewClassTeacher');
+        if (editClassTeacherSel) {
+            const desiredCt = preferredEditClassTeacher !== null ? preferredEditClassTeacher : (editClassTeacherSel.value || '');
+            editClassTeacherSel.innerHTML = '<option value="">-- No Class Teacher --</option>';
+            mentors.forEach((m) => {
+                const opt = document.createElement('option');
+                opt.value = m.name;
+                opt.textContent = m.label || m.name;
+                opt.setAttribute('data-name', m.name);
+                opt.setAttribute('data-photo', m.photo || '');
+                opt.setAttribute('data-sub', [m.designation, m.department || m.specialization].filter(Boolean).join(' • '));
+                editClassTeacherSel.appendChild(opt);
+            });
+            if (desiredCt) {
+                const matchedCt = Array.from(editClassTeacherSel.options).find(
+                    (o) => o.value && o.value.toLowerCase() === desiredCt.toLowerCase()
+                );
+                if (matchedCt) {
+                    editClassTeacherSel.value = matchedCt.value;
                 }
             }
         }
@@ -5234,6 +5264,17 @@ function openEditOverviewSheet() {
     const otherGroup = document.getElementById('editOverviewOtherCategoryGroup');
     const otherInput = document.getElementById('editOverviewOtherCategory');
     if (catSel) {
+        const existingCats = new Set(Array.from(catSel.options).map(o => o.value));
+        document.querySelectorAll('.project-card[data-category]').forEach((card) => {
+            const c = (card.getAttribute('data-category') || '').trim();
+            if (c && !existingCats.has(c)) {
+                existingCats.add(c);
+                const opt = document.createElement('option');
+                opt.value = c;
+                opt.textContent = c;
+                catSel.insertBefore(opt, catSel.querySelector('option[value="Other"]') || null);
+            }
+        });
         let isKnown = false;
         for (let i = 0; i < catSel.options.length; i++) {
             if (catSel.options[i].value === currentProject.category && catSel.options[i].value !== 'Other') {
@@ -5253,7 +5294,43 @@ function openEditOverviewSheet() {
         }
     }
 
-    document.getElementById('editOverviewDepartment').value = currentProject.department;
+    const deptSel = document.getElementById('editOverviewDepartment');
+    const applyDeptVal = (depts) => {
+        if (!deptSel) return;
+        const desiredDept = (currentProject.department || '').trim();
+        if (Array.isArray(depts) && depts.length > 0) {
+            deptSel.innerHTML = '';
+            depts.forEach((d) => {
+                const opt = document.createElement('option');
+                opt.value = d;
+                opt.textContent = d;
+                deptSel.appendChild(opt);
+            });
+        }
+        if (desiredDept && !Array.from(deptSel.options).some(o => o.value.toLowerCase() === desiredDept.toLowerCase())) {
+            const opt = document.createElement('option');
+            opt.value = desiredDept;
+            opt.textContent = desiredDept;
+            deptSel.appendChild(opt);
+        }
+        const matched = desiredDept ? Array.from(deptSel.options).find(o => o.value.toLowerCase() === desiredDept.toLowerCase()) : null;
+        if (matched) deptSel.value = matched.value;
+    };
+    const cachedDepts = window._mobileDeptsCache;
+    if (cachedDepts && Array.isArray(cachedDepts.departments) && (Date.now() - cachedDepts.fetchedAt) < 120000) {
+        applyDeptVal(cachedDepts.departments);
+    } else {
+        applyDeptVal([]);
+        fetch('/api/departments')
+            .then((r) => r.json())
+            .then((dJson) => {
+                if (dJson?.success && Array.isArray(dJson.departments)) {
+                    window._mobileDeptsCache = { departments: dJson.departments, fetchedAt: Date.now() };
+                    applyDeptVal(dJson.departments);
+                }
+            })
+            .catch(() => {});
+    }
 
     const mentorSel = document.getElementById('editOverviewMentor');
     if (mentorSel) {
@@ -5274,7 +5351,8 @@ function openEditOverviewSheet() {
     refreshMobileMentorDropdowns(
         null,
         currentProject.mentor_name ||
-        (currentProjectTeam?.find(m => (m.role || '').toLowerCase().includes('mentor'))?.name || '')
+        (currentProjectTeam?.find(m => (m.role || '').toLowerCase().includes('mentor'))?.name || ''),
+        currentProject.class_teacher || ''
     );
 }
 

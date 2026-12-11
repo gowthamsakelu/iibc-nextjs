@@ -54,14 +54,25 @@ export default function MobileAnnouncements() {
   };
 
   const loadAnnouncements = useCallback(async () => {
-    setLoading(true);
+    const win = window as unknown as {
+      __iibcAnnCache?: { list: MobileAnnouncementItem[]; fetchedAt: number };
+    };
+    const cached = win.__iibcAnnCache;
+    if (cached && Array.isArray(cached.list)) {
+      setAnnouncements(cached.list);
+      setLoading(false);
+      if (Date.now() - cached.fetchedAt < 30000) return;
+    } else {
+      setLoading(true);
+    }
     try {
-      const res = await fetch('/api/announcements', { cache: 'no-store' });
+      const res = await fetch('/api/announcements');
       const data = await res.json();
       if (data?.success) {
         const list = Array.isArray(data.announcements)
           ? (data.announcements as MobileAnnouncementItem[])
           : [];
+        win.__iibcAnnCache = { list, fetchedAt: Date.now() };
         setAnnouncements(list);
       }
     } catch {

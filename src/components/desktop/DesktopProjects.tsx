@@ -7422,17 +7422,18 @@ export default function DesktopProjects({
                 >
                   Class Teacher
                 </label>
-                <input
-                  type="text"
+                <select
                   id="dtEditClassTeacher"
-                  className="form-input"
-                  placeholder="e.g. Prof. Sunita Deshmukh"
+                  className="form-select"
+                  data-searchable="true"
                   style={{
                     fontSize: '12.5px',
                     height: '38px',
                     borderRadius: '8px',
                   }}
-                />
+                >
+                  <option value="">-- No Class Teacher --</option>
+                </select>
               </div>
               <div className="form-group" style={{ margin: 0 }}>
                 <label
@@ -7470,17 +7471,18 @@ export default function DesktopProjects({
                 >
                   Faculty Mentor
                 </label>
-                <input
-                  type="text"
+                <select
                   id="dtEditMentor"
-                  className="form-input"
-                  placeholder="e.g. Prof. Meera Iyer"
+                  className="form-select"
+                  data-searchable="true"
                   style={{
                     fontSize: '12.5px',
                     height: '38px',
                     borderRadius: '8px',
                   }}
-                />
+                >
+                  <option value="">-- No Mentor Assigned --</option>
+                </select>
               </div>
               <div className="form-group" style={{ margin: 0 }}>
                 <label
@@ -7489,17 +7491,26 @@ export default function DesktopProjects({
                 >
                   Category *
                 </label>
-                <input
-                  type="text"
+                <select
                   id="dtEditCategory"
-                  className="form-input"
-                  required
+                  className="form-select"
                   style={{
                     fontSize: '12.5px',
                     height: '38px',
                     borderRadius: '8px',
                   }}
-                />
+                >
+                  <option value="AI / Productivity">AI / Productivity</option>
+                  <option value="AI / Travel">AI / Travel</option>
+                  <option value="AI / Healthcare">AI / Healthcare</option>
+                  <option value="Campus Tech">Campus Tech</option>
+                  <option value="CleanTech / IoT">CleanTech / IoT</option>
+                  <option value="EdTech">EdTech</option>
+                  <option value="FinTech">FinTech</option>
+                  <option value="Software">Software</option>
+                  <option value="Hardware / Embedded">Hardware / Embedded</option>
+                  <option value="Other">Other</option>
+                </select>
               </div>
             </div>
             <div

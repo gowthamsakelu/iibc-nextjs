@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { requirePermission } from '@/lib/auth';
+import { invalidateSessionUserCache, requirePermission } from '@/lib/auth';
 import { deleteUserById, getUserCounts } from '@/lib/services/users';
 
 export async function POST(
@@ -14,6 +14,7 @@ export async function POST(
   if (!res.ok) {
     return NextResponse.json({ success: false, error: res.error }, { status: res.status });
   }
+  invalidateSessionUserCache(Number(id));
   const counts = await getUserCounts();
   return NextResponse.json({ success: true, message: 'User deleted successfully', counts });
 }

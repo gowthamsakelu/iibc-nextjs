@@ -27,11 +27,10 @@ export interface AppShellProps {
   mobileContent: React.ReactNode;
 }
 
-const CLIENT_SCRIPTS = [
+const BASE_CLIENT_SCRIPTS = [
   '/assets/js/desktop.js',
   '/assets/js/bottom-sheet.js',
   '/assets/js/app.js',
-  '/assets/js/admin-chat.js',
 ];
 
 export default function AppShell({
@@ -46,6 +45,14 @@ export default function AppShell({
   notifications = [],
   mobileContent,
 }: AppShellProps) {
+  const roleLower = (user?.role || '').toLowerCase().trim();
+  const isAdminForScripts =
+    roleLower === 'super admin' ||
+    roleLower === 'super administrator' ||
+    roleLower === 'admin' ||
+    roleLower === 'manager' ||
+    user?.emp_id === 'IIBC_SUPERADMIN';
+
   useEffect(() => {
     let active = true;
 
@@ -58,13 +65,16 @@ export default function AppShell({
         initMobileAppDom?: () => void;
       };
 
-      if (!win.__iibcScriptsPromise) {
-        win.__iibcScriptsPromise = (async () => {
-          for (const src of CLIENT_SCRIPTS) {
-            const existing = document.querySelector(`script[data-iibc-src="${src}"]`);
-            if (existing) continue;
+      const scriptsToLoad = isAdminForScripts
+        ? [...BASE_CLIENT_SCRIPTS, '/assets/js/admin-chat.js']
+        : BASE_CLIENT_SCRIPTS;
 
-            await new Promise<void>((resolve) => {
+      if (!win.__iibcScriptsPromise) {
+        win.__iibcScriptsPromise = Promise.all(
+          scriptsToLoad.map((src) => {
+            const existing = document.querySelector(`script[data-iibc-src="${src}"]`);
+            if (existing) return Promise.resolve();
+            return new Promise<void>((resolve) => {
               const script = document.createElement('script');
               script.src = src;
               script.async = false;
@@ -73,8 +83,8 @@ export default function AppShell({
               script.onerror = () => resolve();
               document.body.appendChild(script);
             });
-          }
-        })();
+          })
+        ).then(() => {});
       }
 
       await win.__iibcScriptsPromise;

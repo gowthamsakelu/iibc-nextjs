@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { requirePermission } from '@/lib/auth';
+import { invalidateSessionUserCache, requirePermission } from '@/lib/auth';
 import { parseRequestBody } from '@/lib/request';
 import { updateUserPermissions } from '@/lib/services/users';
 
@@ -15,6 +15,7 @@ async function handlePerms(req: NextRequest, id: string) {
   if (!user) {
     return NextResponse.json({ success: false, error: 'User not found' }, { status: 422 });
   }
+  invalidateSessionUserCache(Number(id));
   return NextResponse.json({
     success: true,
     message: 'Permissions updated successfully',

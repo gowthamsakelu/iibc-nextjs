@@ -137,6 +137,22 @@ export async function verifySessionToken(token: string): Promise<{ uid: number; 
   }
 }
 
+declare global {
+  var __sessionUserCache: Map<number, { user: AuthUser; expiresAt: number }> | undefined;
+}
+
+const SESSION_CACHE_TTL_MS = 15000;
+
+export function invalidateSessionUserCache(userId?: number): void {
+  const cache = globalThis.__sessionUserCache;
+  if (!cache) return;
+  if (typeof userId === 'number') {
+    cache.delete(userId);
+  } else {
+    cache.clear();
+  }
+}
+
 export async function getSessionUser(): Promise<AuthUser | null> {
   const cookieStore = await cookies();
   const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
@@ -144,6 +160,14 @@ export async function getSessionUser(): Promise<AuthUser | null> {
 
   const decoded = await verifySessionToken(token);
   if (!decoded) return null;
+
+  if (!globalThis.__sessionUserCache) {
+    globalThis.__sessionUserCache = new Map();
+  }
+  const cached = globalThis.__sessionUserCache.get(decoded.uid);
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached.user;
+  }
 
   const row = await queryOne<DbUserRow>(
     `SELECT id, user_id, emp_id, name, email, role, designation, department, status,
@@ -153,10 +177,11 @@ export async function getSessionUser(): Promise<AuthUser | null> {
   );
 
   if (!row || (row.status || '').toLowerCase() !== 'active') {
+    globalThis.__sessionUserCache.delete(decoded.uid);
     return null;
   }
 
-  return {
+  const authUser: AuthUser = {
     id: row.id,
     user_id: row.user_id || row.emp_id,
     emp_id: row.emp_id,
@@ -171,6 +196,13 @@ export async function getSessionUser(): Promise<AuthUser | null> {
     permissions: parsePermissions(row.permissions, row.role),
     logged_in_at: new Date().toISOString(),
   };
+
+  globalThis.__sessionUserCache.set(decoded.uid, {
+    user: authUser,
+    expiresAt: Date.now() + SESSION_CACHE_TTL_MS,
+  });
+
+  return authUser;
 }
 
 export async function requireAuth(): Promise<{ user: AuthUser } | { response: NextResponse }> {

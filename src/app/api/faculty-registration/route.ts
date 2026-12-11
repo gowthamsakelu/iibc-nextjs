@@ -14,11 +14,14 @@ export async function GET() {
        ORDER BY id DESC`
     );
 
-    return NextResponse.json({
-      success: true,
-      total: faculty.length,
-      data: faculty,
-    });
+    return NextResponse.json(
+      {
+        success: true,
+        total: faculty.length,
+        data: faculty,
+      },
+      { headers: { 'Cache-Control': 'private, max-age=120, stale-while-revalidate=300' } }
+    );
   } catch (err: any) {
     console.error('Fetch faculty error:', err);
     return NextResponse.json(

@@ -32,7 +32,9 @@ export default function EditOverviewSheet({ isStudentUser = false }: { isStudent
 
         <div className="form-group">
           <label className="form-label" htmlFor="editOverviewClassTeacher">Class Teacher</label>
-          <input type="text" id="editOverviewClassTeacher" name="class_teacher" className="form-input" placeholder="e.g. Prof. Sunita Deshmukh" />
+          <select id="editOverviewClassTeacher" name="class_teacher" className="form-select">
+            <option value="">-- No Class Teacher --</option>
+          </select>
         </div>
 
         <div className="form-group">

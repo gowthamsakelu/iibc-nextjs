@@ -321,11 +321,14 @@
             }
         },
 
-        async loadFacultyDirectoryData() {
+        async loadFacultyDirectoryData(force = false) {
+            if (!force && Array.isArray(this.facultyDirectoryList) && this.facultyDirectoryList.length > 0) {
+                return this.facultyDirectoryList;
+            }
             try {
                 const [mentorRes, facRes] = await Promise.all([
-                    fetch('/api/mentors', { cache: 'no-store' }).then((r) => r.json()).catch(() => null),
-                    fetch('/api/faculty-registration', { cache: 'no-store' }).then((r) => r.json()).catch(() => null),
+                    fetch('/api/mentors').then((r) => r.json()).catch(() => null),
+                    fetch('/api/faculty-registration').then((r) => r.json()).catch(() => null),
                 ]);
 
                 const allowedMentors = Array.isArray(mentorRes?.mentors) ? mentorRes.mentors : [];
@@ -2345,28 +2348,129 @@
             this.showToast(`Calling ${p.lead_name || 'Project Lead'} (${phone})...`, 'info');
         },
 
+        async _populateEditOverviewDropdowns(p) {
+            const ctSel = document.getElementById('dtEditClassTeacher');
+            const mentorSel = document.getElementById('dtEditMentor');
+            const deptSel = document.getElementById('dtEditDepartment');
+            const catSel = document.getElementById('dtEditCategory');
+
+            if (catSel) {
+                const catVal = (p.category || '').trim();
+                const existingCats = new Set(Array.from(catSel.options).map(o => o.value));
+                document.querySelectorAll('.desktop-project-card[data-category]').forEach((card) => {
+                    const c = (card.getAttribute('data-category') || '').trim();
+                    if (c && !existingCats.has(c)) {
+                        existingCats.add(c);
+                        const opt = document.createElement('option');
+                        opt.value = c;
+                        opt.textContent = c;
+                        catSel.insertBefore(opt, catSel.querySelector('option[value="Other"]') || null);
+                    }
+                });
+                if (catVal && !existingCats.has(catVal)) {
+                    const opt = document.createElement('option');
+                    opt.value = catVal;
+                    opt.textContent = catVal;
+                    catSel.insertBefore(opt, catSel.querySelector('option[value="Other"]') || null);
+                }
+                if (catVal) catSel.value = catVal;
+                this.syncDesktopSelectLabel?.(catSel);
+            }
+
+            const populateFacultySelect = (sel, emptyLabel, targetVal) => {
+                if (!sel) return;
+                const list = Array.isArray(this.facultyDirectoryList) ? this.facultyDirectoryList : [];
+                sel.innerHTML = `<option value="">${emptyLabel}</option>`;
+                list.forEach((f) => {
+                    const name = String(f.full_name || '').trim();
+                    if (!name) return;
+                    const opt = document.createElement('option');
+                    opt.value = name;
+                    const sub = [f.designation, f.department].filter(Boolean).join(' • ');
+                    opt.textContent = sub ? `${name} • ${sub}` : name;
+                    opt.setAttribute('data-name', name);
+                    opt.setAttribute('data-photo', f.photo_data || '');
+                    opt.setAttribute('data-sub', sub);
+                    sel.appendChild(opt);
+                });
+                const desired = (targetVal || '').trim();
+                if (desired) {
+                    const matched = Array.from(sel.options).find(o => o.value && o.value.toLowerCase() === desired.toLowerCase());
+                    if (matched) {
+                        sel.value = matched.value;
+                    } else {
+                        const opt = document.createElement('option');
+                        opt.value = desired;
+                        opt.textContent = desired;
+                        sel.appendChild(opt);
+                        sel.value = desired;
+                    }
+                }
+                this.syncDesktopSelectLabel?.(sel);
+            };
+
+            const populateDeptSelect = (depts) => {
+                if (!deptSel) return;
+                const desired = (p.department || '').trim();
+                if (Array.isArray(depts) && depts.length > 0) {
+                    deptSel.innerHTML = '';
+                    depts.forEach((d) => {
+                        const opt = document.createElement('option');
+                        opt.value = d;
+                        opt.textContent = d;
+                        deptSel.appendChild(opt);
+                    });
+                }
+                if (desired && !Array.from(deptSel.options).some(o => o.value.toLowerCase() === desired.toLowerCase())) {
+                    const opt = document.createElement('option');
+                    opt.value = desired;
+                    opt.textContent = desired;
+                    deptSel.appendChild(opt);
+                }
+                const matched = desired ? Array.from(deptSel.options).find(o => o.value.toLowerCase() === desired.toLowerCase()) : null;
+                if (matched) deptSel.value = matched.value;
+                this.syncDesktopSelectLabel?.(deptSel);
+            };
+
+            populateFacultySelect(ctSel, '-- No Class Teacher --', p.class_teacher);
+            populateFacultySelect(mentorSel, '-- No Mentor Assigned --', p.mentor_name);
+            if (Array.isArray(this._cachedDepartments) && this._cachedDepartments.length > 0) {
+                populateDeptSelect(this._cachedDepartments);
+            } else {
+                populateDeptSelect([]);
+            }
+
+            const tasks = [];
+            if (!Array.isArray(this.facultyDirectoryList) || this.facultyDirectoryList.length === 0) {
+                tasks.push(
+                    this.loadFacultyDirectoryData().then(() => {
+                        populateFacultySelect(ctSel, '-- No Class Teacher --', p.class_teacher);
+                        populateFacultySelect(mentorSel, '-- No Mentor Assigned --', p.mentor_name);
+                    })
+                );
+            }
+            if (!Array.isArray(this._cachedDepartments) || this._cachedDepartments.length === 0) {
+                tasks.push(
+                    fetch('/api/departments')
+                        .then((r) => r.json())
+                        .then((dJson) => {
+                            if (dJson?.success && Array.isArray(dJson.departments)) {
+                                this._cachedDepartments = dJson.departments;
+                                populateDeptSelect(this._cachedDepartments);
+                            }
+                        })
+                        .catch(() => {})
+                );
+            }
+            if (tasks.length > 0) Promise.all(tasks);
+        },
+
         openEditOverviewModal() {
             const p = this.activeProjectData;
             if (!p) return;
             document.getElementById('dtEditTitle').value = p.title || '';
             document.getElementById('dtEditTagline').value = p.tagline || '';
-            const ctInput = document.getElementById('dtEditClassTeacher');
-            if (ctInput) ctInput.value = p.class_teacher || '';
             document.getElementById('dtEditLead').value = p.lead_name || '';
-            document.getElementById('dtEditMentor').value = p.mentor_name || '';
-            document.getElementById('dtEditCategory').value = p.category || '';
-
-            const deptSelect = document.getElementById('dtEditDepartment');
-            if (deptSelect) {
-                const deptVal = p.department || 'BE';
-                if (!Array.from(deptSelect.options).some(o => o.value === deptVal)) {
-                    const opt = document.createElement('option');
-                    opt.value = deptVal;
-                    opt.textContent = deptVal;
-                    deptSelect.appendChild(opt);
-                }
-                deptSelect.value = deptVal;
-            }
 
             const stageSelect = document.getElementById('dtEditStage');
             if (stageSelect) {
@@ -2377,6 +2481,7 @@
             document.getElementById('dtEditGithub').value = p.github_url || '';
             document.getElementById('dtEditDemo').value = p.demo_url || '';
             document.getElementById('dtEditDesc').value = p.description || '';
+            this._populateEditOverviewDropdowns(p);
             const ov = document.getElementById('desktopEditOverviewModalOverlay');
             if (ov) { ov.style.display = 'flex'; setTimeout(() => ov.classList.add('open'), 10); }
         },
@@ -6350,7 +6455,9 @@
                 const isMentorSelect =
                     selectEl.id === 'desktopMentorSelect' ||
                     selectEl.id === 'popupApplyMentor' ||
-                    selectEl.id === 'popupApplyClassTeacher';
+                    selectEl.id === 'popupApplyClassTeacher' ||
+                    selectEl.id === 'dtEditMentor' ||
+                    selectEl.id === 'dtEditClassTeacher';
                 const facList = Array.isArray(this.facultyDirectoryList) ? this.facultyDirectoryList : [];
 
                 Array.from(selectEl.options).forEach((opt) => {

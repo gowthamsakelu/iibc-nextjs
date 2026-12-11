@@ -114,12 +114,24 @@ export default function DesktopAnnouncements({
   };
 
   const loadAnnouncements = useCallback(async () => {
-    setLoading(true);
+    const win = window as unknown as {
+      __iibcDesktopAnnCache?: { list: AnnouncementItem[]; fetchedAt: number };
+    };
+    const cached = win.__iibcDesktopAnnCache;
+    if (cached && Array.isArray(cached.list)) {
+      setAnnouncements(cached.list);
+      setSelectedId((prev) => (prev && cached.list.some((a) => a.id === prev) ? prev : cached.list[0]?.id ?? null));
+      setLoading(false);
+      if (Date.now() - cached.fetchedAt < 30000) return;
+    } else {
+      setLoading(true);
+    }
     try {
-      const res = await fetch('/api/announcements', { cache: 'no-store' });
+      const res = await fetch('/api/announcements');
       const data = await res.json();
       if (data?.success) {
         const list = Array.isArray(data.announcements) ? (data.announcements as AnnouncementItem[]) : [];
+        win.__iibcDesktopAnnCache = { list, fetchedAt: Date.now() };
         setAnnouncements(list);
         setSelectedId((prev) => (prev && list.some((a) => a.id === prev) ? prev : list[0]?.id ?? null));
       }
