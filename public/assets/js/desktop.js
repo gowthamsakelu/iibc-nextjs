@@ -37,8 +37,7 @@
                 try { this.refreshMentorDropdowns(); } catch (e) { console.error('DesktopApp mentor refresh error:', e); }
             }, 500);
             // Default filter to New (unless ?project_id= is requested)
-            const urlParams = new URLSearchParams(window.location.search);
-            const requestedPid = urlParams.get('project_id');
+            const requestedPid = new URLSearchParams(window.location.search).get('project_id');
             try { this.filterProjects(); } catch (e) { console.error('DesktopApp filterProjects error:', e); }
             let targetCard = requestedPid
                 ? document.querySelector(`.desktop-project-card[data-id="${requestedPid}"]`)
