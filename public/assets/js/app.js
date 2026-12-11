@@ -2310,20 +2310,17 @@ window.deleteProjectAsset = deleteProjectAsset;
  * Render Stage Progress Stepper (Minimalist Node Design matching Reference Image 2)
  */
 function renderStepper(currentStage, targetId = 'stageProgressStepper') {
-    const steps = ['Applied', 'Review', 'Presentation', 'Approval', 'Incubation'];
+    const steps = ['Applied', 'PF Presentation', 'PFC (Preview)', 'Chancellor Sir', 'PreIncubation', 'Incubation'];
     const stageMap = {
-        'applied': 0,
-        'in review': 1,
-        'review': 1,
-        'presentation': 2,
-        'present': 2,
-        'approved': 3,
-        'approval': 3,
-        'development': 3,
-        'incubation': 4
+        'applied': 0, 'new': 0,
+        'pf presentation': 1, 'project friday presentation': 1, 'in review': 1, 'review': 1, 're-evaluation': 1,
+        'pfc (preview)': 2, 'pfc': 2, 'presentation': 2, 'present': 2,
+        'chancellor sir': 3, 'approved': 3, 'approval': 3,
+        'preincubation': 4, 'pre-incubation': 4, 'development': 4,
+        'incubation': 5
     };
     const normalized = (currentStage || '').toLowerCase().trim();
-    const currentIdx = stageMap[normalized] !== undefined ? stageMap[normalized] : 2;
+    const currentIdx = stageMap[normalized] !== undefined ? stageMap[normalized] : 0;
 
     const stepperEl = document.getElementById(targetId);
     if (!stepperEl) return;

@@ -1030,13 +1030,14 @@
             const stepperEl = document.getElementById('dtStageProgressStepper');
             if (!stepperEl) return;
 
-            const steps = ['Applied', 'Review', 'Presentation', 'Approval', 'Incubation'];
+            const steps = ['Applied', 'PF Presentation', 'PFC (Preview)', 'Chancellor Sir', 'PreIncubation', 'Incubation'];
             const stageMap = {
                 'applied': 0, 'new': 0,
-                'in review': 1, 'review': 1,
-                'presentation': 2, 'present': 2,
-                'approved': 3, 'approval': 3, 'development': 3,
-                'incubation': 4
+                'pf presentation': 1, 'project friday presentation': 1, 'in review': 1, 'review': 1, 're-evaluation': 1,
+                'pfc (preview)': 2, 'pfc': 2, 'presentation': 2, 'present': 2,
+                'chancellor sir': 3, 'approved': 3, 'approval': 3,
+                'preincubation': 4, 'pre-incubation': 4, 'development': 4,
+                'incubation': 5
             };
             const normalized = (currentStage || '').toLowerCase().trim();
             const currentIdx = stageMap[normalized] !== undefined ? stageMap[normalized] : 0;
