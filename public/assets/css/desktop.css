@@ -6166,20 +6166,22 @@
 
   .desktop-projects-right-panel .desktop-stepper-wrap {
     flex: 1 1 0% !important;
-    min-width: 320px !important;
+    min-width: 420px !important;
     max-width: none !important;
-    padding: 3px 20px !important;
+    padding: 3px 12px !important;
     margin: 0 !important;
     border-top: none !important;
     position: relative;
     display: flex !important;
     align-items: flex-start !important;
     justify-content: space-between !important;
+    gap: 4px !important;
   }
 
   .desktop-projects-right-panel .desktop-stepper-wrap .stepper-step {
-    flex: 1 1 0% !important;
-    min-width: 0 !important;
+    flex: 1 0 auto !important;
+    min-width: max-content !important;
+    padding: 0 4px !important;
   }
 
   .desktop-projects-right-panel .desktop-stepper-wrap .stepper-line {
@@ -6220,9 +6222,12 @@
   }
 
   .desktop-projects-right-panel .desktop-stepper-wrap .stepper-label {
-    font-size: 11.5px;
+    font-size: 10.5px;
     font-weight: 600;
     margin-top: 6px;
+    white-space: nowrap !important;
+    word-break: normal !important;
+    max-width: none !important;
   }
 
   .desktop-projects-right-panel .desktop-stepper-wrap .stepper-step.completed .stepper-label {

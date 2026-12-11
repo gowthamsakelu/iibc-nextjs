@@ -2690,18 +2690,25 @@ body.selection-active .btn-card-menu,
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
-    gap: 2px;
-    padding: 4px 0 2px 0;
+    gap: 8px;
+    padding: 4px 2px 2px 2px;
     margin-top: 8px;
     margin-bottom: 2px;
     width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+}
+
+.stepper-container::-webkit-scrollbar {
+    display: none;
 }
 
 .stepper-line {
     position: absolute;
     top: 6.5px;
-    left: 8%;
-    right: 8%;
+    left: 6%;
+    right: 6%;
     height: 2px;
     background-color: #E2E8F0;
     z-index: 1;
@@ -2721,7 +2728,9 @@ body.selection-active .btn-card-menu,
     display: flex;
     flex-direction: column;
     align-items: center;
-    flex: 1;
+    flex: 1 0 auto;
+    min-width: max-content;
+    padding: 0 3px;
     text-align: center;
 }
 
@@ -2767,15 +2776,15 @@ body.selection-active .btn-card-menu,
 }
 
 .stepper-label {
-    font-size: 8.5px;
+    font-size: 9px;
     font-weight: 500;
     color: #94A3B8;
     text-align: center;
-    line-height: 1.15;
+    line-height: 1.2;
     margin-top: 5px;
-    white-space: normal;
-    word-break: break-word;
-    max-width: 54px;
+    white-space: nowrap !important;
+    word-break: normal !important;
+    max-width: none !important;
     transition: color 0.2s ease;
 }
 
@@ -4786,9 +4795,10 @@ body.selection-active .btn-card-menu,
     }
 
     .stepper-label {
-        font-size: 8px !important;
-        letter-spacing: -0.02em !important;
-        max-width: 48px !important;
+        font-size: 8.5px !important;
+        letter-spacing: -0.01em !important;
+        white-space: nowrap !important;
+        max-width: none !important;
     }
 
     .sheet-tab-btn {

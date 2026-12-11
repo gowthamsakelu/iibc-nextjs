@@ -1030,7 +1030,7 @@
             const stepperEl = document.getElementById('dtStageProgressStepper');
             if (!stepperEl) return;
 
-            const steps = ['Applied', 'PF Presentation', 'PFC (Preview)', 'Chancellor Sir', 'PreIncubation', 'Incubation'];
+            const steps = ['Applied', 'PF Presentation', 'PFC (Preview)', 'Chancellor Sir', 'Pre - Incubation', 'Incubation'];
             const stageMap = {
                 'applied': 0, 'new': 0, 'rejected': 0, 'not approved': 0,
                 'pf presentation': 1, 'project friday presentation': 1, 'approval for project friday presentation': 1, 'recommended for approval': 1,

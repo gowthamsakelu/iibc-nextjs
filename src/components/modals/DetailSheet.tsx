@@ -747,16 +747,17 @@ export default function DetailSheet({ user }: DetailSheetProps) {
                       background: '#FFFFFF',
                       textAlign: 'center',
                       justifyContent: 'center',
-                      padding: '7px 4px',
-                      fontSize: '10.5px',
+                      padding: '5px 4px',
+                      fontSize: '10px',
+                      fontWeight: 500,
                       lineHeight: 1.2,
-                      gap: '4px',
-                      borderRadius: '8px',
-                      minHeight: '34px',
+                      gap: '3px',
+                      borderRadius: '7px',
+                      minHeight: '28px',
                       whiteSpace: 'nowrap',
                     }}
                   >
-                    <span className="custom-radio" style={{ width: '11px', height: '11px', borderWidth: '1.5px' }}></span>
+                    <span className="custom-radio" style={{ width: '10px', height: '10px', borderWidth: '1.5px' }}></span>
                     <span>{opt}</span>
                   </button>
                 ))}
