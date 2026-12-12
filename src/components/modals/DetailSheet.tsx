@@ -572,9 +572,58 @@ export default function DetailSheet({ user }: DetailSheetProps) {
                         <span className="id-card-field-label">Batch</span>
                         <span id="idCardBatch" className="id-card-field-value">2021-2025</span>
                       </div>
-                      <div className="id-card-field" style={{ gridColumn: 'span 2' }}>
+                      <div className="id-card-field">
                         <span className="id-card-field-label">Academic Year</span>
                         <span id="idCardYear" className="id-card-field-value">4th Year • Sem 8</span>
+                      </div>
+                      <div className="id-card-field" style={{ position: 'relative' }}>
+                        <span className="id-card-field-label">Ongoing Projects</span>
+                        <button
+                          type="button"
+                          id="idCardOngoingBtn"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            const dd = document.getElementById('idCardOngoingDropdown');
+                            if (dd && dd.getAttribute('data-can-open') === '1') {
+                              dd.style.display = dd.style.display === 'block' ? 'none' : 'block';
+                            }
+                          }}
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '5px',
+                            border: '1px solid #E2E8F0',
+                            background: '#F8FAFC',
+                            color: '#0F172A',
+                            borderRadius: '6px',
+                            padding: '2px 8px',
+                            fontSize: '12px',
+                            fontWeight: 700,
+                            cursor: 'pointer',
+                            width: 'fit-content',
+                          }}
+                        >
+                          <span id="idCardOngoingCount">1</span>
+                          <span id="idCardOngoingChevron" style={{ fontSize: '9px', color: '#64748B' }}>▼</span>
+                        </button>
+                        <div
+                          id="idCardOngoingDropdown"
+                          data-can-open="1"
+                          style={{
+                            display: 'none',
+                            position: 'absolute',
+                            top: 'calc(100% + 4px)',
+                            right: 0,
+                            minWidth: '200px',
+                            maxWidth: '250px',
+                            background: '#FFFFFF',
+                            border: '1px solid #CBD5E1',
+                            borderRadius: '10px',
+                            boxShadow: '0 10px 25px rgba(15, 23, 42, 0.14)',
+                            padding: '6px',
+                            zIndex: 60,
+                          }}
+                        />
                       </div>
                     </div>
                   </div>

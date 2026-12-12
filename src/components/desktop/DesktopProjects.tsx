@@ -2701,10 +2701,7 @@ export default function DesktopProjects({
                                 2021-2025
                               </span>
                             </div>
-                            <div
-                              className="id-card-field"
-                              style={{ gridColumn: 'span 2' }}
-                            >
+                            <div className="id-card-field">
                               <span className="id-card-field-label">
                                 Academic Year
                               </span>
@@ -2714,6 +2711,57 @@ export default function DesktopProjects({
                               >
                                 Final Year • Sem 8
                               </span>
+                            </div>
+                            <div className="id-card-field" style={{ position: 'relative' }}>
+                              <span className="id-card-field-label">
+                                Ongoing Projects
+                              </span>
+                              <button
+                                type="button"
+                                id="dtIdCardOngoingBtn"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  const dd = document.getElementById('dtIdCardOngoingDropdown');
+                                  if (dd && dd.getAttribute('data-can-open') === '1') {
+                                    dd.style.display = dd.style.display === 'block' ? 'none' : 'block';
+                                  }
+                                }}
+                                style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: '5px',
+                                  border: '1px solid #E2E8F0',
+                                  background: '#F8FAFC',
+                                  color: '#0F172A',
+                                  borderRadius: '6px',
+                                  padding: '2px 8px',
+                                  fontSize: '12px',
+                                  fontWeight: 700,
+                                  cursor: 'pointer',
+                                  width: 'fit-content',
+                                }}
+                              >
+                                <span id="dtIdCardOngoingCount">1</span>
+                                <span id="dtIdCardOngoingChevron" style={{ fontSize: '9px', color: '#64748B' }}>▼</span>
+                              </button>
+                              <div
+                                id="dtIdCardOngoingDropdown"
+                                data-can-open="1"
+                                style={{
+                                  display: 'none',
+                                  position: 'absolute',
+                                  top: 'calc(100% + 4px)',
+                                  left: 0,
+                                  minWidth: '220px',
+                                  maxWidth: '280px',
+                                  background: '#FFFFFF',
+                                  border: '1px solid #CBD5E1',
+                                  borderRadius: '10px',
+                                  boxShadow: '0 10px 25px rgba(15, 23, 42, 0.14)',
+                                  padding: '6px',
+                                  zIndex: 60,
+                                }}
+                              />
                             </div>
                           </div>
                         </div>

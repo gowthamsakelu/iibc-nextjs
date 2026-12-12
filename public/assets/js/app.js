@@ -3744,7 +3744,6 @@ function renderTeamTab(team) {
                         <div class="team-name">
                             ${escapeHtml(m.name)} 
                             ${m.is_lead ? '<span style="font-size:10px; font-weight:700; background:#FDF2F2; color:#7B1113; padding:2px 7px; border-radius:9999px; margin-left:5px; border:1px solid #FECDD3;">Lead</span>' : ''}
-                            <span style="font-size:10px; font-weight:700; background:#F1F5F9; color:#334155; padding:2px 7px; border-radius:9999px; margin-left:4px; border:1px solid #CBD5E1;">Current Project: ${escapeHtml(m.project_numbers || '1')}</span>
                         </div>
                         <div class="team-role">${escapeHtml(m.role)} • ${escapeHtml(m.department || '')}</div>
                     </div>
@@ -3871,6 +3870,29 @@ function selectTeamMemberForIdCard(memberId, shouldScroll = true) {
     if (yearEl) {
         let y = m.academic_year || '4th Year • Sem 8';
         yearEl.textContent = y;
+    }
+
+    const ongoingCountEl = document.getElementById('idCardOngoingCount');
+    const ongoingChevEl = document.getElementById('idCardOngoingChevron');
+    const ongoingDdEl = document.getElementById('idCardOngoingDropdown');
+    const ongoingBtnEl = document.getElementById('idCardOngoingBtn');
+    const isStudentViewer = (window.LOGGED_USER?.role || '').toLowerCase().trim() === 'student';
+    const projList = Array.isArray(m.projects_list) && m.projects_list.length > 0
+        ? m.projects_list
+        : (currentProject ? [{ id: currentProject.id, title: currentProject.title, stage: currentProject.stage, registration_reference: currentProject.registration_reference }] : []);
+    const ongoingCount = Number(m.ongoing_project_count || projList.length || 1);
+    if (ongoingCountEl) ongoingCountEl.textContent = String(ongoingCount);
+    if (ongoingChevEl) ongoingChevEl.style.display = isStudentViewer ? 'none' : 'inline';
+    if (ongoingBtnEl) ongoingBtnEl.style.cursor = isStudentViewer ? 'default' : 'pointer';
+    if (ongoingDdEl) {
+        ongoingDdEl.style.display = 'none';
+        ongoingDdEl.setAttribute('data-can-open', isStudentViewer ? '0' : '1');
+        ongoingDdEl.innerHTML = projList.map((p, idx) => `
+            <div style="padding: 6px 8px; border-radius: 7px; border-bottom: ${idx < projList.length - 1 ? '1px solid #F1F5F9' : 'none'};">
+                <div style="font-size: 11.5px; font-weight: 700; color: #0F172A;">${escapeHtml(p.title || 'Project')}</div>
+                <div style="font-size: 10.5px; color: #64748B; margin-top: 1px;">${p.registration_reference ? `${escapeHtml(p.registration_reference)} • ` : ''}${escapeHtml(p.stage || 'Applied')}</div>
+            </div>
+        `).join('') || '<div style="padding: 6px 8px; font-size: 11px; color: #64748B;">No ongoing projects</div>';
     }
 
     const rankEl = document.getElementById('idCardRanking');

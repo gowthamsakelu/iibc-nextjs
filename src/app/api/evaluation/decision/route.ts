@@ -25,12 +25,8 @@ export async function POST(req: NextRequest) {
     nextColor = 'red';
   } else if (decLower === 're - evaluation' || decLower === 're-evaluation' || decLower === 'needs revision') {
     if (isPfCommittee(auth.user)) {
-      const curRow = await queryOne<{ stage: string; stage_badge_color: string }>(
-        `SELECT stage, stage_badge_color FROM projects WHERE id = $1 LIMIT 1`,
-        [projectId]
-      );
-      nextStage = curRow?.stage || 'PFC (Preview)';
-      nextColor = curRow?.stage_badge_color || 'purple';
+      nextStage = 'PFC (Preview)';
+      nextColor = 'amber';
     } else {
       nextStage = 'Re-Evaluation';
       nextColor = 'amber';

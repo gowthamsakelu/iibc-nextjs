@@ -24,7 +24,9 @@ export default function BottomNav({ activePath, user }: BottomNavProps) {
       user?.emp_id === 'IIBC_SUPERADMIN');
 
   const isStudentUser = Boolean(user) && roleLower === 'student';
-  const isFacultyUser = Boolean(user) && (roleLower === 'faculty' || roleLower === 'mentor');
+  const isFacultyUser =
+    Boolean(user) &&
+    (roleLower === 'faculty' || roleLower === 'mentor' || roleLower === 'pf committee');
 
   if (!isAdminUser && !isStudentUser && !isFacultyUser) {
     return null;
@@ -79,6 +81,88 @@ export default function BottomNav({ activePath, user }: BottomNavProps) {
           <span>Announcements</span>
         </Link>
 
+        {isFacultyUser ? (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const win = window as unknown as {
+                lookupMobileProjectById?: (v: string) => void;
+                cancelMobileProjectIdLookup?: () => void;
+              };
+              const btn = document.getElementById('mobileFacultyProjectIdActionBtn');
+              if (btn?.getAttribute('data-mode') === 'cancel') {
+                win.cancelMobileProjectIdLookup?.();
+                return;
+              }
+              const inp = document.getElementById('mobileFacultyProjectIdInput') as HTMLInputElement | null;
+              const val = inp?.value?.trim() || '';
+              if (val) win.lookupMobileProjectById?.(val);
+            }}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '4px',
+              flex: '1.35',
+              maxWidth: '175px',
+              background: '#F8FAFC',
+              border: '1px solid #CBD5E1',
+              borderRadius: '9px',
+              padding: '3px 4px 3px 7px',
+              margin: '0 4px',
+            }}
+          >
+            <input
+              id="mobileFacultyProjectIdInput"
+              type="text"
+              placeholder="Project ID..."
+              onInput={() => {
+                const btn = document.getElementById('mobileFacultyProjectIdActionBtn') as HTMLButtonElement | null;
+                if (btn && btn.getAttribute('data-mode') === 'cancel') {
+                  btn.setAttribute('data-mode', 'find');
+                  btn.textContent = 'Find';
+                  btn.style.background = '#7B1113';
+                  btn.style.color = '#FFFFFF';
+                  btn.style.border = 'none';
+                }
+              }}
+              onPaste={(e) => {
+                const pasted = e.clipboardData?.getData('text')?.trim();
+                if (pasted) {
+                  setTimeout(() => (window as unknown as { lookupMobileProjectById?: (v: string) => void }).lookupMobileProjectById?.(pasted), 20);
+                }
+              }}
+              style={{
+                flex: 1,
+                minWidth: 0,
+                width: '100%',
+                border: 'none',
+                background: 'transparent',
+                outline: 'none',
+                fontSize: '11.5px',
+                color: '#0F172A',
+                fontWeight: 600,
+              }}
+            />
+            <button
+              type="submit"
+              id="mobileFacultyProjectIdActionBtn"
+              data-mode="find"
+              style={{
+                border: 'none',
+                background: '#7B1113',
+                color: '#FFFFFF',
+                borderRadius: '6px',
+                padding: '4px 8px',
+                fontSize: '10.5px',
+                fontWeight: 700,
+                cursor: 'pointer',
+                flexShrink: 0,
+              }}
+            >
+              Find
+            </button>
+          </form>
+        ) : (
         <div
           className="nav-item"
           aria-disabled="true"
@@ -121,6 +205,7 @@ export default function BottomNav({ activePath, user }: BottomNavProps) {
             Coming Soon
           </span>
         </div>
+        )}
       </nav>
     );
   }

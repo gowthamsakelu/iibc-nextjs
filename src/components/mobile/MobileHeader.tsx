@@ -127,8 +127,8 @@ export default function MobileHeader({
           </a>
         )}
 
-        {/* Notification Bell Icon with Red Dot (Hidden in Student Login) */}
-        {!isStudentUser && (
+        {/* Notification Bell Icon with Red Dot (Admin & Super Admin only) */}
+        {isAdminUser && (
           <button
             type="button"
             className="btn-icon-header"

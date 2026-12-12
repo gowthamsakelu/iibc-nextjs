@@ -744,13 +744,17 @@ async function attachMemberProjectCounts(
   try {
     const allMemberRows = await query<{
       project_id: number;
+      title: string;
+      stage: string;
+      registration_reference: string | null;
       user_id: number | null;
       email: string | null;
       student_id: string | null;
       roll_number: string | null;
       name: string | null;
     }>(
-      `SELECT DISTINCT tm.project_id, tm.user_id, LOWER(TRIM(COALESCE(tm.email, ''))) AS email,
+      `SELECT DISTINCT tm.project_id, p.title, p.stage, p.registration_reference,
+              tm.user_id, LOWER(TRIM(COALESCE(tm.email, ''))) AS email,
               LOWER(TRIM(COALESCE(tm.student_id, ''))) AS student_id,
               LOWER(TRIM(COALESCE(tm.roll_number, ''))) AS roll_number,
               LOWER(TRIM(COALESCE(tm.name, ''))) AS name
@@ -760,6 +764,8 @@ async function attachMemberProjectCounts(
        ORDER BY tm.project_id ASC`
     );
 
+    const completedStages = new Set(['completed', 'incubation', 'rejected', 'not approved']);
+
     return team.map((m) => {
       const uid = Number(m.user_id || 0);
       const email = String(m.email || '').trim().toLowerCase();
@@ -767,7 +773,7 @@ async function attachMemberProjectCounts(
       const roll = String(m.roll_number || '').trim().toLowerCase();
       const name = String(m.name || '').trim().toLowerCase();
 
-      const matchedProjectIds = new Set<number>();
+      const matchedProjects = new Map<number, { id: number; title: string; stage: string; registration_reference: string | null }>();
       for (const r of allMemberRows) {
         if (
           (uid > 0 && Number(r.user_id || 0) === uid) ||
@@ -776,15 +782,24 @@ async function attachMemberProjectCounts(
           (roll && r.roll_number === roll) ||
           (name && r.name === name)
         ) {
-          matchedProjectIds.add(Number(r.project_id));
+          const pid = Number(r.project_id);
+          if (!matchedProjects.has(pid)) {
+            matchedProjects.set(pid, {
+              id: pid,
+              title: String(r.title || 'Project'),
+              stage: String(r.stage || 'Applied'),
+              registration_reference: r.registration_reference ? String(r.registration_reference) : null,
+            });
+          }
         }
       }
-      const count = Math.max(1, matchedProjectIds.size);
-      const numbers = Array.from({ length: count }, (_, idx) => idx + 1).join(', ');
+      const list = Array.from(matchedProjects.values());
+      const ongoingList = list.filter((p) => !completedStages.has(p.stage.toLowerCase().trim()));
+      const ongoingCount = Math.max(1, ongoingList.length || list.length);
       return {
         ...m,
-        project_count: count,
-        project_numbers: numbers,
+        ongoing_project_count: ongoingCount,
+        projects_list: ongoingList.length > 0 ? ongoingList : list,
       };
     });
   } catch {

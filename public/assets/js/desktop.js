@@ -1863,7 +1863,6 @@
                                 <h4>
                                     <span>${this.escapeHtml(m.name || 'Member')}</span>
                                     ${m.is_lead ? '<span style="font-size: 10px; font-weight: 700; background: #FDF2F2; color: #7B1113; border: 1px solid #FECDD3; padding: 1px 7px; border-radius: 9999px;">Lead</span>' : ''}
-                                    <span style="font-size: 10px; font-weight: 700; background: #F1F5F9; color: #334155; border: 1px solid #CBD5E1; padding: 1px 7px; border-radius: 9999px;">Current Project: ${this.escapeHtml(m.project_numbers || '1')}</span>
                                 </h4>
                                 <p>${this.escapeHtml(m.role || 'Team Member')} • ${this.escapeHtml(m.department || 'Incubation')}${m.roll_number ? ` • ${this.escapeHtml(m.roll_number)}` : ''}</p>
                             </div>
@@ -1916,6 +1915,29 @@
             document.getElementById('dtIdCardBatch').textContent = m.batch || '2022-2026';
             document.getElementById('dtIdCardYear').textContent = m.academic_year || 'Final Year • Sem 8';
             document.getElementById('dtIdCardBarcodeNum').textContent = `IIBC-STU-${String(m.id).padStart(4, '0')}-AUTH`;
+
+            const ongoingCountEl = document.getElementById('dtIdCardOngoingCount');
+            const ongoingChevEl = document.getElementById('dtIdCardOngoingChevron');
+            const ongoingDdEl = document.getElementById('dtIdCardOngoingDropdown');
+            const ongoingBtnEl = document.getElementById('dtIdCardOngoingBtn');
+            const isStudentViewer = (window.CURRENT_USER?.role || window.LOGGED_USER?.role || '').toLowerCase().trim() === 'student';
+            const projList = Array.isArray(m.projects_list) && m.projects_list.length > 0
+                ? m.projects_list
+                : (this.activeProjectData ? [{ id: this.activeProjectData.id, title: this.activeProjectData.title, stage: this.activeProjectData.stage, registration_reference: this.activeProjectData.registration_reference }] : []);
+            const ongoingCount = Number(m.ongoing_project_count || projList.length || 1);
+            if (ongoingCountEl) ongoingCountEl.textContent = String(ongoingCount);
+            if (ongoingChevEl) ongoingChevEl.style.display = isStudentViewer ? 'none' : 'inline';
+            if (ongoingBtnEl) ongoingBtnEl.style.cursor = isStudentViewer ? 'default' : 'pointer';
+            if (ongoingDdEl) {
+                ongoingDdEl.style.display = 'none';
+                ongoingDdEl.setAttribute('data-can-open', isStudentViewer ? '0' : '1');
+                ongoingDdEl.innerHTML = projList.map((p, idx) => `
+                    <div style="padding: 6px 8px; border-radius: 7px; border-bottom: ${idx < projList.length - 1 ? '1px solid #F1F5F9' : 'none'};">
+                        <div style="font-size: 11.5px; font-weight: 700; color: #0F172A;">${this.escapeHtml(p.title || 'Project')}</div>
+                        <div style="font-size: 10.5px; color: #64748B; margin-top: 1px;">${p.registration_reference ? `${this.escapeHtml(p.registration_reference)} • ` : ''}${this.escapeHtml(p.stage || 'Applied')}</div>
+                    </div>
+                `).join('') || '<div style="padding: 6px 8px; font-size: 11px; color: #64748B;">No ongoing projects</div>';
+            }
 
             const domList = document.getElementById('dtIdCardDomainsList');
             if (domList) {
