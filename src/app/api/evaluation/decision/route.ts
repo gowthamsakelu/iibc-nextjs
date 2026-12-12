@@ -27,6 +27,13 @@ export async function POST(req: NextRequest) {
     nextStage = 'Re-Evaluation';
     nextColor = 'amber';
   } else if (
+    decLower === 'shift to chancellor sir' ||
+    decLower === 'shiftto chancellor sir' ||
+    decLower === 'chancellor sir'
+  ) {
+    nextStage = 'Chancellor Sir';
+    nextColor = 'emerald';
+  } else if (
     decLower === 'pf presentation' ||
     decLower === 'approval for project friday presentation' ||
     decLower === 'recommended for approval'

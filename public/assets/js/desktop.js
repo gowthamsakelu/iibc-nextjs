@@ -37,11 +37,12 @@
                 try { this.refreshMentorDropdowns(); } catch (e) { console.error('DesktopApp mentor refresh error:', e); }
             }, 500);
             // Default filter to New (unless ?project_id= is requested)
-            const requestedPid = new URLSearchParams(window.location.search).get('project_id');
+            const initSearchParams = new URLSearchParams(window.location.search);
+            const requestedPid = initSearchParams.get('project_id');
+            const requestedQ = initSearchParams.get('q') || '';
             if (requestedPid) {
                 this._lastLookupProjectId = Number(requestedPid);
-                const cancelBtn = document.getElementById('facultyProjectIdCancelBtn');
-                if (cancelBtn) cancelBtn.style.display = 'inline-flex';
+                this.setProjectIdSearchMode('cancel', requestedQ || requestedPid);
             }
             try { this.filterProjects(); } catch (e) { console.error('DesktopApp filterProjects error:', e); }
             let targetCard = requestedPid
@@ -1040,6 +1041,30 @@
             this.renderStepper(stageStr);
         },
 
+        setProjectIdSearchMode(mode, projectIdText) {
+            const input = document.getElementById('facultyProjectIdSearchInput');
+            const btn = document.getElementById('facultyProjectIdActionBtn');
+            if (input && typeof projectIdText === 'string') {
+                input.value = projectIdText;
+            }
+            if (!btn) return;
+            if (mode === 'cancel') {
+                btn.setAttribute('data-mode', 'cancel');
+                btn.textContent = '✕';
+                btn.title = 'Clear Project ID & Reset';
+                btn.style.background = '#F1F5F9';
+                btn.style.color = '#475569';
+                btn.style.border = '1px solid #CBD5E1';
+            } else {
+                btn.setAttribute('data-mode', 'find');
+                btn.textContent = 'Find';
+                btn.title = 'Find Project';
+                btn.style.background = '#7B1113';
+                btn.style.color = '#FFFFFF';
+                btn.style.border = 'none';
+            }
+        },
+
         async lookupProjectById(rawId) {
             const q = String(rawId || '').trim();
             if (!q) return;
@@ -1052,15 +1077,15 @@
                 }
                 const proj = data.project;
                 const pid = Number(proj.id);
+                const displayRef = q || String(proj.registration_reference || pid);
                 this._lastLookupProjectId = pid;
-                const cancelBtn = document.getElementById('facultyProjectIdCancelBtn');
-                if (cancelBtn) cancelBtn.style.display = 'inline-flex';
+                this.setProjectIdSearchMode('cancel', displayRef);
                 if (!this._projectDetailCache) this._projectDetailCache = new Map();
                 this._projectDetailCache.set(pid, { data, fetchedAt: Date.now() });
 
                 // If right panel DOM isn't mounted (e.g. 0 initial projects or on another page), navigate/reload with ?project_id=
                 if (!document.getElementById('dtSheetHeader') || !document.getElementById('desktopProjectsList')) {
-                    window.location.href = `/projects?project_id=${pid}`;
+                    window.location.href = `/projects?project_id=${pid}&q=${encodeURIComponent(displayRef)}`;
                     return;
                 }
 
@@ -1126,10 +1151,7 @@
         async cancelProjectIdLookup() {
             const urlPid = new URLSearchParams(window.location.search).get('project_id');
             const pid = Number(this._lastLookupProjectId || urlPid || this.activeProjectId || 0);
-            const input = document.getElementById('facultyProjectIdSearchInput');
-            if (input) input.value = '';
-            const cancelBtn = document.getElementById('facultyProjectIdCancelBtn');
-            if (cancelBtn) cancelBtn.style.display = 'none';
+            this.setProjectIdSearchMode('find', '');
             this._lastLookupProjectId = null;
             try {
                 await fetch(`/api/projects/lookup${pid > 0 ? `?project_id=${pid}` : ''}`, { method: 'DELETE' });
@@ -1174,7 +1196,7 @@
             const u = window.LOGGED_USER;
             if (!u || !project) return false;
             const role = String(u.role || '').trim().toLowerCase();
-            if (role !== 'faculty' && role !== 'mentor') return false;
+            if (role !== 'faculty' && role !== 'mentor' && role !== 'pf committee') return false;
             const clean = (s) => String(s || '').trim().replace(/^(dr\.|prof\.|shri|mr\.|ms\.|mrs\.)\s*/i, '').trim().toLowerCase();
             const rawU = String(u.name || '').trim().toLowerCase();
             const cleanU = clean(u.name || '');

@@ -43,7 +43,8 @@ export default function DesktopProjects({
     user?.emp_id === 'IIBC_SUPERADMIN';
   const isAdminUser = isSuperAdminUser || roleLower === 'admin' || roleLower === 'manager';
   const isStudentUser = roleLower === 'student';
-  const isFacultyUser = roleLower === 'faculty' || roleLower === 'mentor';
+  const isPfCommitteeUser = roleLower === 'pf committee';
+  const isFacultyUser = roleLower === 'faculty' || roleLower === 'mentor' || isPfCommitteeUser;
   const [showEditLinksModal, setShowEditLinksModal] = React.useState(false);
   const [editLinksTarget, setEditLinksTarget] = React.useState<{
     id: number;
@@ -3023,7 +3024,7 @@ export default function DesktopProjects({
 
                     <div className="decision-options-group" style={{ marginTop: '8px', marginBottom: '10px' }}>
                       {[
-                        'PF Presentation',
+                        isPfCommitteeUser ? 'Shift To Chancellor Sir' : 'PF Presentation',
                         'Re - Evaluation',
                         'Rejected',
                       ].map((opt) => (

@@ -53,7 +53,7 @@ export default function MobileProjects({
 }: MobileProjectsProps) {
   const roleLower = (user?.role || '').toLowerCase().trim();
   const isStudentUser = roleLower === 'student';
-  const isFacultyUser = roleLower === 'faculty' || roleLower === 'mentor';
+  const isFacultyUser = roleLower === 'faculty' || roleLower === 'mentor' || roleLower === 'pf committee';
   const isAdminUser =
     roleLower === 'super admin' ||
     roleLower === 'super administrator' ||
@@ -457,6 +457,11 @@ export default function MobileProjects({
         <form
           onSubmit={(e) => {
             e.preventDefault();
+            const btn = document.getElementById('mobileFacultyProjectIdActionBtn');
+            if (btn?.getAttribute('data-mode') === 'cancel') {
+              win.cancelMobileProjectIdLookup?.();
+              return;
+            }
             const inp = document.getElementById('mobileFacultyProjectIdInput') as HTMLInputElement | null;
             const val = inp?.value?.trim() || '';
             if (val) win.lookupMobileProjectById?.(val);
@@ -480,6 +485,16 @@ export default function MobileProjects({
             id="mobileFacultyProjectIdInput"
             type="text"
             placeholder="Paste Project ID to view..."
+            onInput={() => {
+              const btn = document.getElementById('mobileFacultyProjectIdActionBtn') as HTMLButtonElement | null;
+              if (btn && btn.getAttribute('data-mode') === 'cancel') {
+                btn.setAttribute('data-mode', 'find');
+                btn.textContent = 'Find';
+                btn.style.background = '#7B1113';
+                btn.style.color = '#FFFFFF';
+                btn.style.border = 'none';
+              }
+            }}
             onPaste={(e) => {
               const pasted = e.clipboardData?.getData('text')?.trim();
               if (pasted) setTimeout(() => win.lookupMobileProjectById?.(pasted), 20);
@@ -497,6 +512,8 @@ export default function MobileProjects({
           />
           <button
             type="submit"
+            id="mobileFacultyProjectIdActionBtn"
+            data-mode="find"
             style={{
               border: 'none',
               background: '#7B1113',
@@ -510,25 +527,6 @@ export default function MobileProjects({
             }}
           >
             Find
-          </button>
-          <button
-            type="button"
-            id="mobileFacultyProjectIdCancelBtn"
-            onClick={() => win.cancelMobileProjectIdLookup?.()}
-            style={{
-              display: 'none',
-              border: '1px solid #CBD5E1',
-              background: '#FFFFFF',
-              color: '#475569',
-              borderRadius: '7px',
-              padding: '5px 9px',
-              fontSize: '11.5px',
-              fontWeight: 700,
-              cursor: 'pointer',
-              flexShrink: 0,
-            }}
-          >
-            Cancel
           </button>
         </form>
       )}

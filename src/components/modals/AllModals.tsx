@@ -49,7 +49,7 @@ export default function AllModals({
     roleLower === 'super administrator' ||
     user?.emp_id === 'IIBC_SUPERADMIN';
   const isAdminUser = isSuperAdminUser || roleLower === 'admin' || roleLower === 'manager';
-  const isFacultyUser = roleLower === 'faculty' || roleLower === 'mentor';
+  const isFacultyUser = roleLower === 'faculty' || roleLower === 'mentor' || roleLower === 'pf committee';
   const isStudentUser = roleLower === 'student';
 
   return (

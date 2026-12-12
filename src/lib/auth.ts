@@ -93,16 +93,22 @@ export function isAdminOrSuperAdmin(user: Pick<AuthUser, 'role' | 'emp_id'> | nu
   return r === 'admin' || r === 'manager';
 }
 
+export function isPfCommittee(user: Pick<AuthUser, 'role'> | null | undefined): boolean {
+  if (!user) return false;
+  const r = (user.role || '').toLowerCase().trim();
+  return r === 'pf committee';
+}
+
 export function isFaculty(user: Pick<AuthUser, 'role'> | null | undefined): boolean {
   if (!user) return false;
   const r = (user.role || '').toLowerCase().trim();
-  return r === 'faculty' || r === 'mentor';
+  return r === 'faculty' || r === 'mentor' || r === 'pf committee';
 }
 
 export function isStudent(user: Pick<AuthUser, 'role'> | null | undefined): boolean {
   if (!user) return false;
   const r = (user.role || '').toLowerCase().trim();
-  return r === 'student';
+  return r === 'student' || r === 'member' || r === 'team member';
 }
 
 export function hasPermission(

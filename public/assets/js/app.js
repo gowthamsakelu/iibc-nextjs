@@ -190,6 +190,28 @@ function initMobileAppDom() {
 }
 window.initMobileAppDom = initMobileAppDom;
 
+function setMobileProjectIdSearchMode(mode, projectIdText) {
+    const inp = document.getElementById('mobileFacultyProjectIdInput');
+    const btn = document.getElementById('mobileFacultyProjectIdActionBtn');
+    if (inp && typeof projectIdText === 'string') {
+        inp.value = projectIdText;
+    }
+    if (!btn) return;
+    if (mode === 'cancel') {
+        btn.setAttribute('data-mode', 'cancel');
+        btn.textContent = '✕';
+        btn.style.background = '#F1F5F9';
+        btn.style.color = '#475569';
+        btn.style.border = '1px solid #CBD5E1';
+    } else {
+        btn.setAttribute('data-mode', 'find');
+        btn.textContent = 'Find';
+        btn.style.background = '#7B1113';
+        btn.style.color = '#FFFFFF';
+        btn.style.border = 'none';
+    }
+}
+
 async function lookupMobileProjectById(rawId) {
     const q = String(rawId || '').trim();
     if (!q) return;
@@ -201,14 +223,14 @@ async function lookupMobileProjectById(rawId) {
             return;
         }
         const pid = Number(data.project.id);
+        const displayRef = q || String(data.project.registration_reference || pid);
         window._mobileLastLookupProjectId = pid;
-        const cancelBtn = document.getElementById('mobileFacultyProjectIdCancelBtn');
-        if (cancelBtn) cancelBtn.style.display = 'inline-flex';
+        setMobileProjectIdSearchMode('cancel', displayRef);
         const existingCard = document.querySelector(`.project-card[data-id="${pid}"]`);
         if (existingCard && typeof openProjectDetails === 'function') {
             await openProjectDetails(pid);
         } else {
-            window.location.href = `/projects?project_id=${pid}`;
+            window.location.href = `/projects?project_id=${pid}&q=${encodeURIComponent(displayRef)}`;
         }
     } catch (err) {
         console.error('Mobile project lookup error:', err);
@@ -220,10 +242,7 @@ window.lookupMobileProjectById = lookupMobileProjectById;
 async function cancelMobileProjectIdLookup() {
     const urlPid = new URLSearchParams(window.location.search).get('project_id');
     const pid = Number(window._mobileLastLookupProjectId || urlPid || window.currentProject?.id || 0);
-    const inp = document.getElementById('mobileFacultyProjectIdInput');
-    if (inp) inp.value = '';
-    const cancelBtn = document.getElementById('mobileFacultyProjectIdCancelBtn');
-    if (cancelBtn) cancelBtn.style.display = 'none';
+    setMobileProjectIdSearchMode('find', '');
     window._mobileLastLookupProjectId = null;
     try {
         await fetch(`/api/projects/lookup${pid > 0 ? `?project_id=${pid}` : ''}`, { method: 'DELETE' });
@@ -235,11 +254,12 @@ window.cancelMobileProjectIdLookup = cancelMobileProjectIdLookup;
 document.addEventListener('DOMContentLoaded', () => {
     initMobileAppDom();
     if (window.innerWidth < 1024) {
-        const requestedPid = new URLSearchParams(window.location.search).get('project_id');
+        const params = new URLSearchParams(window.location.search);
+        const requestedPid = params.get('project_id');
+        const requestedQ = params.get('q') || '';
         if (requestedPid && typeof openProjectDetails === 'function') {
             window._mobileLastLookupProjectId = Number(requestedPid);
-            const cancelBtn = document.getElementById('mobileFacultyProjectIdCancelBtn');
-            if (cancelBtn) cancelBtn.style.display = 'inline-flex';
+            setMobileProjectIdSearchMode('cancel', requestedQ || requestedPid);
             setTimeout(() => openProjectDetails(Number(requestedPid)), 150);
         }
     }
@@ -1399,7 +1419,7 @@ async function applyMobileProjectDetail(data, initialTab) {
         const u = window.LOGGED_USER;
         if (!u || !currentProject) return false;
         const role = String(u.role || '').trim().toLowerCase();
-        if (role !== 'faculty' && role !== 'mentor') return false;
+        if (role !== 'faculty' && role !== 'mentor' && role !== 'pf committee') return false;
         const clean = (s) => String(s || '').trim().replace(/^(dr\.|prof\.|shri|mr\.|ms\.|mrs\.)\s*/i, '').trim().toLowerCase();
         const rawU = String(u.name || '').trim().toLowerCase();
         const cleanU = clean(u.name || '');

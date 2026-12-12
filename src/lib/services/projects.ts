@@ -195,6 +195,8 @@ function buildRoleScopeWhere(user?: AuthUser | null): { sql: string; params: unk
 
   if (isStudent(user)) {
     const email = (user.email || '').trim().toLowerCase();
+    const empId = (user.emp_id || '').trim().toLowerCase();
+    const userName = (user.name || '').trim().toLowerCase();
     return {
       sql: `is_archived = FALSE AND (
         lead_user_id = $1
@@ -206,10 +208,15 @@ function buildRoleScopeWhere(user?: AuthUser | null): { sql: string; params: unk
         OR EXISTS (
           SELECT 1 FROM team_members tm
           WHERE tm.project_id = projects.id
-            AND (tm.user_id = $1 OR ($2 <> '' AND LOWER(TRIM(COALESCE(tm.email, ''))) = $2))
+            AND (
+              tm.user_id = $1
+              OR ($2 <> '' AND LOWER(TRIM(COALESCE(tm.email, ''))) = $2)
+              OR ($3 <> '' AND (LOWER(TRIM(COALESCE(tm.student_id, ''))) = $3 OR LOWER(TRIM(COALESCE(tm.roll_number, ''))) = $3))
+              OR ($4 <> '' AND LOWER(TRIM(COALESCE(tm.name, ''))) = $4)
+            )
         )
       )`,
-      params: [user.id, email],
+      params: [user.id, email, empId, userName],
     };
   }
 

@@ -16,18 +16,34 @@ export async function POST(req: NextRequest) {
   }
 
   const colors = ['blue', 'purple', 'green', 'amber', 'sky'];
+  const memberEmail = body.email ? String(body.email).trim() : '';
+  const memberStudentId = body.student_id ? String(body.student_id).trim() : '';
+  const memberRoll = body.roll_number ? String(body.roll_number).trim() : '';
+  const matchedUser =
+    memberEmail || memberStudentId || memberRoll
+      ? await queryOne<{ id: number }>(
+          `SELECT id FROM users
+           WHERE ($1 <> '' AND LOWER(TRIM(email)) = LOWER($1))
+              OR ($2 <> '' AND LOWER(TRIM(COALESCE(emp_id, ''))) = LOWER($2))
+              OR ($3 <> '' AND LOWER(TRIM(COALESCE(emp_id, ''))) = LOWER($3))
+           LIMIT 1`,
+          [memberEmail, memberStudentId, memberRoll]
+        ).catch(() => null)
+      : null;
+
   const row = await queryOne<{ id: number }>(
     `INSERT INTO team_members (
-      project_id, name, role, email, phone, department, class, batch, roll_number,
+      project_id, user_id, name, role, email, phone, department, class, batch, roll_number,
       student_id, academic_year, avatar_img, avatar_color, academic_rank, cgpa,
       area_of_interest, projects_done, skills
-    ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)
+    ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19)
     RETURNING id`,
     [
       projectId,
+      matchedUser?.id || null,
       name,
       String(body.role || 'Team Member'),
-      body.email ? String(body.email) : null,
+      memberEmail || null,
       body.phone ? String(body.phone) : null,
       body.department ? String(body.department) : null,
       body.class ? String(body.class) : null,

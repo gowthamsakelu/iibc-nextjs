@@ -32,7 +32,8 @@ export default function DetailSheet({ user }: DetailSheetProps) {
     user?.emp_id === 'IIBC_SUPERADMIN';
   const isAdminUser = isSuperAdminUser || roleLower === 'admin' || roleLower === 'manager';
   const isStudentUser = roleLower === 'student';
-  const isFacultyUser = roleLower === 'faculty' || roleLower === 'mentor';
+  const isPfCommitteeUser = roleLower === 'pf committee';
+  const isFacultyUser = roleLower === 'faculty' || roleLower === 'mentor' || isPfCommitteeUser;
   const [showPitchGuidelinesModal, setShowPitchGuidelinesModal] = useState(false);
   const [showEditLinksModal, setShowEditLinksModal] = useState(false);
   const [editLinksTarget, setEditLinksTarget] = useState<{
@@ -732,7 +733,7 @@ export default function DetailSheet({ user }: DetailSheetProps) {
                 }}
               >
                 {[
-                  'PF Presentation',
+                  isPfCommitteeUser ? 'Shift To Chancellor Sir' : 'PF Presentation',
                   'Re - Evaluation',
                   'Rejected',
                 ].map((opt) => (

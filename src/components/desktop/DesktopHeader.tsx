@@ -53,7 +53,7 @@ export default function DesktopHeader({
     roleLower === 'super administrator' ||
     String(loggedUser.emp_id || '') === 'IIBC_SUPERADMIN';
   const isAdminUser = isSuperAdminUser || roleLower === 'admin' || roleLower === 'manager';
-  const isFacultyUser = roleLower === 'faculty' || roleLower === 'mentor';
+  const isFacultyUser = roleLower === 'faculty' || roleLower === 'mentor' || roleLower === 'pf committee';
   const isStudentUser = roleLower === 'student';
 
   const [profileOpen, setProfileOpen] = useState(false);
@@ -243,6 +243,11 @@ export default function DesktopHeader({
                 <form
                   onSubmit={(e) => {
                     e.preventDefault();
+                    const btn = document.getElementById('facultyProjectIdActionBtn');
+                    if (btn?.getAttribute('data-mode') === 'cancel') {
+                      (window as any).DesktopApp?.cancelProjectIdLookup?.();
+                      return;
+                    }
                     const input = document.getElementById('facultyProjectIdSearchInput') as HTMLInputElement | null;
                     const val = input?.value?.trim() || '';
                     if (val) {
@@ -269,6 +274,17 @@ export default function DesktopHeader({
                     id="facultyProjectIdSearchInput"
                     type="text"
                     placeholder="Paste Project ID..."
+                    onInput={() => {
+                      const btn = document.getElementById('facultyProjectIdActionBtn') as HTMLButtonElement | null;
+                      if (btn && btn.getAttribute('data-mode') === 'cancel') {
+                        btn.setAttribute('data-mode', 'find');
+                        btn.textContent = 'Find';
+                        btn.title = 'Find Project';
+                        btn.style.background = '#7B1113';
+                        btn.style.color = '#FFFFFF';
+                        btn.style.border = 'none';
+                      }
+                    }}
                     onPaste={(e) => {
                       const pasted = e.clipboardData?.getData('text')?.trim();
                       if (pasted) {
@@ -287,6 +303,9 @@ export default function DesktopHeader({
                   />
                   <button
                     type="submit"
+                    id="facultyProjectIdActionBtn"
+                    data-mode="find"
+                    title="Find Project"
                     style={{
                       border: 'none',
                       background: '#7B1113',
@@ -299,24 +318,6 @@ export default function DesktopHeader({
                     }}
                   >
                     Find
-                  </button>
-                  <button
-                    type="button"
-                    id="facultyProjectIdCancelBtn"
-                    onClick={() => (window as any).DesktopApp?.cancelProjectIdLookup?.()}
-                    style={{
-                      display: 'none',
-                      border: '1px solid #CBD5E1',
-                      background: '#FFFFFF',
-                      color: '#475569',
-                      borderRadius: '7px',
-                      padding: '4px 8px',
-                      fontSize: '11.5px',
-                      fontWeight: 700,
-                      cursor: 'pointer',
-                    }}
-                  >
-                    Cancel
                   </button>
                 </form>
               )}
