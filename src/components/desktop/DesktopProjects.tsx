@@ -3024,7 +3024,7 @@ export default function DesktopProjects({
 
                     <div className="decision-options-group" style={{ marginTop: '8px', marginBottom: '10px' }}>
                       {[
-                        isPfCommitteeUser ? 'Shift To Chancellor Sir' : 'PF Presentation',
+                        isPfCommitteeUser ? 'To Chancellor Sir' : 'PF Presentation',
                         'Re - Evaluation',
                         'Rejected',
                       ].map((opt) => (

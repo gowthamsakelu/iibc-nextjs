@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { requireAuth } from '@/lib/auth';
-import { execute } from '@/lib/db';
+import { isPfCommittee, requireAuth } from '@/lib/auth';
+import { execute, queryOne } from '@/lib/db';
 import { parseRequestBody } from '@/lib/request';
 import { sendProjectMembersAlert } from '@/lib/mailer';
 import { syncEvaluationTimeline } from '@/lib/services/projects';
@@ -24,9 +24,19 @@ export async function POST(req: NextRequest) {
     nextStage = 'Rejected';
     nextColor = 'red';
   } else if (decLower === 're - evaluation' || decLower === 're-evaluation' || decLower === 'needs revision') {
-    nextStage = 'Re-Evaluation';
-    nextColor = 'amber';
+    if (isPfCommittee(auth.user)) {
+      const curRow = await queryOne<{ stage: string; stage_badge_color: string }>(
+        `SELECT stage, stage_badge_color FROM projects WHERE id = $1 LIMIT 1`,
+        [projectId]
+      );
+      nextStage = curRow?.stage || 'PFC (Preview)';
+      nextColor = curRow?.stage_badge_color || 'purple';
+    } else {
+      nextStage = 'Re-Evaluation';
+      nextColor = 'amber';
+    }
   } else if (
+    decLower === 'to chancellor sir' ||
     decLower === 'shift to chancellor sir' ||
     decLower === 'shiftto chancellor sir' ||
     decLower === 'chancellor sir'

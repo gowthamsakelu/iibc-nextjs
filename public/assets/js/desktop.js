@@ -1863,6 +1863,7 @@
                                 <h4>
                                     <span>${this.escapeHtml(m.name || 'Member')}</span>
                                     ${m.is_lead ? '<span style="font-size: 10px; font-weight: 700; background: #FDF2F2; color: #7B1113; border: 1px solid #FECDD3; padding: 1px 7px; border-radius: 9999px;">Lead</span>' : ''}
+                                    <span style="font-size: 10px; font-weight: 700; background: #F1F5F9; color: #334155; border: 1px solid #CBD5E1; padding: 1px 7px; border-radius: 9999px;">Current Project: ${this.escapeHtml(m.project_numbers || '1')}</span>
                                 </h4>
                                 <p>${this.escapeHtml(m.role || 'Team Member')} • ${this.escapeHtml(m.department || 'Incubation')}${m.roll_number ? ` • ${this.escapeHtml(m.roll_number)}` : ''}</p>
                             </div>

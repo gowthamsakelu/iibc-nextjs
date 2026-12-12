@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { requireAuth } from '@/lib/auth';
 import { execute, query, queryOne } from '@/lib/db';
 import { parseRequestBody } from '@/lib/request';
-import { getProjectDetail } from '@/lib/services/projects';
+import { findActiveProjectForStudent, getProjectDetail } from '@/lib/services/projects';
 
 export async function POST(req: NextRequest) {
   const auth = await requireAuth();
@@ -30,6 +30,26 @@ export async function POST(req: NextRequest) {
           [memberEmail, memberStudentId, memberRoll]
         ).catch(() => null)
       : null;
+
+  const activeOther = await findActiveProjectForStudent(
+    {
+      userId: matchedUser?.id || null,
+      email: memberEmail,
+      studentId: memberStudentId,
+      rollNumber: memberRoll,
+      name,
+    },
+    projectId
+  );
+  if (activeOther) {
+    return NextResponse.json(
+      {
+        success: false,
+        error: `${name} is already enrolled in an active project ("${activeOther.title}"). A student can enroll in another project only after completing their current project.`,
+      },
+      { status: 422 }
+    );
+  }
 
   const row = await queryOne<{ id: number }>(
     `INSERT INTO team_members (

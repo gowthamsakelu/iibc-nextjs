@@ -1,7 +1,7 @@
 import crypto from 'crypto';
 import { query, queryOne, execute, withTransaction } from '@/lib/db';
 import { sendFacultyAssignmentAlert, sendProjectMembersAlert } from '@/lib/mailer';
-import { generateProjectEpisodeCode } from '@/lib/services/projects';
+import { findActiveProjectForStudent, generateProjectEpisodeCode } from '@/lib/services/projects';
 import { APP_CONFIG, DEFAULT_EVALUATION_CRITERIA } from '@/lib/config';
 
 export interface RegistrationLinkRecord {
@@ -268,6 +268,36 @@ export async function submitPublicRegistration(
   );
   if (dup) {
     return { ok: false as const, error: 'A registration with this student email or ID already exists for this campaign.' };
+  }
+
+  // Enforce single active project per student until current project is completed
+  const leadActive = await findActiveProjectForStudent({
+    email: leadEmail,
+    studentId: leadStudentId,
+    name: leadName,
+  });
+  if (leadActive) {
+    return {
+      ok: false as const,
+      error: `${leadName} is already enrolled in an active project ("${leadActive.title}"). Students can enroll in another project once their current project is completed.`,
+    };
+  }
+  for (const mem of teamMembers) {
+    const mName = String(mem?.name || '').trim();
+    const mEmail = String(mem?.email || '').trim().toLowerCase();
+    const mSid = String(mem?.student_id || mem?.roll_number || '').trim();
+    if (!mName && !mEmail && !mSid) continue;
+    const memActive = await findActiveProjectForStudent({
+      email: mEmail,
+      studentId: mSid,
+      name: mName,
+    });
+    if (memActive) {
+      return {
+        ok: false as const,
+        error: `${mName || mEmail} is already enrolled in an active project ("${memActive.title}"). Students can enroll in another project once their current project is completed.`,
+      };
+    }
   }
 
   const category = (

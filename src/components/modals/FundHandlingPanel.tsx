@@ -514,207 +514,356 @@ export default function FundHandlingPanel({
         </div>
       )}
 
-      {/* 2b. Funding Tracking Status (Desktop & Mobile) */}
-      {(() => {
-        const fmtStepTime = (raw: unknown) => {
-          if (!raw) return '';
-          const d = new Date(String(raw));
-          if (Number.isNaN(d.getTime())) return String(raw);
-          return d.toLocaleString('en-IN', {
-            day: 'numeric',
-            month: 'short',
-            year: 'numeric',
-            hour: 'numeric',
-            minute: '2-digit',
-            hour12: true,
-          });
-        };
+      {/* 1. Summary KPI Row (Allocated Funds | Amount Spent | Remaining Balance) */}
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+          gap: '8px',
+        }}
+      >
+        <div
+          style={{
+            background: '#FFFFFF',
+            border: '1px solid #E2E8F0',
+            borderRadius: '10px',
+            padding: '10px 12px',
+          }}
+        >
+          <div style={{ fontSize: '9.5px', fontWeight: 700, color: '#64748B', letterSpacing: '0.04em', textTransform: 'uppercase' }}>
+            Allocated Funds
+          </div>
+          <div style={{ fontSize: '15px', fontWeight: 800, color: '#0F172A', marginTop: '3px' }}>
+            {fmtInr(allocatedAmount)}
+          </div>
+        </div>
+        <div
+          style={{
+            background: '#FFFFFF',
+            border: '1px solid #E2E8F0',
+            borderRadius: '10px',
+            padding: '10px 12px',
+          }}
+        >
+          <div style={{ fontSize: '9.5px', fontWeight: 700, color: '#64748B', letterSpacing: '0.04em', textTransform: 'uppercase' }}>
+            Amount Spent
+          </div>
+          <div style={{ fontSize: '15px', fontWeight: 800, color: '#D97706', marginTop: '3px' }}>
+            {fmtInr(spentAmount)}
+          </div>
+        </div>
+        <div
+          style={{
+            background: '#FFFFFF',
+            border: '1px solid #E2E8F0',
+            borderRadius: '10px',
+            padding: '10px 12px',
+          }}
+        >
+          <div style={{ fontSize: '9.5px', fontWeight: 700, color: '#64748B', letterSpacing: '0.04em', textTransform: 'uppercase' }}>
+            Remaining Balance
+          </div>
+          <div style={{ fontSize: '15px', fontWeight: 800, color: '#15803D', marginTop: '3px' }}>
+            {fmtInr(remainingAmount)}
+          </div>
+        </div>
+      </div>
 
-        const latestReq = requests[0] as Record<string, unknown> | undefined;
-        const approvedReq = requests.find((r) =>
-          ['approved', 'partially approved'].includes(String(r.status || '').toLowerCase())
-        ) as Record<string, unknown> | undefined;
-        const latestDisb = disbursements[0] as Record<string, unknown> | undefined;
-        const latestExp = expenses[0] as Record<string, unknown> | undefined;
-        const verifiedExps = expenses.filter(
-          (e) => String(e.status || '').toLowerCase() === 'verified'
-        );
-        const latestVerified = verifiedExps[0] as Record<string, unknown> | undefined;
+      {/* 2. Action Buttons Row (+ Request Funds, + Add Expense, + Disburse for Admin) */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+        <button
+          type="button"
+          onClick={() => {
+            setFormError('');
+            setModalMode('request');
+          }}
+          style={{
+            ...primaryBtnStyle,
+            padding: '7px 14px',
+            fontSize: '12px',
+            borderRadius: '8px',
+          }}
+        >
+          + Request Funds
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setFormError('');
+            setModalMode('expense');
+          }}
+          style={{
+            background: '#FFFFFF',
+            color: '#0F172A',
+            border: '1px solid #CBD5E1',
+            padding: '7px 14px',
+            fontSize: '12px',
+            fontWeight: 700,
+            borderRadius: '8px',
+            cursor: 'pointer',
+          }}
+        >
+          + Add Expense
+        </button>
+        {isAdminUser && (
+          <button
+            type="button"
+            onClick={() => {
+              setFormError('');
+              setModalMode('disbursement');
+            }}
+            style={{
+              background: '#FFFFFF',
+              color: '#7B1113',
+              border: '1px solid #FECDD3',
+              padding: '7px 12px',
+              fontSize: '12px',
+              fontWeight: 700,
+              borderRadius: '8px',
+              cursor: 'pointer',
+            }}
+          >
+            + Disburse
+          </button>
+        )}
+      </div>
 
-        const hasReq = requests.length > 0;
-        const hasApproval = Boolean(approvedReq) || disbursements.length > 0;
-        const hasDisbursed = disbursements.length > 0;
-        const hasExpense = expenses.length > 0;
-        const hasVerified = verifiedExps.length > 0;
+      {/* 3. Fund Requests Card */}
+      <div style={sectionBoxStyle}>
+        <div style={sectionHeaderStyle}>
+          <span>Fund Requests</span>
+          <span style={countPillStyle}>{requests.length}</span>
+        </div>
 
-        const trackingSteps = [
-          {
-            title: 'Fund Request Submitted',
-            desc: hasReq
-              ? `${String(latestReq?.title || 'Funding Request')} (${fmtInr(latestReq?.requested_amount)})`
-              : 'Submit a fund request to initiate your grant',
-            time: hasReq ? fmtStepTime(latestReq?.created_at) : '',
-            done: hasReq,
-          },
-          {
-            title: 'Committee Approval',
-            desc: hasApproval
-              ? `Approved ${fmtInr(approvedReq?.approved_amount || allocatedAmount)} by IIBC`
-              : hasReq
-                ? 'Your funding request is under review'
-                : 'Awaiting fund request submission',
-            time: hasApproval
-              ? fmtStepTime(approvedReq?.reviewed_at || approvedReq?.created_at || latestDisb?.created_at)
-              : '',
-            done: hasApproval,
-          },
-          {
-            title: 'Funds Disbursed',
-            desc: hasDisbursed
-              ? `${fmtInr(allocatedAmount)} transferred via ${String(latestDisb?.payment_method || 'Bank Transfer')}`
-              : 'Funds will be transferred after approval',
-            time: hasDisbursed ? fmtStepTime(latestDisb?.transfer_date || latestDisb?.created_at) : '',
-            done: hasDisbursed,
-          },
-          {
-            title: 'Expenses & Bills Submitted',
-            desc: hasExpense
-              ? `${expenses.length} ${expenses.length === 1 ? 'expense' : 'expenses'} (${fmtInr(spentAmount)}) recorded`
-              : 'Add expenses and upload invoices as you spend',
-            time: hasExpense ? fmtStepTime(latestExp?.created_at || latestExp?.purchase_date) : '',
-            done: hasExpense,
-          },
-          {
-            title: 'Utilization Verified',
-            desc: hasVerified
-              ? `${verifiedExps.length} ${verifiedExps.length === 1 ? 'bill' : 'bills'} verified by IIBC Finance`
-              : 'Finance verification of submitted bills',
-            time: hasVerified
-              ? fmtStepTime(latestVerified?.verified_at || latestVerified?.created_at)
-              : '',
-            done: hasVerified,
-          },
-        ];
-
-        return (
-          <div style={sectionBoxStyle}>
-            <div style={sectionHeaderStyle}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <span>Tracking Status</span>
-                <span
+        {requests.length === 0 ? (
+          <div style={{ fontSize: '12px', color: '#64748B', padding: '6px 2px' }}>
+            No fund requests submitted yet.
+          </div>
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+            {requests.map((r) => {
+              const rKey = `req_${String(r.id)}`;
+              const isOpen = expandedKey === rKey;
+              const statusStr = String(r.status || 'Submitted');
+              const approvedAmt = Number(r.approved_amount || 0);
+              const requestedAmt = Number(r.requested_amount || 0);
+              return (
+                <div
+                  key={rKey}
                   style={{
-                    ...countPillStyle,
-                    background: '#FDF2F2',
-                    color: '#7B1113',
-                    border: '1px solid #FECDD3',
+                    border: '1px solid #E2E8F0',
+                    borderRadius: '10px',
+                    background: '#FFFFFF',
+                    overflow: 'hidden',
                   }}
                 >
-                  {trackingSteps.filter((s) => s.done).length}/{trackingSteps.length}
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setFormError('');
-                  setModalMode('request');
-                }}
-                style={{
-                  ...primaryBtnStyle,
-                  padding: '5px 11px',
-                  fontSize: '11.5px',
-                  borderRadius: '7px',
-                }}
-              >
-                + Request Funds
-              </button>
-            </div>
-
-            <div style={{ display: 'flex', flexDirection: 'column' }}>
-              {trackingSteps.map((step, idx) => {
-                const isLast = idx === trackingSteps.length - 1;
-                return (
-                  <div
-                    key={step.title}
+                  <button
+                    type="button"
+                    onClick={() => setExpandedKey(isOpen ? null : rKey)}
                     style={{
+                      width: '100%',
+                      border: 'none',
+                      background: 'transparent',
+                      padding: '9px 11px',
                       display: 'flex',
-                      alignItems: 'stretch',
-                      gap: '12px',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: '10px',
+                      cursor: 'pointer',
+                      textAlign: 'left',
                     }}
                   >
-                    {/* Left Vertical Stepper Indicator */}
+                    <div style={{ minWidth: 0, flex: 1 }}>
+                      <div style={{ fontSize: '12.5px', fontWeight: 700, color: '#0F172A', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        {String(r.title || 'Funding Request')}
+                      </div>
+                      <div style={{ fontSize: '11px', color: '#64748B', marginTop: '2px' }}>
+                        Requested {fmtInr(requestedAmt)}
+                        {approvedAmt > 0 ? ` • Approved ${fmtInr(approvedAmt)}` : ''}
+                      </div>
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '7px', flexShrink: 0 }}>
+                      <span style={badgeStyle(statusStr)}>{statusStr}</span>
+                      <span style={{ fontSize: '10px', color: '#64748B' }}>{isOpen ? '▲' : '▼'}</span>
+                    </div>
+                  </button>
+                  {isOpen && (
                     <div
                       style={{
+                        borderTop: '1px solid #F1F5F9',
+                        padding: '9px 11px',
+                        background: '#F8FAFC',
+                        fontSize: '11.5px',
+                        color: '#334155',
                         display: 'flex',
                         flexDirection: 'column',
-                        alignItems: 'center',
-                        width: '22px',
-                        flexShrink: 0,
+                        gap: '4px',
                       }}
                     >
-                      {step.done ? (
-                        <div
-                          style={{
-                            width: '20px',
-                            height: '20px',
-                            borderRadius: '50%',
-                            background: '#7B1113',
-                            color: '#FFFFFF',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            flexShrink: 0,
-                          }}
-                        >
-                          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-                            <polyline points="20 6 9 17 4 12" />
-                          </svg>
+                      {Boolean(r.purpose) && (
+                        <div>
+                          <strong>Purpose:</strong> {String(r.purpose)}
                         </div>
-                      ) : (
-                        <div
-                          style={{
-                            width: '20px',
-                            height: '20px',
-                            borderRadius: '50%',
-                            background: '#FFFFFF',
-                            border: '1.8px solid #CBD5E1',
-                            flexShrink: 0,
-                          }}
-                        />
                       )}
-                      {!isLast && (
-                        <div
-                          style={{
-                            width: '0px',
-                            flex: 1,
-                            minHeight: '22px',
-                            borderLeft: `1.8px dashed ${step.done ? '#FECDD3' : '#CBD5E1'}`,
-                            margin: '3px 0',
-                          }}
-                        />
+                      {Boolean(r.justification) && (
+                        <div>
+                          <strong>Justification:</strong> {String(r.justification)}
+                        </div>
                       )}
-                    </div>
-
-                    {/* Right Step Copy */}
-                    <div style={{ flex: 1, minWidth: 0, paddingBottom: isLast ? '2px' : '14px' }}>
-                      <div style={{ fontSize: '12.5px', fontWeight: 700, color: '#0F172A', lineHeight: 1.25 }}>
-                        {step.title}
-                      </div>
-                      <div style={{ fontSize: '11.5px', color: '#64748B', marginTop: '2px', lineHeight: 1.35 }}>
-                        {step.desc}
-                      </div>
-                      {step.time && (
-                        <div style={{ fontSize: '10.5px', color: '#94A3B8', marginTop: '2px', fontWeight: 500 }}>
-                          {step.time}
+                      {Boolean(r.reviewer_remarks) && (
+                        <div>
+                          <strong>Remarks:</strong> {String(r.reviewer_remarks)}
+                        </div>
+                      )}
+                      {isAdminUser && hasRealRecords && statusStr === 'Submitted' && (
+                        <div style={{ display: 'flex', gap: '6px', marginTop: '6px' }}>
+                          <button
+                            type="button"
+                            onClick={() => handleAdminReviewRequest(Number(r.id), 'Approved', requestedAmt)}
+                            style={{ border: 'none', background: '#15803D', color: '#FFFFFF', borderRadius: '6px', padding: '4px 10px', fontSize: '11px', fontWeight: 700, cursor: 'pointer' }}
+                          >
+                            Approve
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleAdminReviewRequest(Number(r.id), 'Rejected', 0)}
+                            style={{ border: '1px solid #FECDD3', background: '#FEF2F2', color: '#B91C1C', borderRadius: '6px', padding: '4px 10px', fontSize: '11px', fontWeight: 700, cursor: 'pointer' }}
+                          >
+                            Reject
+                          </button>
                         </div>
                       )}
                     </div>
-                  </div>
-                );
-              })}
-            </div>
+                  )}
+                </div>
+              );
+            })}
           </div>
-        );
-      })()}
+        )}
+      </div>
+
+      {/* 4. Transaction History Card */}
+      <div style={sectionBoxStyle}>
+        <div style={sectionHeaderStyle}>
+          <span>Transaction History</span>
+          <span style={countPillStyle}>{transactions.length}</span>
+        </div>
+
+        {transactions.length === 0 ? (
+          <div style={{ fontSize: '12px', color: '#64748B', padding: '6px 2px' }}>
+            No transactions recorded yet.
+          </div>
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+            {transactions.map((tx) => {
+              const isOpen = expandedKey === tx.key;
+              return (
+                <div
+                  key={tx.key}
+                  style={{
+                    border: '1px solid #E2E8F0',
+                    borderRadius: '10px',
+                    background: '#FFFFFF',
+                    overflow: 'hidden',
+                  }}
+                >
+                  <button
+                    type="button"
+                    onClick={() => setExpandedKey(isOpen ? null : tx.key)}
+                    style={{
+                      width: '100%',
+                      border: 'none',
+                      background: 'transparent',
+                      padding: '9px 11px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: '10px',
+                      cursor: 'pointer',
+                      textAlign: 'left',
+                    }}
+                  >
+                    <div style={{ minWidth: 0, flex: 1 }}>
+                      <div style={{ fontSize: '12.5px', fontWeight: 700, color: '#0F172A', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        {tx.title}
+                      </div>
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+                      <span
+                        style={{
+                          fontSize: '12.5px',
+                          fontWeight: 800,
+                          color: tx.isCredit ? '#15803D' : '#0F172A',
+                        }}
+                      >
+                        {tx.isCredit ? '+' : '-'}{fmtInr(tx.amount)}
+                      </span>
+                      <span style={badgeStyle(tx.status)}>{tx.status}</span>
+                      <span style={{ fontSize: '10px', color: '#64748B' }}>{isOpen ? '▲' : '▼'}</span>
+                    </div>
+                  </button>
+                  {isOpen && (
+                    <div
+                      style={{
+                        borderTop: '1px solid #F1F5F9',
+                        padding: '9px 11px',
+                        background: '#F8FAFC',
+                        fontSize: '11.5px',
+                        color: '#334155',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '4px',
+                      }}
+                    >
+                      <div>
+                        <strong>Date:</strong> {tx.date}
+                      </div>
+                      <div>
+                        <strong>Details:</strong> {tx.subtitle}
+                      </div>
+                      {tx.remarks && (
+                        <div>
+                          <strong>Notes:</strong> {tx.remarks}
+                        </div>
+                      )}
+                      {tx.proofUrl && hasRealRecords && (
+                        <div>
+                          <a
+                            href={tx.proofUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            style={{ color: '#7B1113', fontWeight: 700, textDecoration: 'underline' }}
+                          >
+                            View {tx.proofName || 'Supporting Document'}
+                          </a>
+                        </div>
+                      )}
+                      {isAdminUser && hasRealRecords && tx.kind === 'expense' && tx.status !== 'Verified' && (
+                        <div style={{ display: 'flex', gap: '6px', marginTop: '6px' }}>
+                          <button
+                            type="button"
+                            onClick={() => handleAdminVerifyExpense(tx.rawId, 'Verified')}
+                            style={{ border: 'none', background: '#15803D', color: '#FFFFFF', borderRadius: '6px', padding: '4px 10px', fontSize: '11px', fontWeight: 700, cursor: 'pointer' }}
+                          >
+                            Verify Expense
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleAdminVerifyExpense(tx.rawId, 'Rejected')}
+                            style={{ border: '1px solid #FECDD3', background: '#FEF2F2', color: '#B91C1C', borderRadius: '6px', padding: '4px 10px', fontSize: '11px', fontWeight: 700, cursor: 'pointer' }}
+                          >
+                            Reject
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
 
       {/* Portaled Modal / Mobile Bottom-Sheet */}
       {modalMode && typeof document !== 'undefined' && createPortal(
@@ -1018,6 +1167,21 @@ const countPillStyle: React.CSSProperties = {
   borderRadius: '999px',
   padding: '1px 7px',
 };
+
+function badgeStyle(status: string): React.CSSProperties {
+  const s = status.toLowerCase();
+  const isGreen = s.includes('approv') || s.includes('verif') || s.includes('receiv') || s.includes('disburs');
+  const isRed = s.includes('reject');
+  return {
+    fontSize: '10.5px',
+    fontWeight: 700,
+    borderRadius: '999px',
+    padding: '2px 8px',
+    border: `1px solid ${isGreen ? '#BBF7D0' : isRed ? '#FECDD3' : '#FDE68A'}`,
+    background: isGreen ? '#F0FDF4' : isRed ? '#FEF2F2' : '#FFFBEB',
+    color: isGreen ? '#15803D' : isRed ? '#B91C1C' : '#B45309',
+  };
+}
 
 const emptyTextStyle: React.CSSProperties = {
   fontSize: '11.5px',

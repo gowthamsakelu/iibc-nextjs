@@ -733,7 +733,7 @@ export default function DetailSheet({ user }: DetailSheetProps) {
                 }}
               >
                 {[
-                  isPfCommitteeUser ? 'Shift To Chancellor Sir' : 'PF Presentation',
+                  isPfCommitteeUser ? 'To Chancellor Sir' : 'PF Presentation',
                   'Re - Evaluation',
                   'Rejected',
                 ].map((opt) => (

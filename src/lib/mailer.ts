@@ -2,6 +2,8 @@ import crypto from 'node:crypto';
 import nodemailer from 'nodemailer';
 import { execute, query, queryOne } from '@/lib/db';
 
+export const EMAIL_ALERTS_PAUSED = process.env.PAUSE_EMAIL_ALERTS !== 'false';
+
 export interface SendMailOptions {
   to?: string | string[];
   bcc?: string | string[];
@@ -102,6 +104,7 @@ export async function sendMail(opts: SendMailOptions): Promise<{ sent: boolean; 
 }
 
 export function sendMailSafe(opts: SendMailOptions): void {
+  if (EMAIL_ALERTS_PAUSED) return;
   sendMail(opts).catch((err) => {
     console.error('Background email alert failed:', err);
   });
@@ -129,6 +132,9 @@ export async function sendBulkNotificationEmails(opts: {
   ctaLabel?: string;
   ctaUrl?: string;
 }): Promise<{ sent: boolean; recipientCount: number; reason?: string }> {
+  if (EMAIL_ALERTS_PAUSED) {
+    return { sent: false, recipientCount: 0, reason: 'Email alerts are currently paused.' };
+  }
   const validList = normalizeAndValidateEmails(opts.recipients);
   if (validList.length === 0) {
     return { sent: false, recipientCount: 0, reason: 'No valid recipient email addresses found.' };
@@ -169,6 +175,7 @@ export async function sendProjectMembersAlert(
   bodyHtml: string,
   options: { includeStudents?: boolean; includeFaculty?: boolean; includeAdmins?: boolean } = {}
 ): Promise<void> {
+  if (EMAIL_ALERTS_PAUSED) return;
   const includeStudents = options.includeStudents !== false;
   const includeFaculty = options.includeFaculty !== false;
   const includeAdmins = Boolean(options.includeAdmins);
@@ -264,6 +271,7 @@ export async function sendFacultyAssignmentAlert(opts: {
   roleLabel: string;
   assignedBy?: string;
 }): Promise<void> {
+  if (EMAIL_ALERTS_PAUSED) return;
   const names = Array.from(
     new Set(opts.facultyNames.map((n) => String(n || '').trim()).filter(Boolean))
   );

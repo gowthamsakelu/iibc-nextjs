@@ -3744,6 +3744,7 @@ function renderTeamTab(team) {
                         <div class="team-name">
                             ${escapeHtml(m.name)} 
                             ${m.is_lead ? '<span style="font-size:10px; font-weight:700; background:#FDF2F2; color:#7B1113; padding:2px 7px; border-radius:9999px; margin-left:5px; border:1px solid #FECDD3;">Lead</span>' : ''}
+                            <span style="font-size:10px; font-weight:700; background:#F1F5F9; color:#334155; padding:2px 7px; border-radius:9999px; margin-left:4px; border:1px solid #CBD5E1;">Current Project: ${escapeHtml(m.project_numbers || '1')}</span>
                         </div>
                         <div class="team-role">${escapeHtml(m.role)} • ${escapeHtml(m.department || '')}</div>
                     </div>

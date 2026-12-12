@@ -674,15 +674,122 @@ export async function getProjectDetail(id: number, viewer?: AuthUser | null) {
     isLookupOnly = !matchesMentor && !matchesTeacher;
   }
 
+  const enrichedTeam = await attachMemberProjectCounts(team);
+
   return {
     project: projectWithFunding,
     criteria,
     updates: safeUpdates,
-    team,
+    team: enrichedTeam,
     faculty_evaluations: facultyEvaluations,
     funding_grants: fundingGrants,
     is_lookup_only: isLookupOnly,
   };
+}
+
+export async function findActiveProjectForStudent(
+  identifiers: {
+    userId?: number | null;
+    email?: string | null;
+    studentId?: string | null;
+    rollNumber?: string | null;
+    name?: string | null;
+  },
+  excludeProjectId?: number
+): Promise<{ project_id: number; title: string } | null> {
+  const uid = Number(identifiers.userId || 0);
+  const email = String(identifiers.email || '').trim().toLowerCase();
+  const sid = String(identifiers.studentId || '').trim().toLowerCase();
+  const roll = String(identifiers.rollNumber || '').trim().toLowerCase();
+  const name = String(identifiers.name || '').trim().toLowerCase();
+
+  if (!uid && !email && !sid && !roll && !name) return null;
+
+  const row = await queryOne<{ id: number; title: string }>(
+    `SELECT p.id, p.title
+     FROM projects p
+     WHERE p.is_archived = FALSE
+       AND LOWER(TRIM(COALESCE(p.stage, ''))) NOT IN ('completed', 'incubation', 'rejected', 'not approved')
+       AND p.id <> $6
+       AND (
+         ($1 > 0 AND p.lead_user_id = $1)
+         OR ($2 <> '' AND EXISTS (
+           SELECT 1 FROM project_registrations pr
+           WHERE pr.project_id = p.id AND LOWER(TRIM(COALESCE(pr.leader_email, ''))) = $2
+         ))
+         OR EXISTS (
+           SELECT 1 FROM team_members tm
+           WHERE tm.project_id = p.id
+             AND (
+               ($1 > 0 AND tm.user_id = $1)
+               OR ($2 <> '' AND LOWER(TRIM(COALESCE(tm.email, ''))) = $2)
+               OR ($3 <> '' AND LOWER(TRIM(COALESCE(tm.student_id, ''))) = $3)
+               OR ($4 <> '' AND LOWER(TRIM(COALESCE(tm.roll_number, ''))) = $4)
+               OR ($5 <> '' AND LOWER(TRIM(COALESCE(tm.name, ''))) = $5)
+             )
+         )
+       )
+     ORDER BY p.id DESC
+     LIMIT 1`,
+    [uid > 0 ? uid : 0, email, sid, roll, name, Number(excludeProjectId || -1)]
+  ).catch(() => null);
+
+  return row ? { project_id: Number(row.id), title: String(row.title || 'Project') } : null;
+}
+
+async function attachMemberProjectCounts(
+  team: Record<string, unknown>[]
+): Promise<Record<string, unknown>[]> {
+  if (!Array.isArray(team) || team.length === 0) return team;
+  try {
+    const allMemberRows = await query<{
+      project_id: number;
+      user_id: number | null;
+      email: string | null;
+      student_id: string | null;
+      roll_number: string | null;
+      name: string | null;
+    }>(
+      `SELECT DISTINCT tm.project_id, tm.user_id, LOWER(TRIM(COALESCE(tm.email, ''))) AS email,
+              LOWER(TRIM(COALESCE(tm.student_id, ''))) AS student_id,
+              LOWER(TRIM(COALESCE(tm.roll_number, ''))) AS roll_number,
+              LOWER(TRIM(COALESCE(tm.name, ''))) AS name
+       FROM team_members tm
+       JOIN projects p ON p.id = tm.project_id
+       WHERE p.is_archived = FALSE
+       ORDER BY tm.project_id ASC`
+    );
+
+    return team.map((m) => {
+      const uid = Number(m.user_id || 0);
+      const email = String(m.email || '').trim().toLowerCase();
+      const sid = String(m.student_id || '').trim().toLowerCase();
+      const roll = String(m.roll_number || '').trim().toLowerCase();
+      const name = String(m.name || '').trim().toLowerCase();
+
+      const matchedProjectIds = new Set<number>();
+      for (const r of allMemberRows) {
+        if (
+          (uid > 0 && Number(r.user_id || 0) === uid) ||
+          (email && r.email === email) ||
+          (sid && r.student_id === sid) ||
+          (roll && r.roll_number === roll) ||
+          (name && r.name === name)
+        ) {
+          matchedProjectIds.add(Number(r.project_id));
+        }
+      }
+      const count = Math.max(1, matchedProjectIds.size);
+      const numbers = Array.from({ length: count }, (_, idx) => idx + 1).join(', ');
+      return {
+        ...m,
+        project_count: count,
+        project_numbers: numbers,
+      };
+    });
+  } catch {
+    return team;
+  }
 }
 
 export async function createProject(data: Record<string, unknown>, authorName = 'Admin', creator?: AuthUser | null) {
@@ -692,6 +799,23 @@ export async function createProject(data: Record<string, unknown>, authorName = 
   if (!title) errors.title = 'Project title is required.';
   if (!leadName) errors.lead_name = 'Lead student name is required.';
   if (Object.keys(errors).length > 0) return { ok: false as const, errors };
+
+  if (creator && isStudent(creator)) {
+    const activeProj = await findActiveProjectForStudent({
+      userId: creator.id,
+      email: creator.email,
+      studentId: creator.emp_id,
+      name: leadName || creator.name,
+    });
+    if (activeProj) {
+      return {
+        ok: false as const,
+        errors: {
+          lead_name: `You are already enrolled in an active project ("${activeProj.title}"). You can enroll in another project once your current project is completed.`,
+        },
+      };
+    }
+  }
 
   const stage = String(data.stage || 'Applied').trim();
   const badgeColor = String(data.stage_badge_color || STAGE_BADGE_COLORS[stage] || 'sky');
