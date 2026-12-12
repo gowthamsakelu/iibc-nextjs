@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import nodemailer from 'nodemailer';
 import { execute, query, queryOne } from '@/lib/db';
 
-export const EMAIL_ALERTS_PAUSED = process.env.PAUSE_EMAIL_ALERTS !== 'false';
+export const EMAIL_ALERTS_PAUSED = process.env.PAUSE_EMAIL_ALERTS === 'true';
 
 export interface SendMailOptions {
   to?: string | string[];

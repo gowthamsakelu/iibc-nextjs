@@ -173,7 +173,10 @@ function cleanPersonName(name: string): string {
     .toLowerCase();
 }
 
-function buildRoleScopeWhere(user?: AuthUser | null): { sql: string; params: unknown[] } {
+function buildRoleScopeWhere(
+  user?: AuthUser | null,
+  includeLookupAllocations = false
+): { sql: string; params: unknown[] } {
   if (!user || isAdminOrSuperAdmin(user)) {
     return { sql: '', params: [] };
   }
@@ -181,13 +184,20 @@ function buildRoleScopeWhere(user?: AuthUser | null): { sql: string; params: unk
   if (isFaculty(user)) {
     const rawName = (user.name || '').trim().toLowerCase();
     const cleaned = cleanPersonName(user.name || '');
+    const lookupFilter = includeLookupAllocations
+      ? ''
+      : `AND COALESCE(ma.meeting_topic, '') <> 'Project Lookup Allocation'`;
     return {
       sql: `is_archived = FALSE AND (
         LOWER(TRIM(COALESCE(mentor_name, ''))) = $1
         OR ($1 <> '' AND LOWER(COALESCE(mentor_name, '')) LIKE '%' || $1 || '%')
         OR ($2 <> '' AND LOWER(TRIM(REGEXP_REPLACE(COALESCE(mentor_name, ''), '^(dr\\.|prof\\.|shri|mr\\.|ms\\.|mrs\\.)\\s*', '', 'i'))) = $2)
         OR ($2 <> '' AND LOWER(COALESCE(mentor_name, '')) LIKE '%' || $2 || '%')
-        OR EXISTS (SELECT 1 FROM mentor_allocations ma WHERE ma.project_id = projects.id AND ma.faculty_id = $3)
+        OR LOWER(TRIM(COALESCE(class_teacher, ''))) = $1
+        OR ($1 <> '' AND LOWER(COALESCE(class_teacher, '')) LIKE '%' || $1 || '%')
+        OR ($2 <> '' AND LOWER(TRIM(REGEXP_REPLACE(COALESCE(class_teacher, ''), '^(dr\\.|prof\\.|shri|mr\\.|ms\\.|mrs\\.)\\s*', '', 'i'))) = $2)
+        OR ($2 <> '' AND LOWER(COALESCE(class_teacher, '')) LIKE '%' || $2 || '%')
+        OR EXISTS (SELECT 1 FROM mentor_allocations ma WHERE ma.project_id = projects.id AND ma.faculty_id = $3 ${lookupFilter})
       )`,
       params: [rawName, cleaned, user.id],
     };
@@ -225,7 +235,7 @@ function buildRoleScopeWhere(user?: AuthUser | null): { sql: string; params: unk
 
 export async function userCanAccessProject(user: AuthUser, projectId: number): Promise<boolean> {
   if (isAdminOrSuperAdmin(user)) return true;
-  const scope = buildRoleScopeWhere(user);
+  const scope = buildRoleScopeWhere(user, true);
   if (!scope.sql) return true;
   const idx = scope.params.length + 1;
   const row = await queryOne<{ id: number }>(
