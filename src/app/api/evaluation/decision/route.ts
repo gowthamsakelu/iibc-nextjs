@@ -23,6 +23,18 @@ export async function POST(req: NextRequest) {
   if (decLower === 'rejected' || decLower === 'not approved') {
     nextStage = 'Rejected';
     nextColor = 'red';
+  } else if (decLower === 'idea not validate' || decLower === 'idea not validated') {
+    nextStage = 'Idea Not Validate';
+    nextColor = 'red';
+  } else if (decLower === 'talk to mentor') {
+    nextStage = 'Talk to Mentor';
+    nextColor = 'amber';
+  } else if (decLower === 'pre-incubation' || decLower === 'pre - incubation') {
+    nextStage = 'Pre-Incubation';
+    nextColor = 'blue';
+  } else if (decLower === 'incubation') {
+    nextStage = 'Incubation';
+    nextColor = 'emerald';
   } else if (decLower === 'approved') {
     nextStage = 'Approved';
     nextColor = 'emerald';

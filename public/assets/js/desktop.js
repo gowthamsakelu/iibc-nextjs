@@ -1234,11 +1234,14 @@
                 this.switchDetailTab('overview');
             }
 
+            const uRole = String(window.LOGGED_USER?.role || window.CURRENT_USER?.role || '').trim().toLowerCase();
+            const isSuperAdminViewer = uRole === 'super admin' || uRole === 'super administrator' || window.LOGGED_USER?.emp_id === 'IIBC_SUPERADMIN';
+            const hideEditControls = isLookupOnly || isSuperAdminViewer;
             document.querySelectorAll('#dtTab-overview .btn-edit-action, #dtTab-team .add-guest-pill-btn').forEach((el) => {
-                el.style.display = isLookupOnly ? 'none' : '';
+                el.style.display = hideEditControls ? 'none' : '';
             });
             const pptEditLbl = document.querySelector('#dtTab-overview label[for="dtUploadPitchDeckInput"]');
-            if (pptEditLbl) pptEditLbl.style.display = isLookupOnly ? 'none' : 'inline-flex';
+            if (pptEditLbl) pptEditLbl.style.display = hideEditControls ? 'none' : 'inline-flex';
 
             this.renderRightPanelHeader(this.activeProjectData);
             this.renderOverviewTab(this.activeProjectData, this.activeTeam);
@@ -1390,6 +1393,45 @@
 
             if (leadEl) leadEl.textContent = project.lead_name || 'Founder Lead';
             if (classTeacherEl) classTeacherEl.textContent = (project.class_teacher || '').trim() || 'Not Assigned';
+
+            // SuperAdmin Funding & Team Cross-Project Overview
+            const saFundingEl = document.getElementById('dtSaFundingSummaryText');
+            const saMembersEl = document.getElementById('dtSaMemberProjectsBox');
+            if (saFundingEl) {
+                const fs = project.funding_summary || {};
+                const fundedAmt = Number(fs.total_approved || fs.total_disbursed || project.funding_amount || 0);
+                const usedAmt = Number(fs.total_disbursed || 0);
+                saFundingEl.innerHTML = fundedAmt > 0
+                    ? `This project has been funded <strong>₹${fundedAmt.toLocaleString('en-IN')}</strong> and used <strong>₹${usedAmt.toLocaleString('en-IN')}</strong>.`
+                    : `This project has not received any funding yet (Funded: <strong>₹0</strong>, Used: <strong>₹0</strong>).`;
+                fetch(`/api/projects/${Number(project.id)}/fund-handling`)
+                    .then((r) => r.json())
+                    .then((fh) => {
+                        if (!fh?.success || !fh?.summary) return;
+                        const s = fh.summary;
+                        const fAmt = Number(s.total_disbursed > 0 ? s.total_disbursed : (s.total_approved || fundedAmt || 0));
+                        const uAmt = Number((s.verified_expenses || 0) + (s.pending_verification || 0));
+                        if (document.getElementById('dtSaFundingSummaryText')) {
+                            document.getElementById('dtSaFundingSummaryText').innerHTML = fAmt > 0
+                                ? `This project has been funded <strong>₹${fAmt.toLocaleString('en-IN')}</strong> and used <strong>₹${uAmt.toLocaleString('en-IN')}</strong>.`
+                                : `This project has not received any funding yet (Funded: <strong>₹0</strong>, Used: <strong>₹0</strong>).`;
+                        }
+                    })
+                    .catch(() => {});
+            }
+            if (saMembersEl) {
+                const members = Array.isArray(team) ? team : [];
+                const crossMembers = members.filter((m) => Array.isArray(m.projects_list) && m.projects_list.some((p) => Number(p.id) !== Number(project.id)));
+                if (crossMembers.length === 0) {
+                    saMembersEl.innerHTML = `<span style="color:#64748B;">No team member is currently enrolled in another project.</span>`;
+                } else {
+                    saMembersEl.innerHTML = `<div style="font-weight:700;color:#0F172A;margin-bottom:4px;">Team Members Also in Another Project:</div>` +
+                        crossMembers.map((m) => {
+                            const otherProjs = (m.projects_list || []).filter((p) => Number(p.id) !== Number(project.id)).map((p) => this.escapeHtml(p.title || 'Project')).join(', ');
+                            return `<div style="margin-top:3px;">• <a href="#" onclick="event.preventDefault(); DesktopApp.jumpToTeamMember('${String(m.id ?? '').replace(/'/g, "\\'")}')" style="color:#7B1113;font-weight:700;text-decoration:underline;">${this.escapeHtml(m.name || 'Student')}</a> — already in <strong>${otherProjs}</strong></div>`;
+                        }).join('');
+                }
+            }
             let mentorName = project.mentor_name || '';
             if (!mentorName && team && team.length > 0) {
                 const tm = team.find(m => (m.role || '').toLowerCase().includes('mentor'));
@@ -1881,6 +1923,11 @@
             }).join('');
         },
 
+        jumpToTeamMember(memberId) {
+            this.switchDetailTab('team');
+            setTimeout(() => this.selectTeamMember(memberId), 50);
+        },
+
         filterTeamMembers(query) {
             this.renderTeamTab(this.activeTeam, query);
         },
@@ -1916,27 +1963,12 @@
             document.getElementById('dtIdCardYear').textContent = m.academic_year || 'Final Year • Sem 8';
             document.getElementById('dtIdCardBarcodeNum').textContent = `IIBC-STU-${String(m.id).padStart(4, '0')}-AUTH`;
 
-            const ongoingCountEl = document.getElementById('dtIdCardOngoingCount');
-            const ongoingChevEl = document.getElementById('dtIdCardOngoingChevron');
-            const ongoingDdEl = document.getElementById('dtIdCardOngoingDropdown');
-            const ongoingBtnEl = document.getElementById('dtIdCardOngoingBtn');
-            const isStudentViewer = (window.CURRENT_USER?.role || window.LOGGED_USER?.role || '').toLowerCase().trim() === 'student';
+            const ongoingTextEl = document.getElementById('dtIdCardOngoingProjectsText');
             const projList = Array.isArray(m.projects_list) && m.projects_list.length > 0
                 ? m.projects_list
-                : (this.activeProjectData ? [{ id: this.activeProjectData.id, title: this.activeProjectData.title, stage: this.activeProjectData.stage, registration_reference: this.activeProjectData.registration_reference }] : []);
-            const ongoingCount = Number(m.ongoing_project_count || projList.length || 1);
-            if (ongoingCountEl) ongoingCountEl.textContent = String(ongoingCount);
-            if (ongoingChevEl) ongoingChevEl.style.display = isStudentViewer ? 'none' : 'inline';
-            if (ongoingBtnEl) ongoingBtnEl.style.cursor = isStudentViewer ? 'default' : 'pointer';
-            if (ongoingDdEl) {
-                ongoingDdEl.style.display = 'none';
-                ongoingDdEl.setAttribute('data-can-open', isStudentViewer ? '0' : '1');
-                ongoingDdEl.innerHTML = projList.map((p, idx) => `
-                    <div style="padding: 6px 8px; border-radius: 7px; border-bottom: ${idx < projList.length - 1 ? '1px solid #F1F5F9' : 'none'};">
-                        <div style="font-size: 11.5px; font-weight: 700; color: #0F172A;">${this.escapeHtml(p.title || 'Project')}</div>
-                        <div style="font-size: 10.5px; color: #64748B; margin-top: 1px;">${p.registration_reference ? `${this.escapeHtml(p.registration_reference)} • ` : ''}${this.escapeHtml(p.stage || 'Applied')}</div>
-                    </div>
-                `).join('') || '<div style="padding: 6px 8px; font-size: 11px; color: #64748B;">No ongoing projects</div>';
+                : (this.activeProjectData ? [{ id: this.activeProjectData.id, title: this.activeProjectData.title }] : []);
+            if (ongoingTextEl) {
+                ongoingTextEl.textContent = projList.map((p) => p.title || 'Project').join(' → ') || '--';
             }
 
             const domList = document.getElementById('dtIdCardDomainsList');

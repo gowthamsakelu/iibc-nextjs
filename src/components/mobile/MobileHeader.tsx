@@ -25,12 +25,14 @@ export default function MobileHeader({
   const resolvedSubtitle = 'Powered By IIBC';
   const resolvedInitials = user?.avatar_initials ?? headerUserInitials ?? 'AB';
   const roleLower = (user?.role || '').toLowerCase().trim();
-  const isAdminUser =
+  const isSuperAdminUser =
     roleLower === 'super admin' ||
     roleLower === 'super administrator' ||
-    roleLower === 'admin' ||
-    roleLower === 'manager' ||
     user?.emp_id === 'IIBC_SUPERADMIN';
+  const isAdminUser =
+    isSuperAdminUser ||
+    roleLower === 'admin' ||
+    roleLower === 'manager';
   const isStudentUser = roleLower === 'student';
 
   const openSheet = (sheetId: string) => {
@@ -63,8 +65,8 @@ export default function MobileHeader({
       </div>
 
       <div className="header-actions">
-        {/* Share Faculty Form Button (Admin & Super Admin only) */}
-        {isAdminUser && (
+        {/* Share Faculty Form Button (Admin only, hidden for Super Admin) */}
+        {isAdminUser && !isSuperAdminUser && (
           <a
             href="/faculty-registration"
             target="_blank"
@@ -101,8 +103,8 @@ export default function MobileHeader({
           </a>
         )}
 
-        {/* Share Already Funded Project Form Button (Admin & Super Admin only) */}
-        {isAdminUser && (
+        {/* Share Already Funded Project Form Button (Admin only, hidden for Super Admin) */}
+        {isAdminUser && !isSuperAdminUser && (
           <a
             href="/funded-project-registration"
             target="_blank"

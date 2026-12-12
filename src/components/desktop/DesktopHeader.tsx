@@ -168,7 +168,7 @@ export default function DesktopHeader({
                   flexShrink: 0,
                 }}
               >
-                {isAdminUser && (
+                {isAdminUser && !isSuperAdminUser && (
                   <Link
                     href="/users"
                     id="desktopTopUsersNav"
@@ -239,7 +239,7 @@ export default function DesktopHeader({
                 )}
               </nav>
 
-              {isFacultyUser && (
+              {(isFacultyUser || isSuperAdminUser) && (
                 <form
                   onSubmit={(e) => {
                     e.preventDefault();
@@ -334,7 +334,7 @@ export default function DesktopHeader({
                 flexShrink: 0,
               }}
             >
-              {isAdminUser && (
+              {isAdminUser && !isSuperAdminUser && (
                 <a
                   href="/faculty-registration"
                   target="_blank"
@@ -362,7 +362,7 @@ export default function DesktopHeader({
                 </a>
               )}
 
-              {isAdminUser && (
+              {isAdminUser && !isSuperAdminUser && (
                 <a
                   href="/funded-project-registration"
                   target="_blank"

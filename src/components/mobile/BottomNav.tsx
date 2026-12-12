@@ -15,13 +15,16 @@ export default function BottomNav({ activePath, user }: BottomNavProps) {
   const pathname = usePathname();
   const currentUri = activePath ?? pathname ?? '/';
   const roleLower = (user?.role || '').toLowerCase().trim();
-  const isAdminUser =
+  const isSuperAdminUser =
     Boolean(user) &&
     (roleLower === 'super admin' ||
       roleLower === 'super administrator' ||
-      roleLower === 'admin' ||
-      roleLower === 'manager' ||
       user?.emp_id === 'IIBC_SUPERADMIN');
+  const isAdminUser =
+    Boolean(user) &&
+    (isSuperAdminUser ||
+      roleLower === 'admin' ||
+      roleLower === 'manager');
 
   const isStudentUser = Boolean(user) && roleLower === 'student';
   const isFacultyUser =
@@ -32,7 +35,7 @@ export default function BottomNav({ activePath, user }: BottomNavProps) {
     return null;
   }
 
-  if (isStudentUser || isFacultyUser) {
+  if (isStudentUser || isFacultyUser || isSuperAdminUser) {
     return (
       <nav className="bottom-nav-bar">
         <Link
@@ -81,7 +84,7 @@ export default function BottomNav({ activePath, user }: BottomNavProps) {
           <span>Announcements</span>
         </Link>
 
-        {isFacultyUser ? (
+        {(isFacultyUser || isSuperAdminUser) ? (
           <Link
             href="/project-lookup"
             className={`nav-item ${currentUri.startsWith('/project-lookup') ? 'active' : ''}`}

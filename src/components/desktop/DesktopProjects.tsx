@@ -965,8 +965,8 @@ export default function DesktopProjects({
                 width: '100%',
               }}
             >
-              {/* 1. Assign mentor (Admin & Super Admin only) */}
-              {isAdminUser && (
+              {/* 1. Assign mentor (Admin only, hidden for Super Admin) */}
+              {isAdminUser && !isSuperAdminUser && (
               <button
                 type="button"
                 className="btn-selection-action btn-sel-assign"
@@ -1767,7 +1767,7 @@ export default function DesktopProjects({
                         </div>
                         <h3>Idea &amp; Project Information</h3>
                       </div>
-                      {!isFacultyUser && (
+                      {!isFacultyUser && !isSuperAdminUser && (
                       <button
                         type="button"
                         className="btn-edit-action"
@@ -1983,7 +1983,53 @@ export default function DesktopProjects({
                     </div>
                     )}
 
-                    {/* Project Stage, Approval Status & Total Marks Summary */}
+                    {/* Project Stage, Approval Status & Total Marks Summary (Replaced for SuperAdmin) */}
+                    {isSuperAdminUser ? (
+                      <div
+                        id="dtSuperAdminOverviewSummary"
+                        style={{
+                          marginTop: '14px',
+                          background: '#F8FAFC',
+                          border: '1px solid #E2E8F0',
+                          borderRadius: '12px',
+                          padding: '12px 14px',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '8px',
+                        }}
+                      >
+                        <div style={{ fontSize: '12px', fontWeight: 800, color: '#0F172A' }}>
+                          Funding &amp; Team Cross-Project Overview
+                        </div>
+                        <div
+                          id="dtSaFundingSummaryText"
+                          style={{
+                            background: '#FFFFFF',
+                            border: '1px solid #E2E8F0',
+                            borderRadius: '8px',
+                            padding: '8px 10px',
+                            fontSize: '12px',
+                            color: '#0F172A',
+                            fontWeight: 600,
+                          }}
+                        >
+                          Loading funding summary...
+                        </div>
+                        <div
+                          id="dtSaMemberProjectsBox"
+                          style={{
+                            background: '#FFFFFF',
+                            border: '1px solid #E2E8F0',
+                            borderRadius: '8px',
+                            padding: '8px 10px',
+                            fontSize: '12px',
+                            color: '#334155',
+                          }}
+                        >
+                          Checking team member enrollments...
+                        </div>
+                      </div>
+                    ) : (
                     <div
                       id="dtStatusAndScoreCard"
                       style={{
@@ -2028,6 +2074,7 @@ export default function DesktopProjects({
                         </div>
                       </div>
                     </div>
+                    )}
 
                     {/* Short Details / Problem Statement Box (components/ short-details-card) */}
                     <div className="short-details-card">
@@ -2083,6 +2130,7 @@ export default function DesktopProjects({
                         </div>
                         <h3>Repository &amp; Demo Links</h3>
                       </div>
+                      {!isSuperAdminUser && (
                       <button
                         type="button"
                         className="btn-edit-action"
@@ -2104,6 +2152,7 @@ export default function DesktopProjects({
                         </svg>
                         <span>Edit</span>
                       </button>
+                      )}
                     </div>
                     <div
                       style={{
@@ -2576,6 +2625,7 @@ export default function DesktopProjects({
                         }
                       />
                     </div>
+                    {!isSuperAdminUser && (
                     <button
                       type="button"
                       className="add-guest-pill-btn"
@@ -2596,6 +2646,7 @@ export default function DesktopProjects({
                       </svg>
                       <span>Add Member</span>
                     </button>
+                    )}
                   </div>
 
                   {/* Team Roster Cards (components/ guest-item-card style) */}
@@ -2689,56 +2740,17 @@ export default function DesktopProjects({
                                 Final Year • Sem 8
                               </span>
                             </div>
-                            <div className="id-card-field" style={{ position: 'relative' }}>
+                            <div className="id-card-field">
                               <span className="id-card-field-label">
                                 Ongoing Projects
                               </span>
-                              <button
-                                type="button"
-                                id="dtIdCardOngoingBtn"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  const dd = document.getElementById('dtIdCardOngoingDropdown');
-                                  if (dd && dd.getAttribute('data-can-open') === '1') {
-                                    dd.style.display = dd.style.display === 'block' ? 'none' : 'block';
-                                  }
-                                }}
-                                style={{
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  gap: '5px',
-                                  border: '1px solid #E2E8F0',
-                                  background: '#F8FAFC',
-                                  color: '#0F172A',
-                                  borderRadius: '6px',
-                                  padding: '2px 8px',
-                                  fontSize: '12px',
-                                  fontWeight: 700,
-                                  cursor: 'pointer',
-                                  width: 'fit-content',
-                                }}
+                              <span
+                                id="dtIdCardOngoingProjectsText"
+                                className="id-card-field-value"
+                                style={{ fontSize: '11.5px', fontWeight: 700, color: '#0F172A' }}
                               >
-                                <span id="dtIdCardOngoingCount">1</span>
-                                <span id="dtIdCardOngoingChevron" style={{ fontSize: '9px', color: '#64748B' }}>▼</span>
-                              </button>
-                              <div
-                                id="dtIdCardOngoingDropdown"
-                                data-can-open="1"
-                                style={{
-                                  display: 'none',
-                                  position: 'absolute',
-                                  top: 'calc(100% + 4px)',
-                                  left: 0,
-                                  minWidth: '220px',
-                                  maxWidth: '280px',
-                                  background: '#FFFFFF',
-                                  border: '1px solid #CBD5E1',
-                                  borderRadius: '10px',
-                                  boxShadow: '0 10px 25px rgba(15, 23, 42, 0.14)',
-                                  padding: '6px',
-                                  zIndex: 60,
-                                }}
-                              />
+                                --
+                              </span>
                             </div>
                           </div>
                         </div>
@@ -3049,7 +3061,7 @@ export default function DesktopProjects({
 
                     <div className="decision-options-group" style={{ marginTop: '8px', marginBottom: '10px' }}>
                       {(isSuperAdminUser
-                        ? ['Approved', 'Need Revision', 'Rejected']
+                        ? ['Re-Evaluation', 'Idea Not Validate', 'Talk to Mentor', 'Incubation', 'Pre-Incubation']
                         : isPfCommitteeUser
                           ? ['To Chancellor Sir', 'Re - Evaluation', 'Rejected']
                           : ['PF Presentation', 'Re - Evaluation', 'Rejected']
@@ -3183,6 +3195,7 @@ export default function DesktopProjects({
                     projectId={Number((typeof window !== 'undefined' && (window as any).DesktopApp?.activeProjectId) || firstProj?.id || 0)}
                     projectTitle={firstProj?.title}
                     isAdminUser={isAdminUser}
+                    isSuperAdminUser={isSuperAdminUser}
                   />
                 </div>
                 )}
@@ -3248,8 +3261,8 @@ export default function DesktopProjects({
                 </div>
               </div>
 
-              {/* Sticky Bottom Footer (Hidden for Student & Faculty Login) */}
-              {!isStudentUser && !isFacultyUser && (
+              {/* Sticky Bottom Footer (Hidden for Student, Faculty & Super Admin Login) */}
+              {!isStudentUser && !isFacultyUser && !isSuperAdminUser && (
               <div
                 className="sheet-sticky-footer desktop-drawer-footer"
                 id="dtDrawerFooter"

@@ -127,7 +127,7 @@ export default function DetailSheet({ user }: DetailSheetProps) {
                   </svg>
                   <span>Idea Overview</span>
                 </div>
-                {!isFacultyUser && (
+                {!isFacultyUser && !isSuperAdminUser && (
                 <button type="button" className="btn-card-action" onClick={() => callWin('openEditOverviewSheet')}>
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path>
@@ -258,7 +258,20 @@ export default function DetailSheet({ user }: DetailSheetProps) {
                 </div>
                 )}
 
-                {/* Approval & Total Evaluation Score Card (Matches Desktop) */}
+                {/* Approval & Total Evaluation Score Card (Replaced for SuperAdmin) */}
+                {isSuperAdminUser ? (
+                  <div id="mobileSuperAdminOverviewSummary" className="detail-box-item" style={{ gridColumn: '1 / -1', padding: '10px 11px', background: '#F8FAFC', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                    <div style={{ fontSize: '11.5px', fontWeight: 800, color: '#0F172A' }}>
+                      Funding &amp; Team Cross-Project Overview
+                    </div>
+                    <div id="mobileSaFundingSummaryText" style={{ background: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: '8px', padding: '7px 9px', fontSize: '11.5px', fontWeight: 600, color: '#0F172A' }}>
+                      Loading funding summary...
+                    </div>
+                    <div id="mobileSaMemberProjectsBox" style={{ background: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: '8px', padding: '7px 9px', fontSize: '11.5px', color: '#334155' }}>
+                      Checking team member enrollments...
+                    </div>
+                  </div>
+                ) : (
                 <div className="detail-box-item" style={{ gridColumn: '1 / -1', padding: '10px 11px', background: '#F8FAFC' }}>
                   <div className="detail-box-label" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
                     <span style={{ fontSize: '11.5px', fontWeight: 800, color: '#0F172A', textTransform: 'none', letterSpacing: 0 }}>Approval &amp; Total Evaluation Score</span>
@@ -273,6 +286,7 @@ export default function DetailSheet({ user }: DetailSheetProps) {
                     <div id="mobileOverviewNoteText" style={{ fontSize: '11.5px', color: '#475569', marginTop: '2px' }}>No review notes added yet.</div>
                   </div>
                 </div>
+                )}
               </div>
             </div>
 
@@ -282,6 +296,7 @@ export default function DetailSheet({ user }: DetailSheetProps) {
                 <span style={{ fontSize: '10.5px', fontWeight: 800, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.03em' }}>
                   Repository &amp; Demo Links
                 </span>
+                {!isSuperAdminUser && (
                 <button
                   type="button"
                   className="btn-card-action"
@@ -300,6 +315,7 @@ export default function DetailSheet({ user }: DetailSheetProps) {
                   </svg>
                   <span>Edit</span>
                 </button>
+                )}
               </div>
               <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                 <a id="detailGithubLink" href="#" target="_blank" rel="noopener noreferrer" style={{ display: 'none', alignItems: 'center', gap: '6px', fontSize: '11.5px', fontWeight: 700, color: '#7B1113', textDecoration: 'none', background: '#FDF2F2', padding: '5px 10px', borderRadius: '7px', border: '1px solid #FECDD3', boxShadow: '0 1px 2px rgba(123, 17, 19, 0.04)', transition: 'all 0.15s ease' }}>
@@ -573,54 +589,11 @@ export default function DetailSheet({ user }: DetailSheetProps) {
                         <span className="id-card-field-label">Academic Year</span>
                         <span id="idCardYear" className="id-card-field-value">4th Year • Sem 8</span>
                       </div>
-                      <div className="id-card-field" style={{ position: 'relative' }}>
+                      <div className="id-card-field">
                         <span className="id-card-field-label">Ongoing Projects</span>
-                        <button
-                          type="button"
-                          id="idCardOngoingBtn"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            const dd = document.getElementById('idCardOngoingDropdown');
-                            if (dd && dd.getAttribute('data-can-open') === '1') {
-                              dd.style.display = dd.style.display === 'block' ? 'none' : 'block';
-                            }
-                          }}
-                          style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '5px',
-                            border: '1px solid #E2E8F0',
-                            background: '#F8FAFC',
-                            color: '#0F172A',
-                            borderRadius: '6px',
-                            padding: '2px 8px',
-                            fontSize: '12px',
-                            fontWeight: 700,
-                            cursor: 'pointer',
-                            width: 'fit-content',
-                          }}
-                        >
-                          <span id="idCardOngoingCount">1</span>
-                          <span id="idCardOngoingChevron" style={{ fontSize: '9px', color: '#64748B' }}>▼</span>
-                        </button>
-                        <div
-                          id="idCardOngoingDropdown"
-                          data-can-open="1"
-                          style={{
-                            display: 'none',
-                            position: 'absolute',
-                            top: 'calc(100% + 4px)',
-                            right: 0,
-                            minWidth: '200px',
-                            maxWidth: '250px',
-                            background: '#FFFFFF',
-                            border: '1px solid #CBD5E1',
-                            borderRadius: '10px',
-                            boxShadow: '0 10px 25px rgba(15, 23, 42, 0.14)',
-                            padding: '6px',
-                            zIndex: 60,
-                          }}
-                        />
+                        <span id="idCardOngoingProjectsText" className="id-card-field-value" style={{ fontSize: '11.5px', fontWeight: 700, color: '#0F172A' }}>
+                          --
+                        </span>
                       </div>
                     </div>
                   </div>
@@ -666,6 +639,7 @@ export default function DetailSheet({ user }: DetailSheetProps) {
             </div>
 
             {/* Bottom Primary Action for Team Tab */}
+            {!isSuperAdminUser && (
             <div style={{ marginTop: '10px', paddingBottom: '20px' }}>
               <button type="button" className="btn-primary-large" onClick={() => callWin('openAddTeamSheet')}>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -675,6 +649,7 @@ export default function DetailSheet({ user }: DetailSheetProps) {
                 <span>Add Team Member</span>
               </button>
             </div>
+            )}
           </div>
 
           {/* 3. EVALUATION TAB (Image Rubric Reference) */}
@@ -779,7 +754,7 @@ export default function DetailSheet({ user }: DetailSheetProps) {
                 }}
               >
                 {(isSuperAdminUser
-                  ? ['Approved', 'Need Revision', 'Rejected']
+                  ? ['Re-Evaluation', 'Idea Not Validate', 'Talk to Mentor', 'Incubation', 'Pre-Incubation']
                   : isPfCommitteeUser
                     ? ['To Chancellor Sir', 'Re - Evaluation', 'Rejected']
                     : ['PF Presentation', 'Re - Evaluation', 'Rejected']
@@ -862,6 +837,7 @@ export default function DetailSheet({ user }: DetailSheetProps) {
             <FundHandlingPanel
               projectId={Number(getWinProp<{ id?: number }>('currentProject')?.id || 0)}
               isAdminUser={isAdminUser}
+              isSuperAdminUser={isSuperAdminUser}
             />
           </div>
           )}

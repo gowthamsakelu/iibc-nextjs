@@ -285,10 +285,12 @@ export default function FundHandlingPanel({
   projectId,
   projectTitle,
   isAdminUser = false,
+  isSuperAdminUser = false,
 }: {
   projectId: number;
   projectTitle?: string;
   isAdminUser?: boolean;
+  isSuperAdminUser?: boolean;
 }) {
   const [activeProjectId, setActiveProjectId] = useState<number>(projectId || 0);
   const [activeProjectTitle, setActiveProjectTitle] = useState<string | undefined>(projectTitle);
@@ -569,7 +571,8 @@ export default function FundHandlingPanel({
         </div>
       </div>
 
-      {/* 2. Action Buttons Row (+ Request Funds, + Add Expense, + Disburse for Admin) */}
+      {/* 2. Action Buttons Row (+ Request Funds, + Add Expense, + Disburse for Admin; hidden for SuperAdmin) */}
+      {!isSuperAdminUser && (
       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
         <button
           type="button"
@@ -627,6 +630,7 @@ export default function FundHandlingPanel({
           </button>
         )}
       </div>
+      )}
 
       {/* 3. Fund Requests Card */}
       <div style={sectionBoxStyle}>
