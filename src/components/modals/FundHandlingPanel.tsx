@@ -971,10 +971,6 @@ export default function FundHandlingPanel({
                     <label style={labelSmallStyle}>Justification &amp; Breakdown</label>
                     <textarea rows={2} placeholder="Brief item breakdown..." value={reqJustification} onChange={(e) => setReqJustification(e.target.value)} style={inputStyle} />
                   </div>
-                  <div>
-                    <label style={labelSmallStyle}>Expected Date</label>
-                    <input type="date" value={reqDate} onChange={(e) => setReqDate(e.target.value)} style={inputStyle} />
-                  </div>
                   <DropzoneUpload label="Funding Request Letter" required file={reqLetter} onSelect={setReqLetter} />
                   <DropzoneUpload label="Quotation / Estimate (Optional)" file={reqQuotation} onSelect={setReqQuotation} />
                   <button type="submit" disabled={submitting} style={{ ...primaryBtnStyle, padding: '9px 14px', fontSize: '12.5px' }}>

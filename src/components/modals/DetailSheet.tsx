@@ -167,8 +167,8 @@ export default function DetailSheet({ user }: DetailSheetProps) {
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><rect x="3" y="4" width="18" height="16" rx="2"></rect><line x1="7" y1="9" x2="17" y2="9"></line><line x1="7" y1="13" x2="13" y2="13"></line></svg>
                     <span>Project ID</span>
                   </div>
-                  <div className="detail-box-value" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', marginTop: '2px' }}>
-                    <span id="detailRegRefBadge" style={{ fontSize: '11px', fontWeight: 700, color: '#0F172A', background: '#F8FAFC', border: '1px solid #E2E8F0', padding: '2px 7px', borderRadius: '6px', fontFamily: 'monospace', letterSpacing: '0.02em' }}>
+                  <div className="detail-box-value" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                    <span id="detailRegRefBadge">
                       REG-2024-0012
                     </span>
                     <button

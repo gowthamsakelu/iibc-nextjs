@@ -60,14 +60,14 @@ export default function MobileProjectLookup({ user }: MobileProjectLookupProps) 
 
   const getCategoryBadge = (cat: string | null) => {
     const c = (cat || '').toLowerCase();
-    if (c.includes('productivity') || c.includes('saas')) return { cls: 'badge-tour', label: cat || 'AI / SAAS' };
-    if (c.includes('travel')) return { cls: 'badge-resort', label: 'TRAVEL' };
-    if (c.includes('campus')) return { cls: 'badge-villa', label: 'CAMPUS' };
-    if (c.includes('health') || c.includes('med')) return { cls: 'badge-activity', label: 'HEALTH' };
-    if (c.includes('cleantech') || c.includes('iot')) return { cls: 'badge-transport', label: 'CLEANTECH' };
-    if (c.includes('fintech')) return { cls: 'badge-tour', label: 'FINTECH' };
-    if (c.includes('edtech')) return { cls: 'badge-villa', label: 'EDTECH' };
-    return { cls: 'badge-tour', label: (cat || 'STARTUP').toUpperCase() };
+    if (c.includes('productivity') || c.includes('saas')) return { className: 'badge-tour', label: 'AI / SAAS' };
+    if (c.includes('travel')) return { className: 'badge-resort', label: 'TRAVEL' };
+    if (c.includes('campus')) return { className: 'badge-villa', label: 'CAMPUS' };
+    if (c.includes('health') || c.includes('med')) return { className: 'badge-activity', label: 'HEALTH' };
+    if (c.includes('cleantech') || c.includes('iot')) return { className: 'badge-transport', label: 'CLEANTECH' };
+    if (c.includes('fintech')) return { className: 'badge-tour', label: 'FINTECH' };
+    if (c.includes('edtech')) return { className: 'badge-villa', label: 'EDTECH' };
+    return { className: 'badge-tour', label: (cat || 'STARTUP').toUpperCase() };
   };
 
   return (
@@ -157,8 +157,8 @@ export default function MobileProjectLookup({ user }: MobileProjectLookupProps) 
         </form>
       </section>
 
-      {/* Project Card Container (Matches MobileProjects Layout) */}
-      <section className="projects-list-container" id="projectsContainer">
+      {/* Project Card Container (Imported Exact Card Design from MobileProjects) */}
+      <main className="projects-list-container" id="projectsListContainer">
         {errorMsg && (
           <div
             style={{
@@ -178,81 +178,87 @@ export default function MobileProjectLookup({ user }: MobileProjectLookupProps) 
 
         {foundProject ? (
           (() => {
-            const cat = getCategoryBadge(foundProject.category);
+            const badgeInfo = getCategoryBadge(foundProject.category ?? '');
             const code =
               foundProject.code ||
-              (foundProject.title ? foundProject.title.substring(0, 2).toUpperCase() : 'PR');
+              (foundProject.title ? foundProject.title.slice(0, 2).toUpperCase() : 'PR');
+            const stageClass = `status-${(foundProject.stage || 'Applied').toLowerCase().replace(/\s+/g, '-')}`;
+            const stageText = foundProject.stage || 'Applied';
+            const dateLabel = `Applied: ${foundProject.applied_date || 'Recent'}`;
             return (
-              <div
-                className="project-card"
+              <article
+                className="project-card list-row-card booking-card"
                 data-id={foundProject.id}
                 onClick={() => win.openProjectDetails?.(Number(foundProject.id))}
-                style={{ cursor: 'pointer', borderColor: '#7B1113', background: '#FDF2F2' }}
+                style={{ cursor: 'pointer', touchAction: 'manipulation' }}
               >
-                <div className="card-left-col" style={{ gap: '8px' }}>
-                  <div className="project-avatar">{code}</div>
-                </div>
-                <div className="card-info-col">
-                  <div className="card-title-row">
-                    <h3 className="project-title">{foundProject.title}</h3>
-                    <span className={`badge-pill ${cat.cls}`}>{cat.label}</span>
+                <div className="row-lead-col">
+                  <div className="row-avatar" aria-hidden="true">
+                    {code}
                   </div>
-                  <p className="project-tagline">{foundProject.tagline || ''}</p>
+                </div>
+
+                <div
+                  className="card-info-col"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    win.openProjectDetails?.(Number(foundProject.id));
+                  }}
+                >
+                  <div className="row-name-line">
+                    <h3 className="card-title project-title">{foundProject.title}</h3>
+                    <span className={`card-type-badge ${badgeInfo.className}`}>{badgeInfo.label}</span>
+                  </div>
+                  <p className="row-trip project-tagline">{foundProject.tagline || ''}</p>
                   <div className="card-meta-row">
-                    <span className="meta-item">
-                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-                        <circle cx="12" cy="7" r="4"></circle>
-                      </svg>
-                      {foundProject.lead_name} • Team of {foundProject.team_size || 1}
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                      <circle cx="9" cy="7" r="4"></circle>
+                    </svg>
+                    <span>
+                      {foundProject.lead_name} • Team of {Number(foundProject.team_size || 1)}
                     </span>
-                    <span className="meta-item">
-                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-                        <line x1="16" y1="2" x2="16" y2="6"></line>
-                        <line x1="8" y1="2" x2="8" y2="6"></line>
-                        <line x1="3" y1="10" x2="21" y2="10"></line>
-                      </svg>
-                      {foundProject.department || 'B.E. (IT)'} • Applied: {foundProject.applied_date || 'Recent'}
+                  </div>
+                  <div className="card-meta-row">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                      <line x1="16" y1="2" x2="16" y2="6"></line>
+                      <line x1="8" y1="2" x2="8" y2="6"></line>
+                      <line x1="3" y1="10" x2="21" y2="10"></line>
+                    </svg>
+                    <span>
+                      {foundProject.department || 'B.E. (IT)'} • {dateLabel}
                     </span>
                   </div>
                 </div>
+
                 <div className="card-right-col">
-                  <span className="stage-text-simple">{foundProject.stage || 'Applied'}</span>
+                  <span className={`status-badge-pill ${stageClass}`} style={{ fontSize: '11px', fontWeight: 700, color: '#0F172A' }}>
+                    {stageText}
+                  </span>
                 </div>
-              </div>
+              </article>
             );
           })()
         ) : (
-          <div style={{ textAlign: 'center', padding: '52px 20px', color: '#64748B' }}>
-            <div
-              style={{
-                width: '48px',
-                height: '48px',
-                borderRadius: '14px',
-                background: '#FDF2F2',
-                border: '1px solid #FECDD3',
-                color: '#7B1113',
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                marginBottom: '12px',
-              }}
-            >
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <circle cx="11" cy="11" r="8"></circle>
-                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-              </svg>
-            </div>
-            <p style={{ fontWeight: 700, fontSize: '14.5px', color: '#0F172A', margin: '0 0 4px' }}>
+          <div
+            style={{
+              textAlign: 'center',
+              padding: '48px 20px',
+              background: '#FFFFFF',
+              borderRadius: '18px',
+              border: '1px dashed #CBD5E1',
+            }}
+          >
+            <p style={{ fontSize: '15px', fontWeight: 700, color: '#0F172A', marginBottom: '4px' }}>
               Search by Project ID
             </p>
-            <p style={{ fontSize: '12.5px', margin: 0, lineHeight: 1.4 }}>
+            <p style={{ fontSize: '13px', color: '#64748B', margin: 0 }}>
               Paste a 6-digit Project ID above to view its Overview, Team, and Evaluation{user?.role ? ` (${user.role})` : ''}.
             </p>
           </div>
         )}
-      </section>
+      </main>
     </>
   );
 }

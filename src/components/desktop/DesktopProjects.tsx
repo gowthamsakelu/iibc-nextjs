@@ -1824,20 +1824,10 @@ export default function DesktopProjects({
 
                       <div className="info-cell">
                         <span className="info-label">Project ID</span>
-                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', marginTop: '2px' }}>
+                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
                           <span
                             id="dtRegRefBadge"
-                            style={{
-                              fontFamily: 'monospace',
-                              fontSize: '12px',
-                              fontWeight: 800,
-                              color: '#0F172A',
-                              background: '#F8FAFC',
-                              border: '1px solid #E2E8F0',
-                              padding: '2px 8px',
-                              borderRadius: '6px',
-                              letterSpacing: '0.02em',
-                            }}
+                            className="info-value-bold"
                           >
                             {(() => {
                               const rawDept = String(firstProj.department || '').trim().replace(/\./g, '').toUpperCase();
