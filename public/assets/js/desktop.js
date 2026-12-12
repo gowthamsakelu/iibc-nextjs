@@ -4399,7 +4399,11 @@
             const bar = document.getElementById('desktopSelectionActionBar');
             const label = document.getElementById('desktopSelectionCountLabel');
             const pillBtn = document.getElementById('desktopBtnSelectionPill');
+            const dropdownWrap = document.getElementById('desktopSelectionDropdownContainer');
 
+            if (dropdownWrap) {
+                dropdownWrap.style.display = count > 0 ? 'block' : 'none';
+            }
             if (label) {
                 label.textContent = `${count} selected`;
             }

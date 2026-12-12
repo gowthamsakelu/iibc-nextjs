@@ -100,9 +100,6 @@ export default function DetailSheet({ user }: DetailSheetProps) {
           {(isStudentUser || isFacultyUser || isAdminUser) && (
             <button type="button" className="sheet-tab-btn" data-tab="tab-fund-handling">Fund Handling</button>
           )}
-          {isAdminUser && (
-            <button type="button" className="sheet-tab-btn" data-tab="tab-funding">Funding</button>
-          )}
         </nav>
 
         {/* Scrollable Tab Content Container */}
@@ -781,11 +778,12 @@ export default function DetailSheet({ user }: DetailSheetProps) {
                   marginBottom: '8px',
                 }}
               >
-                {[
-                  isPfCommitteeUser ? 'To Chancellor Sir' : 'PF Presentation',
-                  'Re - Evaluation',
-                  'Rejected',
-                ].map((opt) => (
+                {(isSuperAdminUser
+                  ? ['Approved', 'Need Revision', 'Rejected']
+                  : isPfCommitteeUser
+                    ? ['To Chancellor Sir', 'Re - Evaluation', 'Rejected']
+                    : ['PF Presentation', 'Re - Evaluation', 'Rejected']
+                ).map((opt) => (
                   <button
                     key={opt}
                     type="button"

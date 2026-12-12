@@ -23,7 +23,15 @@ export async function POST(req: NextRequest) {
   if (decLower === 'rejected' || decLower === 'not approved') {
     nextStage = 'Rejected';
     nextColor = 'red';
-  } else if (decLower === 're - evaluation' || decLower === 're-evaluation' || decLower === 'needs revision') {
+  } else if (decLower === 'approved') {
+    nextStage = 'Approved';
+    nextColor = 'emerald';
+  } else if (
+    decLower === 're - evaluation' ||
+    decLower === 're-evaluation' ||
+    decLower === 'need revision' ||
+    decLower === 'needs revision'
+  ) {
     if (isPfCommittee(auth.user)) {
       nextStage = 'PFC (Preview)';
       nextColor = 'amber';

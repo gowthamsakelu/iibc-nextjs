@@ -201,7 +201,7 @@ export default function DesktopProjects({
                   <div
                     className="selection-dropdown-wrapper"
                     id="desktopSelectionDropdownContainer"
-                    style={{ position: 'relative', flexShrink: 0 }}
+                    style={{ position: 'relative', flexShrink: 0, display: 'none' }}
                   >
                 <button
                   type="button"
@@ -1690,19 +1690,6 @@ export default function DesktopProjects({
                   Fund Handling
                 </button>
                 )}
-                {isAdminUser && (
-                <button
-                  type="button"
-                  id="dtTabBtnFunding"
-                  className="dt-tab-btn"
-                  data-dt-tab="funding"
-                  onClick={() =>
-                    (window as any).DesktopApp?.switchDetailTab('funding')
-                  }
-                >
-                  Funding
-                </button>
-                )}
               </nav>
 
               {/* Scrollable Body Container (components/ sheet-body-scroll desktop-body-scroll) */}
@@ -3061,11 +3048,12 @@ export default function DesktopProjects({
                     </div>
 
                     <div className="decision-options-group" style={{ marginTop: '8px', marginBottom: '10px' }}>
-                      {[
-                        isPfCommitteeUser ? 'To Chancellor Sir' : 'PF Presentation',
-                        'Re - Evaluation',
-                        'Rejected',
-                      ].map((opt) => (
+                      {(isSuperAdminUser
+                        ? ['Approved', 'Need Revision', 'Rejected']
+                        : isPfCommitteeUser
+                          ? ['To Chancellor Sir', 'Re - Evaluation', 'Rejected']
+                          : ['PF Presentation', 'Re - Evaluation', 'Rejected']
+                      ).map((opt) => (
                         <button
                           key={opt}
                           type="button"
@@ -3337,19 +3325,6 @@ export default function DesktopProjects({
                     </svg>
                     <span>Comment</span>
                   </button>
-                  {(isStudentUser || isFacultyUser || isAdminUser) && (
-                <button
-                  type="button"
-                  id="dtTabBtnFundHandling"
-                  className="dt-tab-btn"
-                  data-dt-tab="fund-handling"
-                  onClick={() =>
-                    (window as any).DesktopApp?.switchDetailTab('fund-handling')
-                  }
-                >
-                  Fund Handling
-                </button>
-                )}
                 {isAdminUser && (
                   <button
                     type="button"
